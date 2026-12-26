@@ -190,9 +190,11 @@ class ExternalWorkSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=WorkType.choices)
     provider = serializers.ChoiceField(choices=[s for s in Source.values if s != Source.MANUAL])
     external_id = serializers.CharField(max_length=100)
-    isbn = serializers.CharField(required=False, max_length=20)
+    isbn = serializers.CharField(required=False, allow_null=True, max_length=20)
 
     def validate_isbn(self, value):
+        if value is None:
+            return None
         isbn13 = to_isbn13(value)
         if not isbn13:
             raise serializers.ValidationError(_('Invalid ISBN.'), code='invalid_isbn')
