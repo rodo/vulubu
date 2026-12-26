@@ -51,7 +51,10 @@ data class EntryEntity(
     /** null = not rated, which is not 0. */
     @ColumnInfo(name = "rating_objective") val ratingObjective: Int? = null,
     @ColumnInfo(name = "rating_personal") val ratingPersonal: Int? = null,
+    /** Mine only, never shown to others (decision 20). */
     val review: String = "",
+    /** What others see of this entry when it is shared. */
+    @ColumnInfo(name = "shared_note", defaultValue = "") val sharedNote: String = "",
     val quote: String = "",
     val visibility: String = "private",
     @ColumnInfo(name = "book_format") val bookFormat: String? = null,

@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,8 +63,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.quiedeville.vulubu.core.api.AdminStats
+import org.quiedeville.vulubu.core.api.MissingArtwork
 
 private val TYPES = listOf("book", "film", "series")
+private val VISIBILITIES = listOf("private", "followers", "public")
+private val JOB_STATES = listOf("todo", "doing", "failed")
 private val ARTWORK_STATUSES = listOf("ok", "pending", "none", "error")
 
 /** Categorical slots 1-3 of the reference palette (validated all-pairs), light and dark steps. */
@@ -157,7 +162,8 @@ fun DashboardScreen(
     state: AdminState,
     onPeriod: (Period) -> Unit,
     onRefresh: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onRetryArtwork: (String) -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -197,6 +203,7 @@ fun DashboardScreen(
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             errorText(state.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             state.stats?.let { Dashboard(it) }
+            if (state.stats != null) MissingArtworkCard(state.missing, state.busy, onRetryArtwork)
         }
     }
 }
@@ -262,7 +269,119 @@ private fun Dashboard(stats: AdminStats) {
             }
         }
     }
+    MoreFigures(stats)
 }
+
+/** ADM-4 to 6: top works, visibility of the entries, job queues. */
+@Composable
+private fun MoreFigures(stats: AdminStats) {
+    val locale = LocalConfiguration.current.locales[0]
+    TYPES.forEach { t ->
+        val top = stats.topWorks[t] ?: return@forEach
+        if (top.mostFinished.isNotEmpty()) {
+            TableCard(
+                R.string.top_finished,
+                listOf(typeLabel(t), stringResource(R.string.top_count))
+            ) {
+                top.mostFinished.map { listOf(it.title, "${it.count}") }
+            }
+        }
+        if (top.bestRated.isNotEmpty()) {
+            TableCard(
+                R.string.top_rated,
+                listOf(
+                    typeLabel(t),
+                    stringResource(R.string.top_rating),
+                    stringResource(R.string.top_count)
+                )
+            ) {
+                top.bestRated.map {
+                    listOf(
+                        it.title,
+                        it.ratingObjectiveAvg?.let { a ->
+                            "%.1f".format(locale, a)
+                        } ?: "–",
+                        "${it.count}"
+                    )
+                }
+            }
+        }
+    }
+    TableCard(
+        R.string.entries_by_visibility,
+        VISIBILITIES.map { visibilityLabel(it) }
+    ) {
+        listOf(VISIBILITIES.map { "${stats.entries.byVisibility[it] ?: 0}" })
+    }
+    if (stats.queues.isNotEmpty()) {
+        TableCard(R.string.job_queues, listOf("") + JOB_STATES.map { jobState(it) }) {
+            stats.queues.toSortedMap().map { (queue, counts) ->
+                listOf(queue) + JOB_STATES.map { "${counts[it] ?: 0}" }
+            }
+        }
+    }
+}
+
+/** ADM-3: retry the artwork of a work, from the first provider. */
+@Composable
+private fun MissingArtworkCard(
+    missing: List<MissingArtwork>,
+    busy: Boolean,
+    onRetry: (String) -> Unit
+) {
+    ChartCard(R.string.missing_artwork) {
+        if (missing.isEmpty()) {
+            Text(
+                stringResource(R.string.missing_artwork_none),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        missing.forEach { m ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        listOfNotNull(m.title, m.year?.toString()).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        listOfNotNull(
+                            typeLabel(m.type),
+                            artworkStatus(m.status),
+                            m.source,
+                            m.lastError
+                        )
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(
+                    onClick = { onRetry(m.workId) },
+                    enabled = !busy,
+                    modifier = Modifier.testTag("retry-${m.workId}")
+                ) { Text(stringResource(R.string.action_retry)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun visibilityLabel(v: String) = stringResource(
+    when (v) {
+        "public" -> R.string.visibility_public
+        "followers" -> R.string.visibility_followers
+        else -> R.string.visibility_private
+    }
+)
+
+@Composable
+private fun jobState(s: String) = stringResource(
+    when (s) {
+        "todo" -> R.string.job_todo
+        "doing" -> R.string.job_doing
+        else -> R.string.job_failed
+    }
+)
 
 @Composable
 private fun artworkStatus(status: String) = stringResource(

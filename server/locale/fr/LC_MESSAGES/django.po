@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 23:32+0100\n"
+"POT-Creation-Date: 2026-12-27 00:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -326,7 +326,7 @@ msgstr "nombre d'épisodes"
 msgid "episode runtime (minutes)"
 msgstr "durée d'un épisode (minutes)"
 
-#: catalog/models.py:194
+#: catalog/models.py:194 social/models.py:76
 msgid "status"
 msgstr "état"
 
@@ -499,47 +499,51 @@ msgstr "note objective"
 msgid "personal rating"
 msgstr "note personnelle"
 
-#: entries/models.py:84
+#: entries/models.py:86
 msgid "review"
 msgstr "avis"
 
-#: entries/models.py:85
+#: entries/models.py:87
+msgid "shared note"
+msgstr "note partagée"
+
+#: entries/models.py:88
 msgid "quote"
 msgstr "citation"
 
-#: entries/models.py:93
+#: entries/models.py:96
 msgid "rank in my top"
 msgstr "rang dans mon top"
 
-#: entries/models.py:100
+#: entries/models.py:103
 msgid "entry"
 msgstr "fiche"
 
-#: entries/models.py:101
+#: entries/models.py:104
 msgid "entries"
 msgstr "fiches"
 
-#: entries/serializers.py:68
+#: entries/serializers.py:70
 msgid "The end date cannot be in the future."
 msgstr "La date de fin ne peut pas être dans le futur."
 
-#: entries/serializers.py:83
+#: entries/serializers.py:85
 msgid "Unknown work."
 msgstr "Œuvre inconnue."
 
-#: entries/serializers.py:87
+#: entries/serializers.py:89
 msgid "This field does not exist for this work type."
 msgstr "Ce champ n'existe pas pour ce type d'œuvre."
 
-#: entries/serializers.py:89
+#: entries/serializers.py:91
 msgid "A work still to read or watch has no end date."
 msgstr "Une œuvre encore à lire ou à voir n'a pas de date de fin."
 
-#: entries/serializers.py:91
+#: entries/serializers.py:93
 msgid "Only films are seen at the cinema."
 msgstr "Seuls les films se voient au cinéma."
 
-#: entries/serializers.py:98
+#: entries/serializers.py:100
 #, python-format
 msgid "This series has %(count)d seasons."
 msgstr "Cette série a %(count)d saisons."
@@ -551,6 +555,18 @@ msgstr "Curseur invalide."
 #: entries/views.py:55
 msgid "Invalid date and time."
 msgstr "Date et heure non valides."
+
+#: social/admin.py:30
+msgid "reported shared note"
+msgstr "note partagée signalée"
+
+#: social/admin.py:37
+msgid "Dismiss the selected reports"
+msgstr "Classer sans suite les signalements sélectionnés"
+
+#: social/admin.py:41
+msgid "Mark the selected reports as actioned"
+msgstr "Marquer les signalements sélectionnés comme traités"
 
 #: social/apps.py:8
 msgid "Social"
@@ -566,34 +582,106 @@ msgstr "abonnement"
 msgid "follows"
 msgstr "abonnements"
 
+#: social/models.py:41
+msgid "block"
+msgstr "blocage"
+
+#: social/models.py:42
+msgid "blocks"
+msgstr "blocages"
+
+#: social/models.py:58
+msgid "spam"
+msgstr "spam"
+
+#: social/models.py:59
+msgid "abuse"
+msgstr "abus"
+
+#: social/models.py:60
+msgid "spoiler"
+msgstr "divulgâcheur"
+
+#: social/models.py:61
+msgid "other"
+msgstr "autre"
+
+#: social/models.py:64
+msgid "open"
+msgstr "ouvert"
+
+#: social/models.py:65
+msgid "dismissed"
+msgstr "classé sans suite"
+
+#: social/models.py:66
+msgid "actioned"
+msgstr "traité"
+
+#: social/models.py:74
+msgid "reason"
+msgstr "motif"
+
+#: social/models.py:75
+msgid "comment"
+msgstr "commentaire"
+
+#: social/models.py:78
+msgid "resolved at"
+msgstr "résolu le"
+
+#: social/models.py:81
+msgid "report"
+msgstr "signalement"
+
+#: social/models.py:82
+msgid "reports"
+msgstr "signalements"
+
+#: social/serializers.py:102
+msgid "Report either a user or an entry."
+msgstr "Signalez soit un utilisateur, soit une fiche."
+
 #
-#: social/views.py:27
+#: social/views.py:30 stats/views.py:60
 msgid "Unknown type."
 msgstr "Type inconnu."
 
-#: social/views.py:55
+#: social/views.py:59
 msgid "This field is required."
 msgstr "Ce champ est obligatoire."
 
 #
-#: social/views.py:56
 #
+#: social/views.py:60 stats/views.py:62
 msgid "Unknown value."
 msgstr "Valeur inconnue."
 
-#: social/views.py:96
+#: social/views.py:100
 msgid "Type at least 2 characters."
 msgstr "Saisissez au moins 2 caractères."
 
-#: social/views.py:132
+#: social/views.py:140
 msgid "You cannot follow yourself."
 msgstr "Vous ne pouvez pas vous suivre vous-même."
+
+#: social/views.py:142
+msgid "Unblock this account to follow it."
+msgstr "Débloquez ce compte pour le suivre."
+
+#: social/views.py:178
+msgid "You cannot block yourself."
+msgstr "Vous ne pouvez pas vous bloquer vous-même."
+
+#: social/views.py:224
+msgid "You cannot report yourself."
+msgstr "Vous ne pouvez pas vous signaler vous-même."
 
 #: stats/apps.py:8
 msgid "Statistics"
 msgstr "Statistiques"
 
 #
-#: stats/views.py:24
+#: stats/views.py:27
 msgid "Unknown period."
 msgstr "Période inconnue."

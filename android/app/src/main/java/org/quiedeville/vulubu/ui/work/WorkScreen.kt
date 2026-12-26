@@ -90,7 +90,9 @@ fun WorkScreen(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onAuthor: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onReport: ((String) -> Unit)? = null,
+    me: String? = null
 ) {
     Scaffold(
         topBar = {
@@ -117,6 +119,8 @@ fun WorkScreen(
             onLoadMore = onLoadMore,
             onRetry = onRetry,
             modifier = Modifier.padding(padding),
+            onReport = onReport,
+            reportable = { !it.author.pseudo.equals(me, ignoreCase = true) },
             header = {
                 item {
                     ErrorText(error)

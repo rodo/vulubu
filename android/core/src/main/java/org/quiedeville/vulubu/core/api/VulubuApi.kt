@@ -121,6 +121,27 @@ interface VulubuApi {
     @DELETE("users/{pseudo}/follow/")
     suspend fun unfollow(@Path("pseudo") pseudo: String): Response<Unit>
 
+    @POST("users/{pseudo}/block/")
+    suspend fun block(@Path("pseudo") pseudo: String): Response<Unit>
+
+    @DELETE("users/{pseudo}/block/")
+    suspend fun unblock(@Path("pseudo") pseudo: String): Response<Unit>
+
+    @GET("me/blocked/")
+    suspend fun blocked(): List<UserSummary>
+
+    @POST("reports/")
+    suspend fun report(@Body body: ReportRequest): Response<Unit>
+
     @GET("admin/stats/")
     suspend fun adminStats(@Query("period") period: String): AdminStats
+
+    @GET("admin/artwork/")
+    suspend fun adminArtwork(
+        @Query("type") type: String? = null,
+        @Query("status") status: String? = null
+    ): List<MissingArtwork>
+
+    @POST("admin/artwork/{workId}/retry/")
+    suspend fun retryArtwork(@Path("workId") workId: String): Response<Unit>
 }

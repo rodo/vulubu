@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.3**, 2026-12-27 (`top_rank` pour le top personnel). v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.4**, 2026-12-27 (`shared_note`, avis privé). v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -321,7 +321,8 @@ CREATE TABLE entries_entry (
     status            text NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'finished', 'abandoned')),
     rating_objective  smallint CHECK (rating_objective BETWEEN 0 AND 5),   -- NULL = non notée
     rating_personal   smallint CHECK (rating_personal BETWEEN 0 AND 5),    -- NULL = non notée
-    review            text NOT NULL DEFAULT '' CHECK (char_length(review) <= 5000),
+    review            text NOT NULL DEFAULT '' CHECK (char_length(review) <= 5000),       -- avis : visible de l'auteur seul
+    shared_note       text NOT NULL DEFAULT '' CHECK (char_length(shared_note) <= 5000),  -- note partagée : visible de qui voit la fiche
     quote             text NOT NULL DEFAULT '' CHECK (char_length(quote) <= 500),
     visibility        text NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'followers', 'public')),
 

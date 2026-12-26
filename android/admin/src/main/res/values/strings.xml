@@ -34,4 +34,19 @@
     <string name="artwork_error">Error</string>
     <string name="source_label">Source</string>
     <string name="success_rate">Success</string>
+    <string name="top_finished">Most finished</string>
+    <string name="top_rated">Best rated (shared entries)</string>
+    <string name="top_count">Entries</string>
+    <string name="top_rating">Objective</string>
+    <string name="entries_by_visibility">Entries by visibility</string>
+    <string name="visibility_private">Private</string>
+    <string name="visibility_followers">Followers</string>
+    <string name="visibility_public">Public</string>
+    <string name="job_queues">Job queues</string>
+    <string name="job_todo">Waiting</string>
+    <string name="job_doing">Running</string>
+    <string name="job_failed">Failed</string>
+    <string name="missing_artwork">Missing artwork</string>
+    <string name="missing_artwork_none">Every work has its artwork.</string>
+    <string name="action_retry">Retry</string>
 </resources>

@@ -4,14 +4,17 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serial
 from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from catalog.models import Work, WorkType
 from vulubu import pagination
 
 from . import rankings, services
-from .models import Follow
-from .serializers import PublicProfileSerializer, RankingRowSerializer, SharedEntrySerializer, UserSummarySerializer
+from .models import Block, Follow
+from .serializers import (
+    PublicProfileSerializer, RankingRowSerializer, ReportSerializer, SharedEntrySerializer, UserSummarySerializer,
+)
 
 TYPE_PARAM = OpenApiParameter('type', str, enum=WorkType.values, description='only this type of work')
 CURSOR_PARAM = OpenApiParameter('cursor', str, description='`next` of the previous page')
@@ -33,9 +36,10 @@ def entry_page(request, queryset):
     return Response({'results': SharedEntrySerializer(rows, many=True).data, 'next': next_cursor})
 
 
-def profile_or_404(pseudo):
+def profile_or_404(pseudo, viewer=None):
+    """An active account; someone who blocked the viewer does not exist for them (SOC-8)."""
     profile = services.active_profile(pseudo)
-    if profile is None:
+    if profile is None or (viewer is not None and services.is_blocked_by(viewer, profile.user)):
         raise NotFound()
     return profile
 
@@ -78,7 +82,7 @@ class RankingsView(APIView):
 
 
 class WorkEntriesView(APIView):
-    """SOC-3: GET works/{id}/entries/ — the reviews I may read, newest first."""
+    """SOC-3: GET works/{id}/entries/ — the entries I may read, newest first."""
 
     @extend_schema(parameters=[CURSOR_PARAM], responses=ENTRY_PAGE)
     def get(self, request, pk):
@@ -104,10 +108,14 @@ class UserView(APIView):
 
     @extend_schema(responses=PublicProfileSerializer)
     def get(self, request, pseudo):
-        profile = profile_or_404(pseudo)
+        profile = profile_or_404(pseudo, request.user)
         for key, value in services.profile_figures(request.user, profile).items():
             setattr(profile, key, value)
-        context = {'request': request, 'following_ids': services.following_ids(request.user, [profile.user_id])}
+        context = {
+            'request': request,
+            'following_ids': services.following_ids(request.user, [profile.user_id]),
+            'blocked_ids': {profile.user_id} if services.has_blocked(request.user, profile.user) else set(),
+        }
         return Response(PublicProfileSerializer(profile, context=context).data)
 
 
@@ -116,7 +124,7 @@ class UserEntriesView(APIView):
 
     @extend_schema(parameters=[TYPE_PARAM, CURSOR_PARAM], responses=ENTRY_PAGE)
     def get(self, request, pseudo):
-        profile = profile_or_404(pseudo)
+        profile = profile_or_404(pseudo, request.user)
         return entry_page(request, services.user_entries(request.user, profile.user, work_type_param(request)))
 
 
@@ -125,11 +133,14 @@ class FollowView(APIView):
 
     @extend_schema(request=None, responses={201: None, 200: None})
     def post(self, request, pseudo):
-        profile = profile_or_404(pseudo)
+        profile = profile_or_404(pseudo, request.user)
         try:
             created = services.follow(request.user, profile.user)
         except services.CannotFollowSelf:
             raise ValidationError({'non_field_errors': [_('You cannot follow yourself.')]}, code='follow_self') from None
+        except services.Blocked:
+            raise ValidationError({'non_field_errors': [_('Unblock this account to follow it.')]},
+                                  code='blocked') from None
         return Response(status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     @extend_schema(responses={204: None})
@@ -153,3 +164,65 @@ class MyFollowsView(APIView):
             profiles = [f.follower.profile for f in rows.order_by('follower__profile__pseudo')]
         context = {'following_ids': services.following_ids(request.user, [p.user_id for p in profiles])}
         return Response(UserSummarySerializer(profiles, many=True, context=context).data)
+
+
+class BlockView(APIView):
+    """SOC-8: POST (idempotent) and DELETE users/{pseudo}/block/"""
+
+    @extend_schema(request=None, responses={201: None, 200: None})
+    def post(self, request, pseudo):
+        profile = profile_or_404(pseudo, request.user)
+        try:
+            created = services.block(request.user, profile.user)
+        except services.CannotTargetSelf:
+            raise ValidationError({'non_field_errors': [_('You cannot block yourself.')]}, code='block_self') from None
+        return Response(status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pseudo):
+        profile = services.active_profile(pseudo)
+        if profile is not None:
+            services.unblock(request.user, profile.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MyBlocksView(APIView):
+    """GET me/blocked/ — the accounts I blocked, to unblock them."""
+
+    @extend_schema(responses=UserSummarySerializer(many=True))
+    def get(self, request):
+        rows = Block.objects.filter(blocker=request.user, blocked__is_active=True).select_related('blocked__profile')
+        profiles = [b.blocked.profile for b in rows.order_by('blocked__profile__pseudo')]
+        return Response(UserSummarySerializer(profiles, many=True).data)
+
+
+class ReportThrottle(ScopedRateThrottle):
+    """20 reports per hour and per user, even when the settings predate this rate."""
+
+    DEFAULT_RATE = '20/hour'
+
+    def get_rate(self):
+        return self.THROTTLE_RATES.get(self.scope, self.DEFAULT_RATE)
+
+
+class ReportView(APIView):
+    """SOC-8: POST reports/ — handled by the moderators in the Django admin."""
+
+    throttle_classes = [ReportThrottle]
+    throttle_scope = 'reports'
+
+    @extend_schema(request=ReportSerializer, responses={201: None})
+    def post(self, request):
+        serializer = ReportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        target_user = profile_or_404(data['pseudo'], request.user).user if 'pseudo' in data else None
+        try:
+            services.report(request.user, data['reason'], data['comment'], target_user=target_user,
+                            entry_id=data.get('entry_id'))
+        except services.CannotTargetSelf:
+            raise ValidationError({'non_field_errors': [_('You cannot report yourself.')]},
+                                  code='report_self') from None
+        except services.NotReportable:
+            raise NotFound() from None
+        return Response(status=status.HTTP_201_CREATED)

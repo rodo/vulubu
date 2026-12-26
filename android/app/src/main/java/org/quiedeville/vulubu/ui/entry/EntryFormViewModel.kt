@@ -31,6 +31,7 @@ data class EntryForm(
     val ratingObjective: Int? = null,
     val ratingPersonal: Int? = null,
     val review: String = "",
+    val sharedNote: String = "",
     val quote: String = "",
     val visibility: Visibility = Visibility.PRIVATE,
     val bookFormat: BookFormat? = null,
@@ -78,6 +79,7 @@ data class EntryFormState(
             work != null &&
             form.finishedOn?.isAfter(LocalDate.now()) != true &&
             form.review.length <= MAX_REVIEW &&
+            form.sharedNote.length <= MAX_REVIEW &&
             form.quote.length <= MAX_QUOTE &&
             seasonsValid &&
             tagsValid
@@ -113,6 +115,7 @@ class EntryFormViewModel(
                     ratingObjective = entry.ratingObjective,
                     ratingPersonal = entry.ratingPersonal,
                     review = entry.review,
+                    sharedNote = entry.sharedNote,
                     quote = entry.quote,
                     visibility = fromApi<Visibility>(entry.visibility) ?: Visibility.PRIVATE,
                     bookFormat = fromApi<BookFormat>(entry.bookFormat),
@@ -162,6 +165,7 @@ class EntryFormViewModel(
             ratingObjective = form.ratingObjective,
             ratingPersonal = form.ratingPersonal,
             review = form.review.trim(),
+            sharedNote = form.sharedNote.trim(),
             quote = form.quote.trim(),
             visibility = form.visibility.apiValue,
             // Only the fields of the work's type (docs/data-model.md § 6.1).

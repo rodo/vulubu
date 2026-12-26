@@ -127,7 +127,10 @@ data class EntryDto(
     val status: String = "planned",
     @SerialName("rating_objective") val ratingObjective: Int? = null,
     @SerialName("rating_personal") val ratingPersonal: Int? = null,
+    /** Mine only: never shown to others (decision 20). */
     val review: String = "",
+    /** What others see of this entry when it is shared. */
+    @SerialName("shared_note") val sharedNote: String = "",
     val quote: String = "",
     val visibility: String = "private",
     @SerialName("book_format") val bookFormat: String? = null,
@@ -149,6 +152,7 @@ data class EntryWrite(
     @SerialName("rating_objective") val ratingObjective: Int?,
     @SerialName("rating_personal") val ratingPersonal: Int?,
     val review: String,
+    @SerialName("shared_note") val sharedNote: String = "",
     val quote: String,
     val visibility: String,
     @SerialName("book_format") val bookFormat: String? = null,

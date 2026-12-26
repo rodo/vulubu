@@ -24,7 +24,7 @@ class EntrySerializer(serializers.ModelSerializer):
         model = Entry
         fields = [
             'id', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
-            'review', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
+            'review', 'shared_note', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
             'top_rank', 'tags', 'created_at', 'updated_at', 'deleted', 'deleted_at',
         ]
 
@@ -47,6 +47,8 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
     rating_personal = serializers.IntegerField(min_value=0, max_value=5, required=False, allow_null=True, default=None)
     review = serializers.CharField(max_length=5000, allow_blank=True, required=False, default='',
                                    trim_whitespace=False)
+    shared_note = serializers.CharField(max_length=5000, allow_blank=True, required=False, default='',
+                                        trim_whitespace=False)
     quote = serializers.CharField(max_length=500, allow_blank=True, required=False, default='')
     visibility = serializers.ChoiceField(choices=Visibility.choices, required=False)
     book_format = serializers.ChoiceField(choices=BookFormat.choices, allow_null=True, required=False)

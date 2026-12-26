@@ -22,7 +22,8 @@ data class SharedEntryDto(
     val status: String = "planned",
     @SerialName("rating_objective") val ratingObjective: Int? = null,
     @SerialName("rating_personal") val ratingPersonal: Int? = null,
-    val review: String = "",
+    /** Someone's shared note: their review is never sent to others (decision 20). */
+    @SerialName("shared_note") val sharedNote: String = "",
     val quote: String = "",
     val visibility: String = "public",
     @SerialName("book_format") val bookFormat: String? = null,
@@ -59,7 +60,35 @@ data class PublicProfile(
     @SerialName("date_joined") val dateJoined: String? = null,
     @SerialName("followers_count") val followersCount: Int = 0,
     @SerialName("following_count") val followingCount: Int = 0,
-    @SerialName("entry_counts") val entryCounts: EntryCounts = EntryCounts()
+    @SerialName("entry_counts") val entryCounts: EntryCounts = EntryCounts(),
+    /** I blocked this account (SOC-8). */
+    @SerialName("is_blocked") val isBlocked: Boolean = false
+)
+
+/** SOC-8: POST reports/, a user (`pseudo`) or an entry (`entryId`); unset fields are not sent. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class ReportRequest(
+    val reason: String,
+    val comment: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pseudo: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("entry_id")
+    val entryId: String? = null
+)
+
+/** ADM-3: a work whose artwork is missing or failed. */
+@Serializable
+data class MissingArtwork(
+    @SerialName("work_id") val workId: String,
+    val type: String,
+    val title: String,
+    val year: Int? = null,
+    val source: String = "",
+    val status: String,
+    val attempts: Int = 0,
+    @SerialName("last_error") val lastError: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
 )
 
 /** PATCH me/: only the fields set are sent (never `null`, which the server refuses). */
@@ -77,7 +106,7 @@ data class MePatch(
 @Serializable
 data class PasswordRequest(val password: String)
 
-/** GET admin/stats/: counts only (ADM-1, ADM-2). */
+/** GET admin/stats/: counts only (ADM-1 to 6). */
 @Serializable
 data class AdminStats(
     val period: String,
@@ -86,8 +115,26 @@ data class AdminStats(
     val users: UserFigures,
     val entries: EntryFigures,
     val works: Map<String, Int> = emptyMap(),
-    val artwork: ArtworkFigures
+    val artwork: ArtworkFigures,
+    /** ADM-4: per type. */
+    @SerialName("top_works") val topWorks: Map<String, TopWorks> = emptyMap(),
+    /** ADM-5: per queue, jobs todo / doing / failed. */
+    val queues: Map<String, Map<String, Int>> = emptyMap()
 ) {
+    @Serializable
+    data class TopWorks(
+        @SerialName("most_finished") val mostFinished: List<TopWork> = emptyList(),
+        @SerialName("best_rated") val bestRated: List<TopWork> = emptyList()
+    )
+
+    @Serializable
+    data class TopWork(
+        @SerialName("work_id") val workId: String,
+        val title: String,
+        val count: Int,
+        @SerialName("rating_objective_avg") val ratingObjectiveAvg: Double? = null
+    )
+
     @Serializable
     data class UserFigures(val total: Int = 0, val new: Int = 0, val active: Int = 0)
 

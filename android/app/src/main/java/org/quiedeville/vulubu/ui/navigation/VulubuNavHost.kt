@@ -34,6 +34,9 @@ import org.quiedeville.vulubu.ui.auth.AuthViewModel
 import org.quiedeville.vulubu.ui.auth.ForgotPasswordScreen
 import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
+import org.quiedeville.vulubu.ui.common.ReportScreen
+import org.quiedeville.vulubu.ui.common.ReportTarget
+import org.quiedeville.vulubu.ui.common.ReportViewModel
 import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
@@ -136,7 +139,8 @@ fun VulubuNavHost(
                 onAuthor = { navController.navigate(Routes.user(it)) },
                 onWork = { navController.navigate(Routes.work(it)) },
                 onSearchPeople = { navController.navigate(Routes.people(PeopleMode.SEARCH.name)) },
-                onNavigate = { navController.goTop(it) }
+                onNavigate = { navController.goTop(it) },
+                onReport = { navController.navigate(Routes.reportEntry(it)) }
             )
         }
         composable(Routes.RANKINGS) {
@@ -186,6 +190,7 @@ fun VulubuNavHost(
                 onDelete = vm::deleteAccount,
                 onFollowing = { navController.navigate(Routes.people(PeopleMode.FOLLOWING.name)) },
                 onFollowers = { navController.navigate(Routes.people(PeopleMode.FOLLOWERS.name)) },
+                onBlocked = { navController.navigate(Routes.people(PeopleMode.BLOCKED.name)) },
                 onStats = { navController.navigate(Routes.STATS) },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }
@@ -212,7 +217,9 @@ fun VulubuNavHost(
                 onLoadMore = vm.pager::loadMore,
                 onRetry = vm::refresh,
                 onAuthor = { navController.navigate(Routes.user(it)) },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onReport = { navController.navigate(Routes.reportEntry(it)) },
+                me = container.tokens.pseudo
             )
         }
         composable(
@@ -237,11 +244,39 @@ fun VulubuNavHost(
                 entries,
                 onType = vm::setType,
                 onToggleFollow = vm::toggleFollow,
+                onToggleBlock = vm::toggleBlock,
+                onReportUser = { navController.navigate(Routes.reportUser(pseudo)) },
+                onReportEntry = { navController.navigate(Routes.reportEntry(it)) },
                 onLoadMore = vm.pager::loadMore,
                 onRetry = vm::refresh,
                 onWork = { navController.navigate(Routes.work(it)) },
                 onBack = { navController.popBackStack() }
             )
+        }
+        composable(
+            Routes.REPORT,
+            arguments = listOf(
+                navArgument("pseudo") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("entry") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { entry ->
+            val pseudo = entry.arguments?.getString("pseudo")
+            val target = if (pseudo != null) {
+                ReportTarget.User(pseudo)
+            } else {
+                ReportTarget.Entry(entry.arguments?.getString("entry").orEmpty())
+            }
+            val vm = viewModel { ReportViewModel(container.social, target) }
+            val state by vm.state.collectAsState()
+            ReportScreen(state, onSend = vm::send, onBack = { navController.popBackStack() })
         }
         composable(
             Routes.PEOPLE,

@@ -246,4 +246,23 @@
         <item quantity="one">%d hour watched</item>
         <item quantity="other">%d hours watched</item>
     </plurals>
+    <string name="form_review_help">Only you can see it</string>
+    <string name="form_shared_note">Shared note</string>
+    <string name="form_shared_note_help">Seen by those who can see this entry</string>
+    <string name="form_shared_note_private">This entry is private: nobody else sees the note yet</string>
+    <string name="detail_review">Review (only you)</string>
+    <string name="action_report">Report</string>
+    <string name="action_report_user">Report this account</string>
+    <string name="action_block">Block</string>
+    <string name="action_unblock">Unblock</string>
+    <string name="action_send">Send</string>
+    <string name="user_blocked">You blocked this account: neither of you sees the other.</string>
+    <string name="profile_blocked">Blocked accounts</string>
+    <string name="report_entry_title">Report this note</string>
+    <string name="report_reason_spam">Spam or advertising</string>
+    <string name="report_reason_abuse">Abusive or offensive</string>
+    <string name="report_reason_spoiler">Spoiler</string>
+    <string name="report_reason_other">Other</string>
+    <string name="report_comment">Comment (optional)</string>
+    <string name="report_sent">Thank you, the moderators will look at it.</string>
 </resources>

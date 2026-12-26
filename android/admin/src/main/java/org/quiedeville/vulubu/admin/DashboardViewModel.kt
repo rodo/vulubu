@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.core.api.AdminStats
+import org.quiedeville.vulubu.core.api.MissingArtwork
 import retrofit2.HttpException
 
 enum class Period(val api: String) { WEEK("7d"), MONTH("30d"), YEAR("365d") }
@@ -19,7 +20,9 @@ data class AdminState(
     val busy: Boolean = false,
     val error: AdminError? = null,
     val period: Period = Period.MONTH,
-    val stats: AdminStats? = null
+    val stats: AdminStats? = null,
+    /** ADM-3: missing or failed artwork; a retried work leaves the list. */
+    val missing: List<MissingArtwork> = emptyList()
 )
 
 fun adminError(e: Throwable): AdminError = when {
@@ -52,9 +55,15 @@ class AdminViewModel(private val session: AdminSession) : ViewModel() {
 
     fun refresh() = run { load() }
 
+    fun retryArtwork(workId: String) = run {
+        session.retryArtwork(workId)
+        _state.update { s -> s.copy(missing = s.missing.filter { it.workId != workId }) }
+    }
+
     private suspend fun load() {
         val stats = session.stats(_state.value.period.api)
-        _state.update { it.copy(stats = stats) }
+        val missing = session.missingArtwork()
+        _state.update { it.copy(stats = stats, missing = missing) }
     }
 
     private fun run(block: suspend () -> Unit) {

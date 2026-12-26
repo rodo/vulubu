@@ -256,4 +256,23 @@
         <item quantity="many">%d heures de visionnage</item>
         <item quantity="other">%d heures de visionnage</item>
     </plurals>
+    <string name="form_review_help">Visible de vous seul</string>
+    <string name="form_shared_note">Note partagée</string>
+    <string name="form_shared_note_help">Visible de ceux qui peuvent voir cette fiche</string>
+    <string name="form_shared_note_private">Cette fiche est privée : personne d\'autre ne voit encore la note</string>
+    <string name="detail_review">Avis (visible de vous seul)</string>
+    <string name="action_report">Signaler</string>
+    <string name="action_report_user">Signaler ce compte</string>
+    <string name="action_block">Bloquer</string>
+    <string name="action_unblock">Débloquer</string>
+    <string name="action_send">Envoyer</string>
+    <string name="user_blocked">Vous avez bloqué ce compte : aucun de vous deux ne voit l\'autre.</string>
+    <string name="profile_blocked">Comptes bloqués</string>
+    <string name="report_entry_title">Signaler cette note</string>
+    <string name="report_reason_spam">Spam ou publicité</string>
+    <string name="report_reason_abuse">Abusif ou injurieux</string>
+    <string name="report_reason_spoiler">Divulgâcheur</string>
+    <string name="report_reason_other">Autre</string>
+    <string name="report_comment">Commentaire (facultatif)</string>
+    <string name="report_sent">Merci, la modération va regarder.</string>
 </resources>
