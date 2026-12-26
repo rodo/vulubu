@@ -27,6 +27,8 @@ INSTALLED_APPS = [
     'accounts',
     'catalog',
     'entries',
+    'social',
+    'stats',
 ]
 
 MIDDLEWARE = [
@@ -90,7 +92,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'accounts.authentication.TrackingJWTAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',

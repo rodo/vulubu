@@ -252,20 +252,22 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 |---|---|---|
 | POST | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/logout/`, `auth/password/reset/`, `auth/verify-email/resend/` | compte ; la connexion est refusée tant que l'e-mail n'est pas vérifié (`email_not_verified`) |
 | PUT/DELETE | `me/avatar/` | avatar (image ré-encodée en WebP carré de 256 px) |
-| GET/PATCH/DELETE | `me/` | mon profil, suppression du compte |
-| GET | `me/export/` | export RGPD |
+| GET/PATCH/DELETE | `me/` | mon profil ; `DELETE` supprime le compte, avec `{"password"}` redemandé (CPT-6) |
+| GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, abonnements, abonnés) |
+| GET | `me/following/`, `me/followers/` | mes abonnements, mes abonnés |
 | GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
 | POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
-| GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) |
-| GET | `works/{id}/entries/` | avis visibles sur cette œuvre |
+| GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) des comptes actifs ; le nombre de lecteurs ne compte que les fiches terminées |
+| GET | `works/{id}/entries/?cursor=` | avis visibles sur cette œuvre, les plus récents d'abord |
 | POST | `works/{id}/artwork/` | téléverser un visuel (VIS-4) |
 | GET | `entries/?since=<curseur>` puis `&after=<next>` | mes fiches modifiées depuis le curseur, suppressions comprises (synchronisation) ; réponse `{results, cursor, next}`, chaque fiche avec son œuvre (`work`) et `deleted` |
 | GET | `entries/{uuid}/` | une de mes fiches |
 | PUT | `entries/{uuid}/` | créer ou remplacer une fiche (idempotent : 201 puis 200) ; la visibilité par défaut est celle du profil ; un `PUT` sur une fiche supprimée la restaure |
 | DELETE | `entries/{uuid}/` | suppression logique |
 | GET | `feed/?type=` | fil des comptes suivis (pagination par curseur), filtrable par type |
-| GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=` | profil public |
-| POST/DELETE | `users/{pseudo}/follow/` | suivre / ne plus suivre |
+| GET | `users/?q=` | recherche par début de pseudo (2 caractères au moins) |
+| GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=&cursor=` | profil (nombres de fiches visibles par type, abonnés, abonnements, `is_following`, `is_me`) et fiches visibles ; pseudo insensible à la casse |
+| POST/DELETE | `users/{pseudo}/follow/` | suivre (idempotent : 201 puis 200 ; se suivre soi-même → 400 `follow_self`) / ne plus suivre (204) |
 | GET | `rankings/?type=book\|film\|series&period=month\|year\|all&by=objective\|personal\|count` | classements communautaires (`type` obligatoire) |
 | GET | `app/version/` | dernière version Android (build, version), comme `android_version.py` dans batosurlo |
 | GET | `admin/stats/?period=7d\|30d\|365d` | statistiques pour l'app d'admin (§ 6.4) ; réservé à `is_staff` (`IsAdminUser`) |
@@ -274,7 +276,7 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 
 Conventions :
 
-- Pagination par curseur, 20 éléments par page.
+- Pagination par curseur, 20 éléments par page : réponse `{results, next}`, `next` (opaque) à repasser en `cursor` ; tri du plus récent au plus ancien sur `(created_at, id)`.
 - Erreurs au format `{"detail": "...", "code": "..."}`, avec les codes HTTP standards.
 - Limitation de débit DRF : `works/lookup` à 30 requêtes par minute et par utilisateur, authentification à 10 par minute et par IP.
 - Les URL de visuel renvoyées sont absolues et immuables (nom de fichier = hash du contenu), donc cacheables indéfiniment.

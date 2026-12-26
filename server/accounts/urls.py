@@ -11,6 +11,7 @@ api_urlpatterns = [
     path('auth/verify-email/resend/', views.ResendVerificationView.as_view(), name='verify-email-resend'),
     path('me/', views.MeView.as_view(), name='me'),
     path('me/avatar/', views.AvatarView.as_view(), name='me-avatar'),
+    path('me/export/', views.ExportView.as_view(), name='me-export'),
 ]
 
 app_name = 'accounts'

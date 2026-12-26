@@ -101,5 +101,9 @@ class MeSerializer(serializers.ModelSerializer):
         return value
 
 
+class DeleteAccountSerializer(serializers.Serializer):
+    password = serializers.CharField(trim_whitespace=False)
+
+
 class AvatarSerializer(serializers.Serializer):
     file = serializers.FileField()

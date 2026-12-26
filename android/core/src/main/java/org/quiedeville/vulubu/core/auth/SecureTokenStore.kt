@@ -1,4 +1,4 @@
-package org.quiedeville.vulubu.data.auth
+package org.quiedeville.vulubu.core.auth
 
 import android.content.Context
 import android.content.SharedPreferences

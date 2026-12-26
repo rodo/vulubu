@@ -1,0 +1,186 @@
+package org.quiedeville.vulubu.ui.work
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.api.SharedEntryDto
+import org.quiedeville.vulubu.core.api.WorkDto
+import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.data.repo.SocialRepository
+import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.Paged
+import org.quiedeville.vulubu.ui.common.Pager
+import org.quiedeville.vulubu.ui.common.SharedEntryList
+import org.quiedeville.vulubu.ui.common.UiError
+import org.quiedeville.vulubu.ui.common.WorkArtwork
+import org.quiedeville.vulubu.ui.common.label
+
+/** SOC-3: a work, its averages and the reviews I may read. */
+class WorkViewModel(private val social: SocialRepository, private val workId: String) :
+    ViewModel() {
+    private val _work = MutableStateFlow<WorkDto?>(null)
+    val work: StateFlow<WorkDto?> = _work
+    private val _error = MutableStateFlow<UiError?>(null)
+    val error: StateFlow<UiError?> = _error
+    val pager =
+        Pager(viewModelScope) { cursor ->
+            social.workEntries(workId, cursor).let {
+                it.results to
+                    it.next
+            }
+        }
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            try {
+                _work.value = social.work(workId)
+                _error.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = UiError.from(e)
+            }
+        }
+        pager.refresh()
+    }
+}
+
+/** An average with one decimal (SOC-3), or a dash when nobody shared an entry. */
+fun average(value: Double?, locale: Locale): String =
+    value?.let { String.format(locale, "%.1f", it) } ?: "–"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WorkScreen(
+    work: WorkDto?,
+    error: UiError?,
+    reviews: Paged<SharedEntryDto>,
+    locale: Locale,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
+    onAuthor: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(work?.title.orEmpty()) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        SharedEntryList(
+            reviews,
+            emptyText = stringResource(R.string.work_no_reviews),
+            showAuthor = true,
+            showWork = false,
+            onAuthor = onAuthor,
+            onWork = {},
+            onLoadMore = onLoadMore,
+            onRetry = onRetry,
+            modifier = Modifier.padding(padding),
+            header = {
+                item {
+                    ErrorText(error)
+                    if (work != null) WorkHeader(work, locale)
+                    HorizontalDivider()
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun WorkHeader(work: WorkDto, locale: Locale) {
+    val type = WorkType.fromApiValue(work.type)
+    Row(
+        Modifier.fillMaxWidth().padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        WorkArtwork(
+            type,
+            work.title,
+            work.people.firstOrNull(),
+            null,
+            work.artwork.url,
+            Modifier.width(110.dp),
+            110.dp
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(work.title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                listOfNotNull(
+                    stringResource(type.label()),
+                    work.people.firstOrNull(),
+                    work.year?.toString()
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            val stats = work.stats
+            val count = stats?.entryCount ?: 0
+            Text(
+                pluralStringResource(R.plurals.work_readers, count, count),
+                Modifier.testTag("work-readers"),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                stringResource(
+                    R.string.work_avg_objective,
+                    average(stats?.ratingObjectiveAvg, locale)
+                ),
+                Modifier.testTag("work-avg-objective")
+            )
+            Text(
+                stringResource(
+                    R.string.work_avg_personal,
+                    average(stats?.ratingPersonalAvg, locale)
+                )
+            )
+        }
+    }
+    if (work.synopsis.isNotBlank()) {
+        Text(
+            work.synopsis,
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}

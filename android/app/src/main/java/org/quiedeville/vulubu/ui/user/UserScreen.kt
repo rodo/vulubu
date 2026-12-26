@@ -1,0 +1,217 @@
+package org.quiedeville.vulubu.ui.user
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.api.PublicProfile
+import org.quiedeville.vulubu.core.api.SharedEntryDto
+import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.data.repo.SocialRepository
+import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.Avatar
+import org.quiedeville.vulubu.ui.common.Paged
+import org.quiedeville.vulubu.ui.common.Pager
+import org.quiedeville.vulubu.ui.common.SharedEntryList
+import org.quiedeville.vulubu.ui.common.UiError
+import org.quiedeville.vulubu.ui.common.pluralLabel
+import org.quiedeville.vulubu.ui.people.FollowButton
+
+/** SOC-4: someone's profile and the entries I may see, with the follow button (SOC-1). */
+class UserViewModel(private val social: SocialRepository, private val pseudo: String) :
+    ViewModel() {
+    private val _profile = MutableStateFlow<PublicProfile?>(null)
+    val profile: StateFlow<PublicProfile?> = _profile
+    private val _error = MutableStateFlow<UiError?>(null)
+    val error: StateFlow<UiError?> = _error
+    private val _type = MutableStateFlow<WorkType?>(null)
+    val type: StateFlow<WorkType?> = _type
+    val pager = Pager(viewModelScope) { cursor ->
+        social.userEntries(pseudo, _type.value?.apiValue, cursor).let { it.results to it.next }
+    }
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        loadProfile()
+        pager.refresh()
+    }
+
+    fun setType(type: WorkType?) {
+        _type.value = if (_type.value == type) null else type
+        pager.refresh()
+    }
+
+    fun toggleFollow() {
+        val current = _profile.value ?: return
+        val follow = !current.isFollowing
+        _profile.value =
+            current.copy(
+                isFollowing = follow,
+                followersCount =
+                current.followersCount + if (follow) 1 else -1
+            )
+        viewModelScope.launch {
+            try {
+                social.setFollowing(current.pseudo, follow)
+                // Followers-only entries appear (or disappear) with the subscription.
+                pager.refresh()
+                loadProfile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _profile.value = current
+                _error.value = UiError.from(e)
+            }
+        }
+    }
+
+    private fun loadProfile() {
+        viewModelScope.launch {
+            try {
+                _profile.value = social.user(pseudo)
+                _error.update { null }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = UiError.from(e)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UserScreen(
+    pseudo: String,
+    profile: PublicProfile?,
+    error: UiError?,
+    type: WorkType?,
+    entries: Paged<SharedEntryDto>,
+    onType: (WorkType?) -> Unit,
+    onToggleFollow: () -> Unit,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
+    onWork: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(pseudo) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        SharedEntryList(
+            entries,
+            emptyText = stringResource(R.string.user_no_entries),
+            showAuthor = false,
+            showWork = true,
+            onAuthor = {},
+            onWork = onWork,
+            onLoadMore = onLoadMore,
+            onRetry = onRetry,
+            modifier = Modifier.padding(padding),
+            header = {
+                item {
+                    ErrorText(error)
+                    if (profile != null) ProfileHeader(profile, type, onType, onToggleFollow)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun ProfileHeader(
+    profile: PublicProfile,
+    type: WorkType?,
+    onType: (WorkType?) -> Unit,
+    onToggleFollow: (() -> Unit)?
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Avatar(profile.pseudo, profile.avatarUrl, 64.dp)
+            Column(Modifier.weight(1f)) {
+                Text(profile.pseudo, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    pluralStringResource(
+                        R.plurals.user_followers,
+                        profile.followersCount,
+                        profile.followersCount
+                    ) +
+                        " · " +
+                        pluralStringResource(
+                            R.plurals.user_following,
+                            profile.followingCount,
+                            profile.followingCount
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("follow-counts")
+                )
+            }
+            if (!profile.isMe && onToggleFollow != null) {
+                FollowButton(profile.isFollowing, Modifier.testTag("follow-button"), onToggleFollow)
+            }
+        }
+        if (profile.bio.isNotBlank()) Text(profile.bio)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val counts = profile.entryCounts
+            WorkType.entries.forEach { t ->
+                val n = when (t) {
+                    WorkType.BOOK -> counts.book
+                    WorkType.FILM -> counts.film
+                    WorkType.SERIES -> counts.series
+                }
+                FilterChip(
+                    selected = type == t,
+                    onClick = { onType(t) },
+                    label = { Text("${stringResource(t.pluralLabel())} · $n") },
+                    modifier = Modifier.testTag("count-${t.apiValue}")
+                )
+            }
+        }
+    }
+}

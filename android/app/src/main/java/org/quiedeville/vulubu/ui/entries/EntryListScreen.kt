@@ -62,6 +62,8 @@ import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
+import org.quiedeville.vulubu.ui.common.TopLevel
+import org.quiedeville.vulubu.ui.common.VulubuBottomBar
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.label
 import org.quiedeville.vulubu.ui.common.pluralLabel
@@ -75,7 +77,8 @@ fun EntryListScreen(
     onAdd: (WorkType?) -> Unit,
     onOpen: (String) -> Unit,
     onSync: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onNavigate: (TopLevel) -> Unit = {}
 ) {
     var menu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
@@ -83,6 +86,7 @@ fun EntryListScreen(
     val query = state.query
 
     Scaffold(
+        bottomBar = { VulubuBottomBar(TopLevel.ENTRIES, onNavigate) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.entries_title)) },

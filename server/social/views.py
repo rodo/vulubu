@@ -1,0 +1,126 @@
+from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers, status
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from catalog.models import Work, WorkType
+from vulubu import pagination
+
+from . import services
+from .models import Follow
+from .serializers import PublicProfileSerializer, SharedEntrySerializer, UserSummarySerializer
+
+TYPE_PARAM = OpenApiParameter('type', str, enum=WorkType.values, description='only this type of work')
+CURSOR_PARAM = OpenApiParameter('cursor', str, description='`next` of the previous page')
+ENTRY_PAGE = inline_serializer('SharedEntryPage', {
+    'results': SharedEntrySerializer(many=True),
+    'next': serializers.CharField(allow_null=True),
+})
+
+
+def work_type_param(request):
+    value = request.query_params.get('type') or None
+    if value is not None and value not in WorkType.values:
+        raise ValidationError({'type': [_('Unknown type.')]}, code='invalid_choice')
+    return value
+
+
+def entry_page(request, queryset):
+    rows, next_cursor = pagination.page(queryset, request.query_params.get('cursor'))
+    return Response({'results': SharedEntrySerializer(rows, many=True).data, 'next': next_cursor})
+
+
+def profile_or_404(pseudo):
+    profile = services.active_profile(pseudo)
+    if profile is None:
+        raise NotFound()
+    return profile
+
+
+class FeedView(APIView):
+    """SOC-2: GET feed/?type=&cursor="""
+
+    @extend_schema(parameters=[TYPE_PARAM, CURSOR_PARAM], responses=ENTRY_PAGE)
+    def get(self, request):
+        return entry_page(request, services.feed(request.user, work_type_param(request)))
+
+
+class WorkEntriesView(APIView):
+    """SOC-3: GET works/{id}/entries/ — the reviews I may read, newest first."""
+
+    @extend_schema(parameters=[CURSOR_PARAM], responses=ENTRY_PAGE)
+    def get(self, request, pk):
+        work = get_object_or_404(Work, pk=pk)
+        return entry_page(request, services.work_entries(request.user, work))
+
+
+class UserSearchView(APIView):
+    """GET users/?q= — find someone to follow, by the start of their username."""
+
+    @extend_schema(parameters=[OpenApiParameter('q', str, required=True)], responses=UserSummarySerializer(many=True))
+    def get(self, request):
+        query = (request.query_params.get('q') or '').strip()
+        if len(query) < 2:
+            raise ValidationError({'q': [_('Type at least 2 characters.')]}, code='min_length')
+        profiles = list(services.search(request.user, query))
+        context = {'following_ids': services.following_ids(request.user, [p.user_id for p in profiles])}
+        return Response(UserSummarySerializer(profiles, many=True, context=context).data)
+
+
+class UserView(APIView):
+    """SOC-4: GET users/{pseudo}/"""
+
+    @extend_schema(responses=PublicProfileSerializer)
+    def get(self, request, pseudo):
+        profile = profile_or_404(pseudo)
+        for key, value in services.profile_figures(request.user, profile).items():
+            setattr(profile, key, value)
+        context = {'request': request, 'following_ids': services.following_ids(request.user, [profile.user_id])}
+        return Response(PublicProfileSerializer(profile, context=context).data)
+
+
+class UserEntriesView(APIView):
+    """SOC-4: GET users/{pseudo}/entries/?type=&cursor="""
+
+    @extend_schema(parameters=[TYPE_PARAM, CURSOR_PARAM], responses=ENTRY_PAGE)
+    def get(self, request, pseudo):
+        profile = profile_or_404(pseudo)
+        return entry_page(request, services.user_entries(request.user, profile.user, work_type_param(request)))
+
+
+class FollowView(APIView):
+    """SOC-1: POST (idempotent) and DELETE users/{pseudo}/follow/"""
+
+    @extend_schema(request=None, responses={201: None, 200: None})
+    def post(self, request, pseudo):
+        profile = profile_or_404(pseudo)
+        try:
+            created = services.follow(request.user, profile.user)
+        except services.CannotFollowSelf:
+            raise ValidationError({'non_field_errors': [_('You cannot follow yourself.')]}, code='follow_self') from None
+        return Response(status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pseudo):
+        services.unfollow(request.user, profile_or_404(pseudo).user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MyFollowsView(APIView):
+    """GET me/following/ and me/followers/"""
+
+    direction = 'following'
+
+    @extend_schema(responses=UserSummarySerializer(many=True))
+    def get(self, request):
+        if self.direction == 'following':
+            rows = Follow.objects.filter(follower=request.user).select_related('followed__profile')
+            profiles = [f.followed.profile for f in rows.order_by('followed__profile__pseudo')]
+        else:
+            rows = Follow.objects.filter(followed=request.user).select_related('follower__profile')
+            profiles = [f.follower.profile for f in rows.order_by('follower__profile__pseudo')]
+        context = {'following_ids': services.following_ids(request.user, [p.user_id for p in profiles])}
+        return Response(UserSummarySerializer(profiles, many=True, context=context).data)

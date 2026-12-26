@@ -113,3 +113,67 @@ def set_avatar(profile: Profile, data: bytes) -> Profile:
     profile.avatar = images.store(f'avatars/{images.sha256(encoded)}.webp', encoded)
     profile.save(update_fields=['avatar', 'updated_at'])
     return profile
+
+
+# ── RGPD (CPT-6) ───────────────────────────────────────────────────
+
+def export_data(user: User) -> dict:
+    """Everything the user wrote, as JSON (deleted entries excluded)."""
+    from entries.models import Entry
+    from social.models import Follow
+
+    profile = ensure_profile(user)
+    entries = (Entry.objects.filter(user=user, deleted_at__isnull=True)
+               .select_related('work').prefetch_related('tags').order_by('finished_on', 'created_at'))
+    return {
+        'exported_at': timezone.now().isoformat(),
+        'account': {
+            'email': user.email,
+            'date_joined': user.date_joined.isoformat(),
+            'pseudo': profile.pseudo,
+            'bio': profile.bio,
+            'avatar_url': images.media_url(profile.avatar),
+            'default_visibility': profile.default_visibility,
+            'language': profile.language,
+        },
+        'entries': [
+            {
+                'id': str(e.pk),
+                'work': {'id': str(e.work_id), 'type': e.work.type, 'title': e.work.title, 'year': e.work.year},
+                'finished_on': e.finished_on.isoformat(),
+                'status': e.status,
+                'rating_objective': e.rating_objective,
+                'rating_personal': e.rating_personal,
+                'review': e.review,
+                'quote': e.quote,
+                'visibility': e.visibility,
+                'book_format': e.book_format,
+                'medium': e.medium,
+                'language_version': e.language_version,
+                'seasons_watched': e.seasons_watched,
+                'tags': sorted((t.label for t in e.tags.all()), key=str.lower),
+                'created_at': e.created_at.isoformat(),
+                'updated_at': e.updated_at.isoformat(),
+            }
+            for e in entries
+        ],
+        'following': sorted(Follow.objects.filter(follower=user).values_list('followed__profile__pseudo', flat=True)),
+        'followers': sorted(Follow.objects.filter(followed=user).values_list('follower__profile__pseudo', flat=True)),
+    }
+
+
+def delete_account(user: User) -> None:
+    """Delete the account and everything personal (specifications.md § 7).
+
+    Entries, tags, follows and the profile go with the user (ON DELETE CASCADE);
+    works of the shared catalogue stay, without `created_by`.
+    """
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+    avatar = getattr(getattr(user, 'profile', None), 'avatar', None)
+    with transaction.atomic():
+        for token in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        user.delete()
+        if avatar and not Profile.objects.filter(avatar=avatar).exists():
+            transaction.on_commit(lambda: images.delete(avatar))

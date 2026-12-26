@@ -140,4 +140,53 @@
         <item quantity="many">%d saisons</item>
         <item quantity="other">%d saisons</item>
     </plurals>
+
+    <!-- Lot 3 : social, profil, réglages -->
+    <string name="nav_entries">Mes fiches</string>
+    <string name="nav_feed">Fil</string>
+    <string name="nav_profile">Profil</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_follow">Suivre</string>
+    <string name="action_unfollow">Abonné</string>
+    <string name="action_find_people">Trouver des personnes</string>
+    <string name="action_work_page">Page de l\'œuvre</string>
+    <string name="feed_title">Fil</string>
+    <string name="feed_empty">Rien pour l\'instant. Suivez des personnes pour voir ce qu\'elles lisent et regardent.</string>
+    <string name="people_search_title">Trouver des personnes</string>
+    <string name="people_none">Personne pour l\'instant.</string>
+    <string name="profile_following">Abonnements</string>
+    <string name="profile_followers">Abonnés</string>
+    <string name="user_no_entries">Aucune fiche à afficher.</string>
+    <string name="work_no_reviews">Aucune fiche partagée pour l\'instant.</string>
+    <string name="work_avg_objective">Note objective : %1$s / 5</string>
+    <string name="work_avg_personal">Note personnelle : %1$s / 5</string>
+    <string name="settings_default_visibility">Visibilité des nouvelles fiches</string>
+    <string name="settings_data">Mes données</string>
+    <string name="settings_export">Exporter mes données (JSON)</string>
+    <string name="settings_exported">Export enregistré.</string>
+    <string name="settings_delete_account">Supprimer mon compte</string>
+    <string name="settings_delete_warning">Votre compte, vos fiches, étiquettes et abonnements seront supprimés définitivement. Saisissez votre mot de passe pour confirmer.</string>
+    <string name="settings_about">À propos</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_sources_title">Sources des données</string>
+    <string name="about_tmdb">Ce produit utilise l\'API TMDB mais n\'est ni approuvé ni certifié par TMDB.</string>
+    <string name="about_tvmaze">Données des séries : TVmaze, sous licence CC BY-SA.</string>
+    <string name="about_openlibrary">Données et couvertures des livres : Open Library.</string>
+    <string name="about_googlebooks">Données des livres : Google Books.</string>
+    <string name="about_omdb">Données des films : OMDb.</string>
+    <plurals name="user_followers">
+        <item quantity="one">%d abonné</item>
+        <item quantity="many">%d abonnés</item>
+        <item quantity="other">%d abonnés</item>
+    </plurals>
+    <plurals name="user_following">
+        <item quantity="one">%d abonnement</item>
+        <item quantity="many">%d abonnements</item>
+        <item quantity="other">%d abonnements</item>
+    </plurals>
+    <plurals name="work_readers">
+        <item quantity="one">%d fiche partagée</item>
+        <item quantity="many">%d fiches partagées</item>
+        <item quantity="other">%d fiches partagées</item>
+    </plurals>
 </resources>

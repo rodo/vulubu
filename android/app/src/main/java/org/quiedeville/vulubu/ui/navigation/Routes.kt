@@ -11,6 +11,11 @@ object Routes {
     const val NEW_ENTRY = "entry/new/{workId}"
     const val ENTRY = "entry/{id}"
     const val EDIT_ENTRY = "entry/{id}/edit"
+    const val FEED = "feed"
+    const val PROFILE = "profile"
+    const val WORK = "work/{id}"
+    const val USER = "user/{pseudo}"
+    const val PEOPLE = "people/{mode}"
 
     fun add(type: String?) = if (type == null) "add" else "add?type=$type"
 
@@ -21,4 +26,10 @@ object Routes {
     fun entry(id: String) = "entry/$id"
 
     fun editEntry(id: String) = "entry/$id/edit"
+
+    fun work(id: String) = "work/$id"
+
+    fun user(pseudo: String) = "user/${android.net.Uri.encode(pseudo)}"
+
+    fun people(mode: String) = "people/$mode"
 }

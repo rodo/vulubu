@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,7 +61,8 @@ fun EntryDetailScreen(
     item: EntryWithWork?,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onWork: ((String) -> Unit)? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     Scaffold(
@@ -76,6 +78,13 @@ fun EntryDetailScreen(
                     }
                 },
                 actions = {
+                    if (item != null && onWork != null) {
+                        IconButton(onClick = {
+                            onWork(item.work.id)
+                        }, modifier = Modifier.testTag("work-page")) {
+                            Icon(Icons.Filled.Groups, stringResource(R.string.action_work_page))
+                        }
+                    }
                     if (item != null) {
                         IconButton(onClick = onEdit, modifier = Modifier.testTag("edit")) {
                             Icon(Icons.Filled.Edit, stringResource(R.string.action_edit))

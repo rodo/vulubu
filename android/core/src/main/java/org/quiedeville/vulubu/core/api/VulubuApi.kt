@@ -1,13 +1,17 @@
 package org.quiedeville.vulubu.core.api
 
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /** The vulubu REST API; paths are relative to `BuildConfig.API_BASE_URL`. */
 interface VulubuApi {
@@ -60,4 +64,55 @@ interface VulubuApi {
 
     @GET("app/version/")
     suspend fun appVersion(): AppVersion
+
+    @PATCH("me/")
+    suspend fun updateMe(@Body body: MePatch): Me
+
+    /** CPT-6: the password is asked again. */
+    @HTTP(method = "DELETE", path = "me/", hasBody = true)
+    suspend fun deleteAccount(@Body body: PasswordRequest): Response<Unit>
+
+    @Streaming
+    @GET("me/export/")
+    suspend fun export(): ResponseBody
+
+    @GET("me/following/")
+    suspend fun following(): List<UserSummary>
+
+    @GET("me/followers/")
+    suspend fun followers(): List<UserSummary>
+
+    @GET("feed/")
+    suspend fun feed(
+        @Query("type") type: String? = null,
+        @Query("cursor") cursor: String? = null
+    ): SharedEntryPage
+
+    @GET("works/{id}/entries/")
+    suspend fun workEntries(
+        @Path("id") id: String,
+        @Query("cursor") cursor: String? = null
+    ): SharedEntryPage
+
+    @GET("users/")
+    suspend fun searchUsers(@Query("q") query: String): List<UserSummary>
+
+    @GET("users/{pseudo}/")
+    suspend fun user(@Path("pseudo") pseudo: String): PublicProfile
+
+    @GET("users/{pseudo}/entries/")
+    suspend fun userEntries(
+        @Path("pseudo") pseudo: String,
+        @Query("type") type: String? = null,
+        @Query("cursor") cursor: String? = null
+    ): SharedEntryPage
+
+    @POST("users/{pseudo}/follow/")
+    suspend fun follow(@Path("pseudo") pseudo: String): Response<Unit>
+
+    @DELETE("users/{pseudo}/follow/")
+    suspend fun unfollow(@Path("pseudo") pseudo: String): Response<Unit>
+
+    @GET("admin/stats/")
+    suspend fun adminStats(@Query("period") period: String): AdminStats
 }

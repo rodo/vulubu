@@ -212,9 +212,6 @@ dependencies {
     ksp("androidx.room:room-compiler:$roomVersion")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
 
-    // Tokens, encrypted at rest
-    implementation("androidx.security:security-crypto:1.1.0")
-
     // Images (artwork)
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")

@@ -7,12 +7,13 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.quiedeville.vulubu.core.api.ApiClient
 import org.quiedeville.vulubu.core.api.VulubuApi
-import org.quiedeville.vulubu.data.auth.SecureTokenStore
+import org.quiedeville.vulubu.core.auth.SecureTokenStore
 import org.quiedeville.vulubu.data.local.SyncMetaEntity
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.repo.AuthRepository
 import org.quiedeville.vulubu.data.repo.CatalogRepository
 import org.quiedeville.vulubu.data.repo.EntryRepository
+import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.sync.ArtworkStore
 import org.quiedeville.vulubu.sync.SyncScheduler
 import org.quiedeville.vulubu.sync.Syncer
@@ -56,6 +57,12 @@ class AppContainer(
 
     val entries by lazy { EntryRepository(db) { requestSync() } }
     val catalog by lazy { CatalogRepository(this.api, db.works()) }
+    val social by lazy {
+        SocialRepository(this.api, tokens) {
+            sched.cancel()
+            clearLocalData()
+        }
+    }
     val artwork by lazy { ArtworkStore(artworkDir, db.works(), this.http) }
     val syncer by lazy { Syncer(this.api, db, artwork) }
     val auth by lazy {

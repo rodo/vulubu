@@ -63,6 +63,11 @@ def store(relative_path: str, data: bytes) -> str:
     return relative_path
 
 
+def delete(relative_path: str) -> None:
+    if relative_path and default_storage.exists(relative_path):
+        default_storage.delete(relative_path)
+
+
 def site_url(path: str) -> str:
     """Absolute URL on the site, built from SITE_URL (never hard-coded)."""
     return settings.SITE_URL.rstrip('/') + path
