@@ -1,11 +1,14 @@
 name: Gatling Load Tests
 
+# Only when the server (or a load-test scenario) changes: not for a change
+# limited to the CI, the Android app or the docs.
 on:
   pull_request:
     paths:
       - 'server/**'
+      - '!server/**/*.md'
       - 'gatling/**'
-      - '.github/workflows/gatling.yml'
+      - '!gatling/**/*.md'
 
 permissions:
   contents: read

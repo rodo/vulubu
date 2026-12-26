@@ -39,7 +39,7 @@ Seuils (la simulation échoue au-delà) : **0 % d'échecs**, **p95 < 300 ms** (s
 
 ## En CI
 
-`.github/workflows/gatling.yml` démarre PostgreSQL et le serveur Django (`runserver`), charge la fixture `test_data` si elle existe, lance `CiSimulation`, puis publie le résultat (succès, échecs, moyenne, p95, p99) dans un commentaire épinglé sur la pull request.
+`.github/workflows/gatling.yml` ne tourne que sur une pull request qui modifie le serveur (`server/**`) ou un scénario (`gatling/**`), hors fichiers Markdown : pas pour un changement limité à la CI, à l'app Android ou à la documentation. Il démarre PostgreSQL et le serveur Django (`runserver`), charge la fixture `test_data` si elle existe, lance `CiSimulation`, puis publie le résultat (succès, échecs, moyenne, p95, p99) dans un commentaire épinglé sur la pull request.
 
 ## Règle
 
