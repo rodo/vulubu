@@ -50,7 +50,7 @@ Scénario **Sync entries** : un utilisateur connecté crée une fiche (identifia
 
 Les utilisateurs virtuels partagent le compte de la fixture : la synchronisation de chacun renvoie aussi les fiches écrites par les autres dans la minute de recouvrement (`since` moins une minute), ce qui charge la route plus qu'un vrai utilisateur. Sur une base réelle, ce scénario laisse des fiches du compte de test (tag `gatling`).
 
-Scénario **Social reads** (lot L3) : les lectures où s'applique la règle de visibilité (`EXISTS` sur les abonnements).
+Scénario **Social reads** (lots L3 et L4) : les lectures où s'applique la règle de visibilité (`EXISTS` sur les abonnements), et les classements communautaires.
 
 | Requête | Vérification |
 |---|---|
@@ -58,6 +58,11 @@ Scénario **Social reads** (lot L3) : les lectures où s'applique la règle de v
 | `GET /api/v1/feed/` | 200, champ `results` présent |
 | `GET /api/v1/works/{id}/entries/` (livre de la fixture) | 200, champ `results` présent |
 | `GET /api/v1/users/{pseudo}/` (le compte de la fixture) | 200, `is_me = true` |
+| `GET /api/v1/rankings/?type=book&period=year&by=objective` | 200, une liste |
+| `GET /api/v1/rankings/?type=film&period=all&by=count` | 200, une liste |
+| `GET /api/v1/rankings/?type=series&period=month&by=personal` | 200, une liste |
+
+Les classements sont gardés en cache 10 minutes par le serveur : la première requête de chaque combinaison mesure l'agrégation, les suivantes le cache.
 
 Le jeton est obtenu **une seule fois**, avant la charge (`before()`), avec le compte de la fixture `test_data` (`server/catalog/fixtures/test_data.json`). Le hachage des mots de passe est volontairement lent, et l'objectif de p95 porte sur les routes de lecture (specifications.md § 7). Compte et mot de passe se changent avec `-Demail=…` et `-Dpassword=…`. Sans la fixture, la simulation s'arrête avant la charge avec « Login failed ».
 

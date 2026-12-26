@@ -88,6 +88,14 @@ interface VulubuApi {
         @Query("cursor") cursor: String? = null
     ): SharedEntryPage
 
+    /** SOC-5: community rankings of one type; period month|year|all, by objective|personal|count. */
+    @GET("rankings/")
+    suspend fun rankings(
+        @Query("type") type: String,
+        @Query("period") period: String,
+        @Query("by") by: String
+    ): List<RankingRow>
+
     @GET("works/{id}/entries/")
     suspend fun workEntries(
         @Path("id") id: String,

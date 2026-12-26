@@ -175,6 +175,7 @@ class EntryFormViewModel(
             } else {
                 null
             },
+            topRank = existing?.topRank,
             updatedAt = existing?.updatedAt
         )
         viewModelScope.launch {

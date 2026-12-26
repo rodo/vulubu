@@ -193,4 +193,57 @@
         <item quantity="one">%d shared entry</item>
         <item quantity="other">%d shared entries</item>
     </plurals>
+
+    <!-- Lot 4: rankings and statistics -->
+    <string name="nav_rankings">Rankings</string>
+    <string name="rankings_title">Rankings</string>
+    <string name="rankings_mine">My top</string>
+    <string name="rankings_community">Community</string>
+    <string name="rankings_mine_empty">Rate works to build your top.</string>
+    <string name="rankings_mine_hint">Equal ratings: choose their order with the arrows.</string>
+    <string name="rankings_move_up">Move %1$s up</string>
+    <string name="rankings_move_down">Move %1$s down</string>
+    <string name="rankings_community_empty">Not enough shared entries for this ranking yet.</string>
+    <string name="rankings_period_month">30 days</string>
+    <string name="rankings_period_year">12 months</string>
+    <string name="rankings_period_all">All time</string>
+    <string name="rankings_most_read">Most read</string>
+    <string name="rankings_most_watched">Most watched</string>
+    <string name="stats_title">My statistics</string>
+    <string name="stats_by_month">Finished in the last 12 months</string>
+    <string name="stats_by_year">Per year</string>
+    <string name="stats_nothing">Nothing finished yet.</string>
+    <string name="stats_ratings">Ratings</string>
+    <string name="stats_gap">Average gap, objective − personal: %1$s</string>
+    <string name="stats_gap_help">Above 0: you rate the quality above your own pleasure.</string>
+    <string name="stats_top_authors">Most read authors</string>
+    <string name="stats_top_people">Most watched directors and creators</string>
+    <string name="stats_month_value">%1$s: %2$d</string>
+    <string name="rating_objective_help">The quality of the work, whatever your taste.</string>
+    <string name="rating_personal_help">What you felt: pleasure, favourite.</string>
+    <string name="filter_status_all">All</string>
+    <plurals name="rankings_readers">
+        <item quantity="one">%d reader</item>
+        <item quantity="other">%d readers</item>
+    </plurals>
+    <plurals name="rankings_viewers">
+        <item quantity="one">%d viewer</item>
+        <item quantity="other">%d viewers</item>
+    </plurals>
+    <plurals name="stats_finished_book">
+        <item quantity="one">%d book read</item>
+        <item quantity="other">%d books read</item>
+    </plurals>
+    <plurals name="stats_finished_screen">
+        <item quantity="one">%d title watched</item>
+        <item quantity="other">%d titles watched</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%d page read</item>
+        <item quantity="other">%d pages read</item>
+    </plurals>
+    <plurals name="stats_hours">
+        <item quantity="one">%d hour watched</item>
+        <item quantity="other">%d hours watched</item>
+    </plurals>
 </resources>

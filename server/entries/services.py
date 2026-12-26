@@ -15,7 +15,7 @@ SYNC_OVERLAP = timedelta(minutes=1)
 SYNC_PAGE_SIZE = 200
 WRITE_FIELDS = [
     'finished_on', 'status', 'rating_objective', 'rating_personal', 'review', 'quote', 'visibility',
-    'book_format', 'medium', 'language_version', 'seasons_watched',
+    'book_format', 'medium', 'language_version', 'seasons_watched', 'top_rank',
 ]
 
 

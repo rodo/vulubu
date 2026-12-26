@@ -107,3 +107,12 @@ data class AdminStats(
         @SerialName("served_by") val servedBy: Map<String, Int> = emptyMap()
     )
 }
+
+/** A work of a community ranking (SOC-5): finished shared entries in the period and their averages. */
+@Serializable
+data class RankingRow(
+    val work: WorkDto,
+    val count: Int,
+    @SerialName("rating_objective_avg") val ratingObjectiveAvg: Double? = null,
+    @SerialName("rating_personal_avg") val ratingPersonalAvg: Double? = null
+)

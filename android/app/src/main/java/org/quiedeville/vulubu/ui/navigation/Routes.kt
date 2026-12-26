@@ -13,6 +13,8 @@ object Routes {
     const val EDIT_ENTRY = "entry/{id}/edit"
     const val FEED = "feed"
     const val PROFILE = "profile"
+    const val RANKINGS = "rankings"
+    const val STATS = "stats"
     const val WORK = "work/{id}"
     const val USER = "user/{pseudo}"
     const val PEOPLE = "people/{mode}"

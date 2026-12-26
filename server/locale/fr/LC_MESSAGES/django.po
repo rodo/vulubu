@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:57+0100\n"
+"POT-Creation-Date: 2026-12-26 23:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -507,35 +507,39 @@ msgstr "avis"
 msgid "quote"
 msgstr "citation"
 
-#: entries/models.py:98
+#: entries/models.py:93
+msgid "rank in my top"
+msgstr "rang dans mon top"
+
+#: entries/models.py:100
 msgid "entry"
 msgstr "fiche"
 
-#: entries/models.py:99
+#: entries/models.py:101
 msgid "entries"
 msgstr "fiches"
 
-#: entries/serializers.py:67
+#: entries/serializers.py:68
 msgid "The end date cannot be in the future."
 msgstr "La date de fin ne peut pas être dans le futur."
 
-#: entries/serializers.py:82
+#: entries/serializers.py:83
 msgid "Unknown work."
 msgstr "Œuvre inconnue."
 
-#: entries/serializers.py:86
+#: entries/serializers.py:87
 msgid "This field does not exist for this work type."
 msgstr "Ce champ n'existe pas pour ce type d'œuvre."
 
-#: entries/serializers.py:88
+#: entries/serializers.py:89
 msgid "A work still to read or watch has no end date."
 msgstr "Une œuvre encore à lire ou à voir n'a pas de date de fin."
 
-#: entries/serializers.py:90
+#: entries/serializers.py:91
 msgid "Only films are seen at the cinema."
 msgstr "Seuls les films se voient au cinéma."
 
-#: entries/serializers.py:97
+#: entries/serializers.py:98
 #, python-format
 msgid "This series has %(count)d seasons."
 msgstr "Cette série a %(count)d saisons."
@@ -567,11 +571,21 @@ msgstr "abonnements"
 msgid "Unknown type."
 msgstr "Type inconnu."
 
-#: social/views.py:67
+#: social/views.py:55
+msgid "This field is required."
+msgstr "Ce champ est obligatoire."
+
+#
+#: social/views.py:56
+#
+msgid "Unknown value."
+msgstr "Valeur inconnue."
+
+#: social/views.py:96
 msgid "Type at least 2 characters."
 msgstr "Saisissez au moins 2 caractères."
 
-#: social/views.py:103
+#: social/views.py:132
 msgid "You cannot follow yourself."
 msgstr "Vous ne pouvez pas vous suivre vous-même."
 

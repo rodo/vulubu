@@ -79,4 +79,25 @@ class DatabaseSchemaTest {
             )
         }
     }
+
+    /** 2 → 3: top_rank added, empty for the entries already there. */
+    @Test
+    fun version2MigratesTo3WithoutRanks() {
+        helper.createDatabase("migration-3", 2).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state) VALUES ('w', 'book', 'Dune', '[]', '{}', 'none', 'synced')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, status, review, quote, visibility, " +
+                    "sync_state) VALUES ('e', 'w', 'book', 'planned', '', '', 'private', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-3", 3, true).use { db ->
+            db.query("SELECT top_rank FROM entry WHERE id = 'e'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertTrue(c.isNull(0))
+            }
+        }
+    }
 }

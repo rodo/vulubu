@@ -58,6 +58,8 @@ data class EntryEntity(
     val medium: String? = null,
     @ColumnInfo(name = "language_version") val languageVersion: String? = null,
     @ColumnInfo(name = "seasons_watched") val seasonsWatched: List<Int>? = null,
+    /** My order between works of equal rating in my top (CLA-3), smallest first. */
+    @ColumnInfo(name = "top_rank") val topRank: Int? = null,
     /** Server `updated_at` of the last version known; null until first pushed. */
     @ColumnInfo(name = "updated_at") val updatedAt: String? = null,
     @ColumnInfo(name = "sync_state") val syncState: String = "pending",

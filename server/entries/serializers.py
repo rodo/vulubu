@@ -25,7 +25,7 @@ class EntrySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
             'review', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
-            'tags', 'created_at', 'updated_at', 'deleted', 'deleted_at',
+            'top_rank', 'tags', 'created_at', 'updated_at', 'deleted', 'deleted_at',
         ]
 
     def get_tags(self, entry) -> list[str]:
@@ -55,6 +55,7 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
     seasons_watched = serializers.ListField(
         child=serializers.IntegerField(min_value=1, max_value=1000), allow_null=True, required=False, max_length=100,
     )
+    top_rank = serializers.IntegerField(min_value=0, max_value=100000, required=False, allow_null=True, default=None)
     tags = serializers.ListField(
         child=serializers.CharField(max_length=50), required=False, default=list, max_length=MAX_TAGS,
     )
