@@ -47,6 +47,10 @@ import org.quiedeville.vulubu.ui.people.PeopleScreen
 import org.quiedeville.vulubu.ui.people.PeopleViewModel
 import org.quiedeville.vulubu.ui.profile.ProfileScreen
 import org.quiedeville.vulubu.ui.profile.ProfileViewModel
+import org.quiedeville.vulubu.ui.rankings.RankingsScreen
+import org.quiedeville.vulubu.ui.rankings.RankingsViewModel
+import org.quiedeville.vulubu.ui.stats.StatsScreen
+import org.quiedeville.vulubu.ui.stats.StatsViewModel
 import org.quiedeville.vulubu.ui.user.UserScreen
 import org.quiedeville.vulubu.ui.user.UserViewModel
 import org.quiedeville.vulubu.ui.work.WorkScreen
@@ -135,6 +139,36 @@ fun VulubuNavHost(
                 onNavigate = { navController.goTop(it) }
             )
         }
+        composable(Routes.RANKINGS) {
+            val vm = viewModel { RankingsViewModel(container.entries, container.social) }
+            val options by vm.options.collectAsState()
+            val mine by vm.mine.collectAsState()
+            val community by vm.community.collectAsState()
+            RankingsScreen(
+                options,
+                mine,
+                community,
+                LocalLocale.current.platformLocale,
+                onOptions = vm::update,
+                onMove = vm::move,
+                onRetry = vm::refresh,
+                onEntry = { navController.navigate(Routes.entry(it)) },
+                onWork = { navController.navigate(Routes.work(it)) },
+                onNavigate = { navController.goTop(it) }
+            )
+        }
+        composable(Routes.STATS) {
+            val vm = viewModel { StatsViewModel(container.entries) }
+            val type by vm.type.collectAsState()
+            val stats by vm.stats.collectAsState()
+            StatsScreen(
+                type,
+                stats,
+                LocalLocale.current.platformLocale,
+                onType = vm::setType,
+                onBack = { navController.popBackStack() }
+            )
+        }
         composable(Routes.PROFILE) {
             val vm =
                 viewModel { ProfileViewModel(container.social, container.tokens.defaultVisibility) }
@@ -152,6 +186,7 @@ fun VulubuNavHost(
                 onDelete = vm::deleteAccount,
                 onFollowing = { navController.navigate(Routes.people(PeopleMode.FOLLOWING.name)) },
                 onFollowers = { navController.navigate(Routes.people(PeopleMode.FOLLOWERS.name)) },
+                onStats = { navController.navigate(Routes.STATS) },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }
             )
@@ -375,11 +410,12 @@ fun VulubuNavHost(
     }
 }
 
-/** Switch between the three tabs of the bottom bar, keeping a single copy of each. */
+/** Switch between the tabs of the bottom bar, keeping a single copy of each. */
 private fun NavHostController.goTop(target: TopLevel) {
     val route = when (target) {
         TopLevel.ENTRIES -> Routes.ENTRIES
         TopLevel.FEED -> Routes.FEED
+        TopLevel.RANKINGS -> Routes.RANKINGS
         TopLevel.PROFILE -> Routes.PROFILE
     }
     navigate(route) {

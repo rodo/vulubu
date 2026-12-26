@@ -20,6 +20,7 @@ import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.PasswordRequest
 import org.quiedeville.vulubu.core.api.PublicProfile
+import org.quiedeville.vulubu.core.api.RankingRow
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
 import org.quiedeville.vulubu.core.api.SharedEntryDto
@@ -309,6 +310,15 @@ class FakeApi : VulubuApi {
             },
             cursor
         )
+    }
+
+    /** Community rankings served, by "type/period/by"; the calls are recorded. */
+    val rankings = mutableMapOf<String, List<RankingRow>>()
+    val rankingCalls = mutableListOf<String>()
+
+    override suspend fun rankings(type: String, period: String, by: String): List<RankingRow> {
+        rankingCalls += "$type/$period/$by"
+        return rankings["$type/$period/$by"].orEmpty()
     }
 
     override suspend fun workEntries(id: String, cursor: String?) =

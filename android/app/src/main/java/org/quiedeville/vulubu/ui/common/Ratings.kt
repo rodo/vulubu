@@ -71,8 +71,9 @@ fun RatingDisplay(kind: RatingKind, value: Int?, size: Dp = 16.dp) {
 }
 
 /**
- * 0 to 5, or not rated (null, the start of a new entry). Tapping the first
- * symbol when it is the value goes back to 0; "clear" goes back to not rated.
+ * 0 to 5, or not rated (null, the start of a new entry). Tapping a symbol
+ * gives its rating; tapping the first one when it is already the rating goes
+ * back to 0; "clear" goes back to not rated (specifications.md § 3.5).
  */
 @Composable
 fun RatingInput(kind: RatingKind, value: Int?, onChange: (Int?) -> Unit) {
@@ -84,7 +85,7 @@ fun RatingInput(kind: RatingKind, value: Int?, onChange: (Int?) -> Unit) {
         for (i in 1..Rating.MAX) {
             val description = stringResource(R.string.rating_set, label, i)
             IconButton(
-                onClick = { onChange(if (value == i) i - 1 else i) },
+                onClick = { onChange(if (i == 1 && value == 1) 0 else i) },
                 modifier = Modifier.semantics { contentDescription = description }
             ) {
                 Icon(

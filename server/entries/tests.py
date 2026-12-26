@@ -338,3 +338,21 @@ class PlannedAndOptionalTests(EntryApiTestCase):
         Entry.objects.create(id=uuid.uuid4(), user=self.user, work=make_work('film'), work_type='film')
         entry = self.client.get(reverse('v1:me-export')).json()['entries'][0]
         self.assertEqual((entry['status'], entry['finished_on'], entry['rating_objective']), ('planned', None, None))
+
+
+class TopRankTests(EntryApiTestCase):
+    """CLA-3: my order between works of equal rating, kept by the server for my other devices."""
+
+    def test_saved_synced_and_bounded(self):
+        entry_id = uuid.uuid4()
+        data = self.put(entry_id, body(make_work(), top_rank=2), expected=201).json()
+        self.assertEqual(data['top_rank'], 2)
+        self.assertIsNone(self.put(uuid.uuid4(), body(make_work('film')), expected=201).json()['top_rank'])
+        self.put(uuid.uuid4(), body(make_work(), top_rank=-1), expected=400)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Entry.objects.filter(pk=entry_id).update(top_rank=-1)
+
+    def test_others_never_see_it(self):
+        from social.serializers import SharedEntrySerializer
+
+        self.assertNotIn('top_rank', SharedEntrySerializer.Meta.fields)

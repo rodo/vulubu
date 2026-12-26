@@ -34,6 +34,7 @@ sealed interface WorkDetails {
         val lastYear: Int? = null,
         val seasonCount: Int? = null,
         val episodeCount: Int? = null,
+        val episodeRuntimeMinutes: Int? = null,
         val status: String? = null
     ) : WorkDetails
 
@@ -59,6 +60,7 @@ sealed interface WorkDetails {
                 lastYear = json.int("last_year"),
                 seasonCount = json.int("season_count"),
                 episodeCount = json.int("episode_count"),
+                episodeRuntimeMinutes = json.int("episode_runtime_minutes"),
                 status = json.string("source_status")
             )
         }

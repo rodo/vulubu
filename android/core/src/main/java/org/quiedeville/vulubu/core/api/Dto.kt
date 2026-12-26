@@ -134,6 +134,7 @@ data class EntryDto(
     val medium: String? = null,
     @SerialName("language_version") val languageVersion: String? = null,
     @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
+    @SerialName("top_rank") val topRank: Int? = null,
     val tags: List<String> = emptyList(),
     @SerialName("updated_at") val updatedAt: String,
     val deleted: Boolean = false
@@ -154,6 +155,8 @@ data class EntryWrite(
     val medium: String? = null,
     @SerialName("language_version") val languageVersion: String? = null,
     @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
+    /** My order between works of equal rating in my top (CLA-3); private. */
+    @SerialName("top_rank") val topRank: Int? = null,
     val tags: List<String> = emptyList()
 )
 

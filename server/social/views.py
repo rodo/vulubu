@@ -9,9 +9,9 @@ from rest_framework.views import APIView
 from catalog.models import Work, WorkType
 from vulubu import pagination
 
-from . import services
+from . import rankings, services
 from .models import Follow
-from .serializers import PublicProfileSerializer, SharedEntrySerializer, UserSummarySerializer
+from .serializers import PublicProfileSerializer, RankingRowSerializer, SharedEntrySerializer, UserSummarySerializer
 
 TYPE_PARAM = OpenApiParameter('type', str, enum=WorkType.values, description='only this type of work')
 CURSOR_PARAM = OpenApiParameter('cursor', str, description='`next` of the previous page')
@@ -46,6 +46,35 @@ class FeedView(APIView):
     @extend_schema(parameters=[TYPE_PARAM, CURSOR_PARAM], responses=ENTRY_PAGE)
     def get(self, request):
         return entry_page(request, services.feed(request.user, work_type_param(request)))
+
+
+def choice_param(request, name, choices, default=None):
+    value = request.query_params.get(name) or default
+    if value not in choices:
+        if value is None:
+            raise ValidationError({name: [_('This field is required.')]}, code='required')
+        raise ValidationError({name: [_('Unknown value.')]}, code='invalid_choice')
+    return value
+
+
+class RankingsView(APIView):
+    """SOC-5: GET rankings/?type=book|film|series&period=month|year|all&by=objective|personal|count"""
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter('type', str, enum=WorkType.values, required=True),
+            OpenApiParameter('period', str, enum=list(rankings.PERIODS), default='year',
+                             description='rolling window: last 30 days, last 365 days, or all time'),
+            OpenApiParameter('by', str, enum=list(rankings.ORDERS), default='objective'),
+        ],
+        responses=RankingRowSerializer(many=True),
+    )
+    def get(self, request):
+        work_type = choice_param(request, 'type', WorkType.values)
+        period = choice_param(request, 'period', rankings.PERIODS, 'year')
+        by = choice_param(request, 'by', rankings.ORDERS, 'objective')
+        rows = rankings.rankings(work_type, period, by)
+        return Response(RankingRowSerializer(rows, many=True).data)
 
 
 class WorkEntriesView(APIView):

@@ -89,6 +89,8 @@ class Entry(models.Model):
     medium = models.TextField(choices=Medium.choices, null=True, blank=True)
     language_version = models.TextField(choices=LanguageVersion.choices, null=True, blank=True)
     seasons_watched = ArrayField(models.SmallIntegerField(), null=True, blank=True)
+    # CLA-3: the user's order between works of equal rating in their top (drag and drop), smallest first.
+    top_rank = models.IntegerField(_('rank in my top'), null=True, blank=True)
     tags = models.ManyToManyField(Tag, through='EntryTag', related_name='entries', blank=True)
     created_at = models.DateTimeField(db_default=Now())
     updated_at = models.DateTimeField(db_default=Now())
@@ -125,6 +127,7 @@ class Entry(models.Model):
                                    name='entries_seasons_type'),
             models.CheckConstraint(condition=Q(seasons_watched__isnull=True) | Q(seasons_watched__len__lte=100),
                                    name='entries_seasons_max'),
+            models.CheckConstraint(condition=Q(top_rank__isnull=True) | Q(top_rank__gte=0), name='entries_top_rank_min'),
             # A work to read or watch has no end date yet.
             models.CheckConstraint(condition=~Q(status=Status.PLANNED) | Q(finished_on__isnull=True),
                                    name='entries_planned_no_date'),

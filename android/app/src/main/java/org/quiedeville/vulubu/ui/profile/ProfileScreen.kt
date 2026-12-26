@@ -133,6 +133,7 @@ fun ProfileScreen(
     onDelete: (String) -> Unit,
     onFollowing: () -> Unit,
     onFollowers: () -> Unit,
+    onStats: () -> Unit,
     onLogout: () -> Unit,
     onNavigate: (TopLevel) -> Unit
 ) {
@@ -162,6 +163,12 @@ fun ProfileScreen(
                     ) {
                         Text(stringResource(R.string.profile_followers))
                     }
+                }
+                OutlinedButton(
+                    onClick = onStats,
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("my-stats")
+                ) {
+                    Text(stringResource(R.string.stats_title))
                 }
             }
             Section(R.string.settings_default_visibility) {

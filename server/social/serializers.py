@@ -35,6 +35,15 @@ class SharedEntrySerializer(serializers.ModelSerializer):
         return AuthorSerializer().to_representation(entry.user)
 
 
+class RankingRowSerializer(serializers.Serializer):
+    """SOC-5: a work of a community ranking, with the figures it is ranked on."""
+
+    work = WorkSerializer()
+    count = serializers.IntegerField(help_text='finished shared entries in the period')
+    rating_objective_avg = serializers.FloatField(allow_null=True)
+    rating_personal_avg = serializers.FloatField(allow_null=True)
+
+
 class UserSummarySerializer(serializers.ModelSerializer):
     avatar_url = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()

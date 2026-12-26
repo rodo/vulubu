@@ -39,6 +39,7 @@ fun EntryDto.toEntity() = EntryEntity(
     medium = medium,
     languageVersion = languageVersion,
     seasonsWatched = seasonsWatched,
+    topRank = topRank,
     updatedAt = updatedAt,
     syncState = SyncState.SYNCED.value
 )
@@ -56,5 +57,6 @@ fun EntryEntity.toWrite(tags: List<String>) = EntryWrite(
     medium = medium,
     languageVersion = languageVersion,
     seasonsWatched = seasonsWatched?.takeIf { it.isNotEmpty() },
+    topRank = topRank,
     tags = tags
 )

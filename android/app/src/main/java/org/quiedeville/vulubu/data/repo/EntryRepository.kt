@@ -35,6 +35,25 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
         requestSync()
     }
 
+    /** CLA-3: my new order for works of equal rating; synced like any other change. */
+    suspend fun setTopRanks(ids: List<String>) {
+        db.withTransaction {
+            ids.forEachIndexed { rank, id ->
+                val entry = db.entries().get(id) ?: return@forEachIndexed
+                if (entry.topRank != rank) {
+                    db.entries().upsert(
+                        entry.copy(
+                            topRank = rank,
+                            syncState = SyncState.PENDING.value,
+                            syncError = null
+                        )
+                    )
+                }
+            }
+        }
+        requestSync()
+    }
+
     /** Soft delete locally; an entry never sent to the server is simply removed. */
     suspend fun delete(id: String) {
         val entry = db.entries().get(id) ?: return

@@ -197,4 +197,63 @@
         <item quantity="many">%d fiches partagées</item>
         <item quantity="other">%d fiches partagées</item>
     </plurals>
+
+    <!-- Lot 4: rankings and statistics -->
+    <string name="nav_rankings">Classements</string>
+    <string name="rankings_title">Classements</string>
+    <string name="rankings_mine">Mon top</string>
+    <string name="rankings_community">Communauté</string>
+    <string name="rankings_mine_empty">Notez des œuvres pour construire votre top.</string>
+    <string name="rankings_mine_hint">Notes égales : choisissez leur ordre avec les flèches.</string>
+    <string name="rankings_move_up">Monter %1$s</string>
+    <string name="rankings_move_down">Descendre %1$s</string>
+    <string name="rankings_community_empty">Pas encore assez de fiches partagées pour ce classement.</string>
+    <string name="rankings_period_month">30 jours</string>
+    <string name="rankings_period_year">12 mois</string>
+    <string name="rankings_period_all">Depuis toujours</string>
+    <string name="rankings_most_read">Les plus lus</string>
+    <string name="rankings_most_watched">Les plus vus</string>
+    <string name="stats_title">Mes statistiques</string>
+    <string name="stats_by_month">Finis ces 12 derniers mois</string>
+    <string name="stats_by_year">Par année</string>
+    <string name="stats_nothing">Rien de fini pour l\'instant.</string>
+    <string name="stats_ratings">Notes</string>
+    <string name="stats_gap">Écart moyen, objective − personnelle : %1$s</string>
+    <string name="stats_gap_help">Au-dessus de 0 : vous notez la qualité au-dessus de votre plaisir.</string>
+    <string name="stats_top_authors">Auteurs les plus lus</string>
+    <string name="stats_top_people">Réalisateurs et créateurs les plus vus</string>
+    <string name="stats_month_value">%1$s : %2$d</string>
+    <string name="rating_objective_help">La qualité de l\'œuvre, indépendamment de vos goûts.</string>
+    <string name="rating_personal_help">Ce que vous avez ressenti : plaisir, coup de cœur.</string>
+    <string name="filter_status_all">Tout</string>
+    <plurals name="rankings_readers">
+        <item quantity="one">%d lecteur</item>
+        <item quantity="many">%d lecteurs</item>
+        <item quantity="other">%d lecteurs</item>
+    </plurals>
+    <plurals name="rankings_viewers">
+        <item quantity="one">%d spectateur</item>
+        <item quantity="many">%d spectateurs</item>
+        <item quantity="other">%d spectateurs</item>
+    </plurals>
+    <plurals name="stats_finished_book">
+        <item quantity="one">%d livre lu</item>
+        <item quantity="many">%d livres lus</item>
+        <item quantity="other">%d livres lus</item>
+    </plurals>
+    <plurals name="stats_finished_screen">
+        <item quantity="one">%d œuvre vue</item>
+        <item quantity="many">%d œuvres vues</item>
+        <item quantity="other">%d œuvres vues</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%d page lue</item>
+        <item quantity="many">%d pages lues</item>
+        <item quantity="other">%d pages lues</item>
+    </plurals>
+    <plurals name="stats_hours">
+        <item quantity="one">%d heure de visionnage</item>
+        <item quantity="many">%d heures de visionnage</item>
+        <item quantity="other">%d heures de visionnage</item>
+    </plurals>
 </resources>

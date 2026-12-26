@@ -1,6 +1,7 @@
 package org.quiedeville.vulubu.ui.entries
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
@@ -173,6 +175,7 @@ fun EntryListScreen(
                     )
                 }
             }
+            QuickStatus(query, onQuery)
             when {
                 !state.loaded -> Unit
                 state.all.isEmpty() -> EmptyState(stringResource(R.string.entries_empty))
@@ -371,6 +374,30 @@ private fun FilterSheet(
         }
         MinRating(RatingKind.PERSONAL, query.minPersonal) { v ->
             onQuery { it.copy(minPersonal = v) }
+        }
+    }
+}
+
+/** CLA-1: one tap between my list to read or watch, in progress and finished. */
+@Composable
+private fun QuickStatus(query: EntryQuery, onQuery: ((EntryQuery) -> EntryQuery) -> Unit) {
+    val quick = listOf(null, EntryStatus.PLANNED, EntryStatus.IN_PROGRESS, EntryStatus.FINISHED)
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        quick.forEach { status ->
+            val label = when {
+                status == null -> R.string.filter_status_all
+                query.type != null -> status.label(query.type)
+                else -> status.neutralLabel()
+            }
+            FilterChip(
+                query.status == status,
+                { onQuery { it.copy(status = status) } },
+                { Text(stringResource(label)) },
+                modifier = Modifier.testTag("quick-${status?.apiValue ?: "all"}")
+            )
         }
     }
 }

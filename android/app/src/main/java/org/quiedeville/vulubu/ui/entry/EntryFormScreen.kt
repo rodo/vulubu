@@ -176,11 +176,13 @@ fun EntryFormScreen(
                 RatingInput(RatingKind.OBJECTIVE, form.ratingObjective) { v ->
                     onEdit { it.copy(ratingObjective = v) }
                 }
+                RatingHelp(R.string.rating_objective_help)
             }
             Section(stringResource(R.string.rating_personal)) {
                 RatingInput(RatingKind.PERSONAL, form.ratingPersonal) { v ->
                     onEdit { it.copy(ratingPersonal = v) }
                 }
+                RatingHelp(R.string.rating_personal_help)
             }
 
             when (type) {
@@ -376,4 +378,14 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         content()
     }
+}
+
+/** One line under each rating row: what this rating is about (§ 3.5). */
+@Composable
+private fun RatingHelp(text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

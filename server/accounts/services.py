@@ -152,6 +152,7 @@ def export_data(user: User) -> dict:
                 'medium': e.medium,
                 'language_version': e.language_version,
                 'seasons_watched': e.seasons_watched,
+                'top_rank': e.top_rank,
                 'tags': sorted((t.label for t in e.tags.all()), key=str.lower),
                 'created_at': e.created_at.isoformat(),
                 'updated_at': e.updated_at.isoformat(),
