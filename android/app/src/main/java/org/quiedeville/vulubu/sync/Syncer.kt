@@ -1,0 +1,126 @@
+package org.quiedeville.vulubu.sync
+
+import androidx.room.withTransaction
+import java.time.Instant
+import kotlinx.serialization.json.JsonObject
+import org.quiedeville.vulubu.core.api.ManualWorkRequest
+import org.quiedeville.vulubu.core.api.VulubuApi
+import org.quiedeville.vulubu.core.api.VulubuJson
+import org.quiedeville.vulubu.core.api.apiError
+import org.quiedeville.vulubu.core.model.SyncState
+import org.quiedeville.vulubu.data.local.SyncMetaEntity
+import org.quiedeville.vulubu.data.local.VulubuDatabase
+import org.quiedeville.vulubu.data.repo.toEntity
+import org.quiedeville.vulubu.data.repo.toWrite
+import retrofit2.HttpException
+
+/**
+ * One synchronisation (specifications.md § 6.3): push manual works, pending
+ * entries and deletions, then pull `entries/?since=` and merge (last write wins).
+ */
+class Syncer(
+    private val api: VulubuApi,
+    private val db: VulubuDatabase,
+    private val artwork: ArtworkStore? = null
+) {
+    suspend fun sync() {
+        pushWorks()
+        pushEntries()
+        pushDeletions()
+        pull()
+        db.syncMeta().put(SyncMetaEntity(LAST_SYNC, Instant.now().toString()))
+        artwork?.copyMissing()
+    }
+
+    private suspend fun pushWorks() {
+        for (work in db.works().pending()) {
+            val details = VulubuJson.decodeFromString(JsonObject.serializer(), work.detailsJson)
+            val created = api.createManualWork(
+                ManualWorkRequest(
+                    work.id,
+                    work.type,
+                    work.title,
+                    work.originalTitle,
+                    work.year,
+                    details
+                )
+            )
+            db.withTransaction {
+                // The server may answer with a work already in the catalogue (same ISBN).
+                db.works().upsert(created.toEntity())
+                if (created.id != work.id) {
+                    db.entries().moveToWork(work.id, created.id)
+                    db.works().delete(work.id)
+                }
+            }
+        }
+    }
+
+    private suspend fun pushEntries() {
+        for (entry in db.entries().withState(SyncState.PENDING.value)) {
+            val tags = db.tags().labelsOf(entry.id)
+            try {
+                val saved = api.putEntry(entry.id, entry.toWrite(tags))
+                db.withTransaction {
+                    db.works().upsert(
+                        saved.work.toEntity(db.works().get(saved.work.id)?.localArtwork)
+                    )
+                    // Written again meanwhile? Keep the newer local version pending.
+                    if (db.entries().get(entry.id) == entry) {
+                        db.entries().upsert(saved.toEntity())
+                        db.tags().setTags(saved.id, saved.tags)
+                    }
+                }
+            } catch (e: HttpException) {
+                if (e.code() in 400..499 && e.code() != 401 && e.code() != 429) {
+                    // Refused for good (validation, not mine): keep it local, say why.
+                    val reason = e.apiError()?.detail ?: "HTTP ${e.code()}"
+                    db.entries().upsert(entry.copy(syncError = reason))
+                } else {
+                    throw e
+                }
+            }
+        }
+    }
+
+    private suspend fun pushDeletions() {
+        for (entry in db.entries().withState(SyncState.DELETING.value)) {
+            val response = api.deleteEntry(entry.id)
+            if (response.isSuccessful || response.code() == 404) {
+                db.entries().delete(entry.id)
+            } else {
+                throw HttpException(response)
+            }
+        }
+    }
+
+    private suspend fun pull() {
+        val since = db.syncMeta().get(CURSOR)
+        var page = api.syncEntries(since = since)
+        while (true) {
+            db.withTransaction {
+                for (remote in page.results) {
+                    val local = db.entries().get(remote.id)
+                    if (!SyncState.remoteWins(local?.let { SyncState.from(it.syncState) })) continue
+                    if (remote.deleted) {
+                        if (local != null) db.entries().delete(remote.id)
+                        continue
+                    }
+                    db.works().upsert(
+                        remote.work.toEntity(db.works().get(remote.work.id)?.localArtwork)
+                    )
+                    db.entries().upsert(remote.toEntity())
+                    db.tags().setTags(remote.id, remote.tags)
+                }
+                page.cursor?.let { db.syncMeta().put(SyncMetaEntity(CURSOR, it)) }
+            }
+            val next = page.next ?: break
+            page = api.syncEntries(after = next)
+        }
+    }
+
+    companion object {
+        const val CURSOR = "cursor"
+        const val LAST_SYNC = "last_sync"
+    }
+}

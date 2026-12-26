@@ -75,6 +75,43 @@ public class CiSimulation extends Simulation {
             )
         );
 
+    // Each virtual user writes one entry with its own id (the app chooses entry
+    // ids), sends it again (idempotent PUT), then pulls its changes, as the
+    // sync worker does (specifications.md § 6.3).
+    ScenarioBuilder syncEntries = scenario("Sync entries")
+        .exec(session -> session
+            .set("token", accessToken)
+            .set("entryId", java.util.UUID.randomUUID().toString())
+            .set("since", java.time.Instant.now().toString()))
+        .exec(
+            http("PUT /api/v1/entries/{id}/ (create)")
+                .put("/api/v1/entries/#{entryId}/")
+                .header("Authorization", "Bearer #{token}")
+                .header("Content-Type", "application/json")
+                .body(StringBody(
+                    "{\"work_id\": \"" + workIds[0] + "\", \"finished_on\": \"2026-01-01\", "
+                    + "\"rating_objective\": 4, \"rating_personal\": 3, \"book_format\": \"paper\", "
+                    + "\"tags\": [\"gatling\"]}"))
+                .check(status().is(201), jsonPath("$.work.id").is(workIds[0]))
+        )
+        .exec(
+            http("PUT /api/v1/entries/{id}/ (replace)")
+                .put("/api/v1/entries/#{entryId}/")
+                .header("Authorization", "Bearer #{token}")
+                .header("Content-Type", "application/json")
+                .body(StringBody(
+                    "{\"work_id\": \"" + workIds[0] + "\", \"finished_on\": \"2026-01-01\", "
+                    + "\"rating_objective\": 5, \"rating_personal\": 3}"))
+                .check(status().is(200), jsonPath("$.rating_objective").is("5"))
+        )
+        .exec(
+            http("GET /api/v1/entries/?since=")
+                .get("/api/v1/entries/")
+                .queryParam("since", "#{since}")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.cursor").exists())
+        );
+
     @Override
     public void before() {
         String body = "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}";
@@ -99,7 +136,9 @@ public class CiSimulation extends Simulation {
     {
         setUp(
             appStart.injectOpen(rampUsers(100).during(10)),
-            browseCatalogue.injectOpen(rampUsers(100).during(10))
+            browseCatalogue.injectOpen(rampUsers(100).during(10)),
+            // Writes are much rarer than reads.
+            syncEntries.injectOpen(rampUsers(30).during(10))
         ).protocols(httpProtocol)
          .slos(
              slo.requests().errorRatio().is(0),

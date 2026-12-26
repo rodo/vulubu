@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'procrastinate.contrib.django',
     'accounts',
     'catalog',
+    'entries',
 ]
 
 MIDDLEWARE = [
@@ -112,6 +113,12 @@ SPECTACULAR_SETTINGS = {
     'VERSION': '1',
     'SERVE_INCLUDE_SCHEMA': False,
     'SCHEMA_PATH_PREFIX': '/api/v1',
+    'ENUM_NAME_OVERRIDES': {
+        'VisibilityEnum': 'accounts.models.Visibility',
+        'WorkTypeEnum': 'catalog.models.WorkType',
+        'EntryStatusEnum': 'entries.models.Status',
+        'ArtworkStatusEnum': ['pending', 'ok', 'none', 'error'],
+    },
 }
 
 SIMPLE_JWT = {

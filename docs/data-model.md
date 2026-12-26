@@ -461,14 +461,14 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 
 | Table Room | Contenu |
 |---|---|
-| `work` | les œuvres de mes fiches (et celles consultées récemment), avec le tronc commun et un champ `details` sérialisé en JSON par type |
-| `entry` | mes fiches, mêmes colonnes que `entries_entry`, plus `sync_state` (`synced`, `pending`, `deleting`) |
-| `tag`, `entry_tag` | mes tags |
-| `sync_meta` | le curseur de synchronisation (`since`) et la date de la dernière synchronisation |
+| `work` | les œuvres de mes fiches (et celles consultées récemment), avec le tronc commun, `people`, un champ `details_json` sérialisé par type, l'état et les URL du visuel, le chemin de sa copie locale (`local_artwork`) et `sync_state` (`pending` pour une œuvre saisie à la main hors ligne) |
+| `entry` | mes fiches, mêmes colonnes que `entries_entry` (sauf `user_id`, `created_at`, `deleted_at`), plus `sync_state` (`synced`, `pending`, `deleting`) et `sync_error` (raison d'un refus du serveur) ; `updated_at` est celui du serveur, nul tant que la fiche n'a jamais été envoyée |
+| `tag`, `entry_tag` | mes tags ; la clé de `tag` est le libellé en minuscules (unicité sans tenir compte de la casse, comme sur le serveur) |
+| `sync_meta` | le curseur de synchronisation (`cursor`), la date de la dernière synchronisation (`last_sync`) et le compte propriétaire des données locales (`account`) |
 
 - Les fiches des autres utilisateurs (fil, page d'une œuvre) ne sont pas stockées dans Room : elles passent par le cache HTTP.
 - Les visuels de mes fiches sont copiés dans le stockage interne de l'app ; le chemin local est une colonne de `work`.
-- Le schéma Room a ses propres migrations, testées sous Robolectric (§ 9.3 de la spec).
+- Le schéma Room est exporté dans `android/app/schemas/` (versionné) ; chaque nouvelle version ajoute une migration et son test sous Robolectric (§ 9.3 de la spec).
 
 ## 10. Points à relire en priorité
 
