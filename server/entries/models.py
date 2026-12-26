@@ -1,0 +1,153 @@
+"""Entries: what a user finished, with two ratings (docs/data-model.md § 6).
+
+The composite foreign key `(work_id, work_type) → catalog_work (id, type)`
+and the checks on the `seasons_watched` array are added by `RunSQL` in the
+migrations: Django cannot declare them.
+"""
+from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
+from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Lower, Now
+from django.utils.translation import gettext_lazy as _
+
+import vulubu.db  # noqa: F401  (registers the `length` lookup)
+from accounts.models import Visibility
+from catalog.models import Work, WorkType
+
+
+class Status(models.TextChoices):
+    FINISHED = 'finished', _('finished')
+    ABANDONED = 'abandoned', _('abandoned')
+    IN_PROGRESS = 'in_progress', _('in progress')
+
+
+class BookFormat(models.TextChoices):
+    PAPER = 'paper', _('paper')
+    EBOOK = 'ebook', _('e-book')
+    AUDIO = 'audio', _('audio')
+
+
+class Medium(models.TextChoices):
+    CINEMA = 'cinema', _('cinema')
+    TV = 'tv', _('television')
+    STREAMING = 'streaming', _('streaming')
+    PHYSICAL = 'physical', _('DVD or Blu-ray')
+
+
+class LanguageVersion(models.TextChoices):
+    VO = 'vo', _('original version')
+    VF = 'vf', _('dubbed')
+    VOST = 'vost', _('subtitled')
+
+
+# Type-specific fields and the work types allowed to fill them.
+TYPE_FIELDS = {
+    'book_format': {WorkType.BOOK},
+    'medium': {WorkType.FILM, WorkType.SERIES},
+    'language_version': {WorkType.FILM, WorkType.SERIES},
+    'seasons_watched': {WorkType.SERIES},
+}
+
+
+class Tag(models.Model):
+    """Free labels, private to each user (docs/data-model.md § 6.2)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+', db_index=False)
+    label = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+
+    class Meta:
+        verbose_name = _('tag')
+        constraints = [
+            models.UniqueConstraint(F('user'), Lower('label'), name='entries_tag_user_label_uniq'),
+            models.CheckConstraint(condition=Q(label__length__gte=1, label__length__lte=50),
+                                   name='entries_tag_label_length'),
+        ]
+
+    def __str__(self):
+        return self.label
+
+
+class Entry(models.Model):
+    id = models.UUIDField(primary_key=True)  # always chosen by the app (UUID v7)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='entries',
+                             db_index=False)
+    work = models.ForeignKey(Work, on_delete=models.RESTRICT, related_name='entries', db_index=False)
+    work_type = models.TextField(choices=WorkType.choices)
+    finished_on = models.DateField(_('finished on'))
+    status = models.TextField(choices=Status.choices, default=Status.FINISHED, db_default=Status.FINISHED)
+    rating_objective = models.SmallIntegerField(_('objective rating'))
+    rating_personal = models.SmallIntegerField(_('personal rating'))
+    review = models.TextField(_('review'), blank=True, default='', db_default='')
+    quote = models.TextField(_('quote'), blank=True, default='', db_default='')
+    visibility = models.TextField(choices=Visibility.choices, default=Visibility.PRIVATE,
+                                  db_default=Visibility.PRIVATE)
+    book_format = models.TextField(choices=BookFormat.choices, null=True, blank=True)
+    medium = models.TextField(choices=Medium.choices, null=True, blank=True)
+    language_version = models.TextField(choices=LanguageVersion.choices, null=True, blank=True)
+    seasons_watched = ArrayField(models.SmallIntegerField(), null=True, blank=True)
+    tags = models.ManyToManyField(Tag, through='EntryTag', related_name='entries', blank=True)
+    created_at = models.DateTimeField(db_default=Now())
+    updated_at = models.DateTimeField(db_default=Now())
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('entry')
+        verbose_name_plural = _('entries')
+        constraints = [
+            models.CheckConstraint(condition=Q(work_type__in=WorkType.values), name='entries_work_type_valid'),
+            models.CheckConstraint(condition=Q(status__in=Status.values), name='entries_status_valid'),
+            models.CheckConstraint(condition=Q(rating_objective__gte=0, rating_objective__lte=5),
+                                   name='entries_rating_objective_range'),
+            models.CheckConstraint(condition=Q(rating_personal__gte=0, rating_personal__lte=5),
+                                   name='entries_rating_personal_range'),
+            models.CheckConstraint(condition=Q(review__length__lte=5000), name='entries_review_length'),
+            models.CheckConstraint(condition=Q(quote__length__lte=500), name='entries_quote_length'),
+            models.CheckConstraint(condition=Q(visibility__in=Visibility.values), name='entries_visibility_valid'),
+            models.CheckConstraint(condition=Q(book_format__in=BookFormat.values), name='entries_book_format_valid'),
+            models.CheckConstraint(condition=Q(medium__in=Medium.values), name='entries_medium_valid'),
+            models.CheckConstraint(condition=Q(language_version__in=LanguageVersion.values),
+                                   name='entries_language_version_valid'),
+            # A type-specific field only exists for its type.
+            models.CheckConstraint(condition=Q(book_format__isnull=True) | Q(work_type=WorkType.BOOK),
+                                   name='entries_book_format_type'),
+            models.CheckConstraint(condition=Q(medium__isnull=True) | Q(work_type__in=[WorkType.FILM, WorkType.SERIES]),
+                                   name='entries_medium_type'),
+            models.CheckConstraint(condition=Q(medium__isnull=True) | ~Q(medium=Medium.CINEMA) | Q(work_type=WorkType.FILM),
+                                   name='entries_medium_cinema'),
+            models.CheckConstraint(
+                condition=Q(language_version__isnull=True) | Q(work_type__in=[WorkType.FILM, WorkType.SERIES]),
+                name='entries_version_type'),
+            models.CheckConstraint(condition=Q(seasons_watched__isnull=True) | Q(work_type=WorkType.SERIES),
+                                   name='entries_seasons_type'),
+            models.CheckConstraint(condition=Q(seasons_watched__isnull=True) | Q(seasons_watched__len__lte=100),
+                                   name='entries_seasons_max'),
+        ]
+        indexes = [
+            models.Index(fields=['user', 'updated_at', 'id'], name='entries_sync_idx'),
+            models.Index(fields=['user', 'work_type', '-finished_on'], name='entries_mine_idx',
+                         condition=Q(deleted_at__isnull=True)),
+            models.Index(fields=['work', 'visibility'], name='entries_work_idx', condition=Q(deleted_at__isnull=True)),
+            models.Index(fields=['user', '-created_at'], name='entries_shared_idx',
+                         condition=Q(deleted_at__isnull=True) & ~Q(visibility=Visibility.PRIVATE)),
+            models.Index(fields=['work_type', 'finished_on', 'work'], name='entries_rankings_idx',
+                         include=['rating_objective', 'rating_personal'],
+                         condition=Q(deleted_at__isnull=True) & ~Q(visibility=Visibility.PRIVATE)),
+            models.Index(fields=['deleted_at'], name='entries_deleted_idx', condition=Q(deleted_at__isnull=False)),
+        ]
+
+    def __str__(self):
+        return f'{self.work_id} by {self.user_id} on {self.finished_on}'
+
+
+class EntryTag(models.Model):
+    """Link table: one row per (entry, tag), primary key on both columns."""
+
+    pk = models.CompositePrimaryKey('entry_id', 'tag_id')
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, db_index=False)
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, db_index=False)
+
+    class Meta:
+        db_table = 'entries_entry_tags'
+        indexes = [models.Index(fields=['tag'], name='entries_entry_tags_tag_idx')]

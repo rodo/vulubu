@@ -1,0 +1,174 @@
+package org.quiedeville.vulubu.ui.entry
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import org.quiedeville.vulubu.core.api.VulubuJson
+import org.quiedeville.vulubu.core.model.BookFormat
+import org.quiedeville.vulubu.core.model.EntryStatus
+import org.quiedeville.vulubu.core.model.LanguageVersion
+import org.quiedeville.vulubu.core.model.Medium
+import org.quiedeville.vulubu.core.model.Seasons
+import org.quiedeville.vulubu.core.model.Visibility
+import org.quiedeville.vulubu.core.model.WorkDetails
+import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.core.model.fromApi
+import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.local.WorkEntity
+import org.quiedeville.vulubu.data.repo.EntryRepository
+
+/** The fields of the entry form (FIC-1, FIC-3, FIC-5, FIC-7). */
+data class EntryForm(
+    val finishedOn: LocalDate = LocalDate.now(),
+    val status: EntryStatus = EntryStatus.FINISHED,
+    val ratingObjective: Int? = null,
+    val ratingPersonal: Int? = null,
+    val review: String = "",
+    val quote: String = "",
+    val visibility: Visibility = Visibility.PRIVATE,
+    val bookFormat: BookFormat? = null,
+    val medium: Medium? = null,
+    val languageVersion: LanguageVersion? = null,
+    val seasons: String = "",
+    val tags: String = ""
+) {
+    fun tagList(): List<String> {
+        val seen = mutableSetOf<String>()
+        return tags.split(',')
+            .map { it.trim().replace(Regex("\\s+"), " ") }
+            .filter { it.isNotEmpty() && seen.add(it.lowercase()) }
+    }
+}
+
+data class EntryFormState(
+    val loaded: Boolean = false,
+    val work: WorkEntity? = null,
+    val form: EntryForm = EntryForm(),
+    val saved: String? = null,
+    val existingTags: List<String> = emptyList()
+) {
+    val type: WorkType? get() = work?.let { WorkType.fromApiValue(it.type) }
+
+    val seasonCount: Int? get() = work?.let {
+        (
+            WorkDetails.parse(
+                WorkType.SERIES,
+                VulubuJson.decodeFromString(JsonObject.serializer(), it.detailsJson)
+            ) as WorkDetails.Series
+            )
+            .seasonCount
+    }?.takeIf { type == WorkType.SERIES }
+
+    val seasonsValid: Boolean get() = Seasons.parse(form.seasons, seasonCount) != null
+
+    val tagsValid: Boolean get() = form.tagList().let { tags ->
+        tags.size <= MAX_TAGS &&
+            tags.all { it.length <= MAX_TAG }
+    }
+
+    val canSave: Boolean
+        get() = loaded &&
+            work != null &&
+            form.ratingObjective != null &&
+            form.ratingPersonal != null &&
+            !form.finishedOn.isAfter(LocalDate.now()) &&
+            form.review.length <= MAX_REVIEW &&
+            form.quote.length <= MAX_QUOTE &&
+            seasonsValid &&
+            tagsValid
+
+    companion object {
+        const val MAX_REVIEW = 5000
+        const val MAX_QUOTE = 500
+        const val MAX_TAGS = 20
+        const val MAX_TAG = 50
+    }
+}
+
+class EntryFormViewModel(
+    private val entries: EntryRepository,
+    private val defaultVisibility: String,
+    private val entryId: String?,
+    private val workId: String?
+) : ViewModel() {
+    private val _state = MutableStateFlow(EntryFormState())
+    val state: StateFlow<EntryFormState> = _state
+    private var existing: EntryEntity? = null
+
+    init {
+        viewModelScope.launch {
+            val tags = entries.observeTags().first()
+            val entry = entryId?.let { entries.get(it) }
+            existing = entry
+            val work = (entry?.workId ?: workId)?.let { entries.getWork(it) }
+            val form = if (entry != null) {
+                EntryForm(
+                    finishedOn = LocalDate.parse(entry.finishedOn),
+                    status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.FINISHED,
+                    ratingObjective = entry.ratingObjective,
+                    ratingPersonal = entry.ratingPersonal,
+                    review = entry.review,
+                    quote = entry.quote,
+                    visibility = fromApi<Visibility>(entry.visibility) ?: Visibility.PRIVATE,
+                    bookFormat = fromApi<BookFormat>(entry.bookFormat),
+                    medium = fromApi<Medium>(entry.medium),
+                    languageVersion = fromApi<LanguageVersion>(entry.languageVersion),
+                    seasons = Seasons.format(entry.seasonsWatched.orEmpty()),
+                    tags = entries.observe(entry.id).first()?.tags?.joinToString(", ") {
+                        it.label
+                    }.orEmpty()
+                )
+            } else {
+                EntryForm(visibility = fromApi<Visibility>(defaultVisibility) ?: Visibility.PRIVATE)
+            }
+            _state.value =
+                EntryFormState(loaded = true, work = work, form = form, existingTags = tags)
+        }
+    }
+
+    fun edit(transform: (EntryForm) -> EntryForm) {
+        _state.update { it.copy(form = transform(it.form)) }
+    }
+
+    fun save() {
+        val state = _state.value
+        if (!state.canSave) return
+        val work = state.work ?: return
+        val type = state.type ?: return
+        val form = state.form
+        val entry = EntryEntity(
+            id = existing?.id ?: entries.newId(),
+            workId = work.id,
+            workType = type.apiValue,
+            finishedOn = form.finishedOn.toString(),
+            status = form.status.apiValue,
+            ratingObjective = form.ratingObjective ?: return,
+            ratingPersonal = form.ratingPersonal ?: return,
+            review = form.review.trim(),
+            quote = form.quote.trim(),
+            visibility = form.visibility.apiValue,
+            // Only the fields of the work's type (docs/data-model.md § 6.1).
+            bookFormat = form.bookFormat?.takeIf { type == WorkType.BOOK }?.apiValue,
+            medium = form.medium?.takeIf { type != WorkType.BOOK && type in it.types }?.apiValue,
+            languageVersion = form.languageVersion?.takeIf { type != WorkType.BOOK }?.apiValue,
+            seasonsWatched = if (type ==
+                WorkType.SERIES
+            ) {
+                Seasons.parse(form.seasons, state.seasonCount)?.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            },
+            updatedAt = existing?.updatedAt
+        )
+        viewModelScope.launch {
+            entries.save(entry, form.tagList())
+            _state.update { it.copy(saved = entry.id) }
+        }
+    }
+}

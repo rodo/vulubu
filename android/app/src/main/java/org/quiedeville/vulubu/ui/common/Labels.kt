@@ -1,0 +1,69 @@
+package org.quiedeville.vulubu.ui.common
+
+import androidx.annotation.StringRes
+import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.model.BookFormat
+import org.quiedeville.vulubu.core.model.EntryStatus
+import org.quiedeville.vulubu.core.model.LanguageVersion
+import org.quiedeville.vulubu.core.model.Medium
+import org.quiedeville.vulubu.core.model.Visibility
+import org.quiedeville.vulubu.core.model.WorkType
+
+/* String resources of the values shown on screen. */
+
+@StringRes
+fun WorkType.label(): Int = when (this) {
+    WorkType.BOOK -> R.string.type_book
+    WorkType.FILM -> R.string.type_film
+    WorkType.SERIES -> R.string.type_series
+}
+
+@StringRes
+fun WorkType.pluralLabel(): Int = when (this) {
+    WorkType.BOOK -> R.string.type_books
+    WorkType.FILM -> R.string.type_films
+    WorkType.SERIES -> R.string.type_series_plural
+}
+
+/** "Read" for a book, "watched" for a film or a series (FIC-3). */
+@StringRes
+fun EntryStatus.label(type: WorkType): Int = when (this) {
+    EntryStatus.FINISHED -> if (type ==
+        WorkType.BOOK
+    ) {
+        R.string.status_finished_book
+    } else {
+        R.string.status_finished_screen
+    }
+    EntryStatus.ABANDONED -> R.string.status_abandoned
+    EntryStatus.IN_PROGRESS -> R.string.status_in_progress
+}
+
+@StringRes
+fun Visibility.label(): Int = when (this) {
+    Visibility.PRIVATE -> R.string.visibility_private
+    Visibility.FOLLOWERS -> R.string.visibility_followers
+    Visibility.PUBLIC -> R.string.visibility_public
+}
+
+@StringRes
+fun BookFormat.label(): Int = when (this) {
+    BookFormat.PAPER -> R.string.format_paper
+    BookFormat.EBOOK -> R.string.format_ebook
+    BookFormat.AUDIO -> R.string.format_audio
+}
+
+@StringRes
+fun Medium.label(): Int = when (this) {
+    Medium.CINEMA -> R.string.medium_cinema
+    Medium.TV -> R.string.medium_tv
+    Medium.STREAMING -> R.string.medium_streaming
+    Medium.PHYSICAL -> R.string.medium_physical
+}
+
+@StringRes
+fun LanguageVersion.label(): Int = when (this) {
+    LanguageVersion.VO -> R.string.version_vo
+    LanguageVersion.VF -> R.string.version_vf
+    LanguageVersion.VOST -> R.string.version_vost
+}

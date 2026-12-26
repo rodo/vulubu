@@ -236,3 +236,31 @@ class LookupResultSerializer(serializers.Serializer):
     external = CandidateSerializer(many=True)
     provider = serializers.CharField(allow_null=True)
     providers_failed = serializers.BooleanField()
+
+
+class WorkStatsSerializer(serializers.Serializer):
+    entry_count = serializers.IntegerField()
+    rating_objective_avg = serializers.FloatField(allow_null=True)
+    rating_personal_avg = serializers.FloatField(allow_null=True)
+
+
+class WorkDetailSerializer(WorkSerializer):
+    """`works/{id}/`: the averages count only entries shared with followers or the public."""
+
+    stats = serializers.SerializerMethodField()
+
+    class Meta(WorkSerializer.Meta):
+        fields = [*WorkSerializer.Meta.fields, 'stats']
+
+    @extend_schema_field(WorkStatsSerializer)
+    def get_stats(self, work) -> dict:
+        from django.db.models import Avg, Count
+
+        figures = work.entries.filter(deleted_at__isnull=True, visibility__in=['followers', 'public']).aggregate(
+            entry_count=Count('id'), rating_objective_avg=Avg('rating_objective'),
+            rating_personal_avg=Avg('rating_personal'),
+        )
+        for key in ('rating_objective_avg', 'rating_personal_avg'):
+            if figures[key] is not None:
+                figures[key] = round(float(figures[key]), 2)
+        return figures

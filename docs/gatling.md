@@ -40,11 +40,21 @@ Scénario **Browse catalogue** : un utilisateur connecté consulte son profil, p
 | `GET /api/v1/me/` | 200, champ `pseudo` présent |
 | `GET /api/v1/works/{id}/` (livre, film, série de la fixture) | 200, champ `details` présent |
 
+Scénario **Sync entries** : un utilisateur connecté crée une fiche (identifiant tiré au hasard, comme l'app), la renvoie modifiée, puis tire ses modifications récentes, comme le worker de synchronisation.
+
+| Requête | Vérification |
+|---|---|
+| `PUT /api/v1/entries/{id}/` (création, livre de la fixture) | 201, `work.id` est le livre de la fixture |
+| `PUT /api/v1/entries/{id}/` (remplacement) | 200, `rating_objective = 5` |
+| `GET /api/v1/entries/?since=<maintenant>` | 200, champ `cursor` présent |
+
+Les utilisateurs virtuels partagent le compte de la fixture : la synchronisation de chacun renvoie aussi les fiches écrites par les autres dans la minute de recouvrement (`since` moins une minute), ce qui charge la route plus qu'un vrai utilisateur. Sur une base réelle, ce scénario laisse des fiches du compte de test (tag `gatling`).
+
 Le jeton est obtenu **une seule fois**, avant la charge (`before()`), avec le compte de la fixture `test_data` (`server/catalog/fixtures/test_data.json`). Le hachage des mots de passe est volontairement lent, et l'objectif de p95 porte sur les routes de lecture (specifications.md § 7). Compte et mot de passe se changent avec `-Demail=…` et `-Dpassword=…`. Sans la fixture, la simulation s'arrête avant la charge avec « Login failed ».
 
 `works/lookup` n'est pas testé ici : il appellerait les vrais fournisseurs (Open Library, TVmaze…).
 
-Charge : 100 utilisateurs arrivés en 10 secondes, pour chacun des deux scénarios.
+Charge : 100 utilisateurs arrivés en 10 secondes pour *App start* et *Browse catalogue*, 30 pour *Sync entries* (les écritures sont bien plus rares que les lectures). Le serveur de la CI est `runserver`, un thread et une connexion PostgreSQL par requête en cours : au-delà, la limite de connexions de PostgreSQL (100 par défaut) est atteinte.
 
 En local, sans toucher à sa base de développement : `uv run python manage.py testserver test_data --addrport 127.0.0.1:8011` (base de test jetable avec la fixture), puis `mvn gatling:test -DbaseUrl=http://127.0.0.1:8011`.
 

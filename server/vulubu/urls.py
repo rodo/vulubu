@@ -5,6 +5,7 @@ from django.urls import include, path
 
 from accounts.urls import api_urlpatterns as accounts_api
 from catalog.urls import api_urlpatterns as catalog_api
+from entries.urls import api_urlpatterns as entries_api
 
 from . import views
 
@@ -13,6 +14,7 @@ api_v1 = [
     path('app/version/', views.app_version, name='app-version'),
     *accounts_api,
     *catalog_api,
+    *entries_api,
 ]
 
 urlpatterns = [

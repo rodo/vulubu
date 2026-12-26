@@ -1,6 +1,24 @@
 package org.quiedeville.vulubu.ui.navigation
 
-/** Navigation routes of the app. Screens are added lot by lot. */
+/** Navigation routes of the app. */
 object Routes {
-    const val HOME = "home"
+    const val LOGIN = "login"
+    const val REGISTER = "register"
+    const val FORGOT = "forgot"
+    const val ENTRIES = "entries"
+    const val ADD = "add?type={type}"
+    const val MANUAL = "manual/{type}"
+    const val NEW_ENTRY = "entry/new/{workId}"
+    const val ENTRY = "entry/{id}"
+    const val EDIT_ENTRY = "entry/{id}/edit"
+
+    fun add(type: String?) = if (type == null) "add" else "add?type=$type"
+
+    fun manual(type: String) = "manual/$type"
+
+    fun newEntry(workId: String) = "entry/new/$workId"
+
+    fun entry(id: String) = "entry/$id"
+
+    fun editEntry(id: String) = "entry/$id/edit"
 }

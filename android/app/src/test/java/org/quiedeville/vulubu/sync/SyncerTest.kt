@@ -1,0 +1,170 @@
+package org.quiedeville.vulubu.sync
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.repo.ManualWork
+import org.quiedeville.vulubu.data.repo.toEntity
+import org.quiedeville.vulubu.testing.TestEnv
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class SyncerTest {
+    private val env = TestEnv()
+    private val api = env.api
+    private val db = env.db
+    private val syncer = Syncer(api, db)
+    private val repo = env.container.entries
+
+    private val workId = "01940000-0000-7000-8000-000000000001"
+
+    @After
+    fun tearDown() = env.close()
+
+    private suspend fun localWork() {
+        db.works().upsert(api.addWork(workId).toEntity())
+    }
+
+    private fun entry(id: String, rating: Int = 4) = EntryEntity(
+        id = id,
+        workId = workId,
+        workType = "book",
+        finishedOn = "2026-12-01",
+        ratingObjective = rating,
+        ratingPersonal = 2
+    )
+
+    @Test
+    fun pushesPendingEntriesWithTheirTags() = runTest {
+        localWork()
+        repo.save(entry("e1"), listOf("Polar", "SF"))
+        assertEquals(1, env.scheduler.now) // a local write asks for a sync
+        syncer.sync()
+        val remote = api.entries.getValue("e1")
+        assertEquals(listOf("Polar", "SF"), remote.tags)
+        val local = db.entries().get("e1")!!
+        assertEquals("synced", local.syncState)
+        assertEquals(remote.updatedAt, local.updatedAt)
+    }
+
+    @Test
+    fun pullsEntriesFromOtherDevicesAndKeepsTheCursor() = runTest {
+        api.addWork(workId)
+        api.remoteEntry("r1", workId)
+        api.remoteEntry("r2", workId)
+        syncer.sync()
+        assertEquals(listOf("r2", "r1"), repo.observeAll().first().map { it.entry.id })
+        assertEquals(listOf("polar"), repo.observeAll().first().first().tags.map { it.label })
+        val cursor = db.syncMeta().get(Syncer.CURSOR)
+        assertEquals(api.entries.getValue("r2").updatedAt, cursor)
+        syncer.sync()
+        assertTrue(api.calls.contains("sync:$cursor:"))
+    }
+
+    @Test
+    fun pagesAreFollowed() = runTest {
+        api.addWork(workId)
+        repeat(5) { api.remoteEntry("r$it", workId) }
+        api.pageSize = 2
+        syncer.sync()
+        assertEquals(5, repo.observeAll().first().size)
+        assertEquals(3, api.calls.count { it.startsWith("sync:") })
+    }
+
+    @Test
+    fun aLocalChangeNotPushedWinsOverThePulledVersion() = runTest {
+        api.addWork(workId)
+        api.remoteEntry("e1", workId, rating = 1)
+        syncer.sync()
+        // Edited offline, then the server changes it too (another device).
+        repo.save(db.entries().get("e1")!!.copy(ratingObjective = 5), listOf("mine"))
+        api.remoteEntry("e1", workId, rating = 0)
+        syncer.sync()
+        // The push happens first: last write wins, and it is ours.
+        assertEquals(5, api.entries.getValue("e1").ratingObjective)
+        assertEquals(5, db.entries().get("e1")!!.ratingObjective)
+    }
+
+    @Test
+    fun deletionsGoBothWays() = runTest {
+        api.addWork(workId)
+        api.remoteEntry("mine", workId)
+        api.remoteEntry("other", workId)
+        syncer.sync()
+        repo.delete("mine")
+        // Hidden at once.
+        assertEquals(listOf("other"), repo.observeAll().first().map { it.entry.id })
+        api.deleteEntry("other")
+        syncer.sync()
+        assertTrue(api.entries.getValue("mine").deleted)
+        assertNull(db.entries().get("mine"))
+        assertNull(db.entries().get("other"))
+    }
+
+    @Test
+    fun anEntryNeverPushedIsSimplyRemoved() = runTest {
+        localWork()
+        repo.save(entry("draft"), emptyList())
+        repo.delete("draft")
+        syncer.sync()
+        assertNull(db.entries().get("draft"))
+        assertTrue(api.calls.none { it.startsWith("delete:") || it.startsWith("put:") })
+    }
+
+    @Test
+    fun aManualWorkIsCreatedOnTheServerFirst() = runTest {
+        val id = env.container.catalog.createManual(
+            ManualWork(WorkType.SERIES, "Ma série", seasonCount = 3)
+        )
+        db.entries().upsert(
+            entry("e1").copy(workId = id, workType = "series", seasonsWatched = listOf(1, 2))
+        )
+        syncer.sync()
+        assertEquals(
+            listOf("createManual:$id", "put:e1"),
+            api.calls.filter {
+                !it.startsWith("sync")
+            }
+        )
+        assertEquals("synced", db.works().get(id)!!.syncState)
+        assertEquals(listOf(1, 2), api.entries.getValue("e1").seasonsWatched)
+    }
+
+    @Test
+    fun aManualWorkAlreadyCataloguedMovesItsEntries() = runTest {
+        api.addWork(workId)
+        api.manualWorkAnswer = workId // same ISBN: the server returns the existing work
+        val id = env.container.catalog.createManual(
+            ManualWork(WorkType.BOOK, "Dune", isbn13 = "9782266320481")
+        )
+        db.entries().upsert(entry("e1").copy(workId = id))
+        syncer.sync()
+        assertNull(db.works().get(id))
+        assertEquals(workId, db.entries().get("e1")!!.workId)
+        assertEquals(workId, api.entries.getValue("e1").work.id)
+    }
+
+    @Test
+    fun anEntryRefusedByTheServerStaysLocalWithTheReason() = runTest {
+        localWork()
+        repo.save(entry("bad"), emptyList())
+        repo.save(entry("good"), emptyList())
+        api.refusedEntries += "bad"
+        syncer.sync()
+        val bad = db.entries().get("bad")!!
+        assertEquals("pending", bad.syncState)
+        assertEquals("The rating must be 0 to 5.", bad.syncError)
+        assertEquals("synced", db.entries().get("good")!!.syncState)
+        assertNotNull(db.syncMeta().get(Syncer.LAST_SYNC))
+    }
+}

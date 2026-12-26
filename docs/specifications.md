@@ -252,11 +252,12 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET | `me/export/` | export RGPD |
 | GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
 | POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
-| GET | `works/{id}/` | œuvre avec ses détails, les deux moyennes et le nombre de lecteurs ou de spectateurs |
+| GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) |
 | GET | `works/{id}/entries/` | avis visibles sur cette œuvre |
 | POST | `works/{id}/artwork/` | téléverser un visuel (VIS-4) |
-| GET | `entries/?since=<curseur>` | mes fiches modifiées depuis le curseur, suppressions comprises (synchronisation) |
-| PUT | `entries/{uuid}/` | créer ou remplacer une fiche (idempotent) |
+| GET | `entries/?since=<curseur>` puis `&after=<next>` | mes fiches modifiées depuis le curseur, suppressions comprises (synchronisation) ; réponse `{results, cursor, next}`, chaque fiche avec son œuvre (`work`) et `deleted` |
+| GET | `entries/{uuid}/` | une de mes fiches |
+| PUT | `entries/{uuid}/` | créer ou remplacer une fiche (idempotent : 201 puis 200) ; la visibilité par défaut est celle du profil ; un `PUT` sur une fiche supprimée la restaure |
 | DELETE | `entries/{uuid}/` | suppression logique |
 | GET | `feed/?type=` | fil des comptes suivis (pagination par curseur), filtrable par type |
 | GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=` | profil public |
@@ -312,7 +313,10 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 ### 6.3 Hors ligne et synchronisation
 
 - Toute écriture se fait d'abord dans Room, avec un indicateur `syncState` (`synced`, `pending`, `deleting`).
-- Le worker de synchronisation envoie les fiches `pending` (`PUT`, idempotent), puis tire `entries/?since=`.
+- Le worker de synchronisation envoie d'abord les œuvres saisies à la main hors ligne (`POST works/` avec l'identifiant choisi par l'app ; si le serveur répond avec une œuvre déjà cataloguée, les fiches sont rattachées à celle-ci), puis les fiches `pending` (`PUT`, idempotent) et les suppressions (`DELETE`), puis tire `entries/?since=`.
+- Le curseur `since` est le `updated_at` de la dernière fiche reçue ; le serveur le recule d'une minute (les écritures concurrentes ne sont jamais perdues, l'app fusionne les doublons). Une page pleine renvoie `next`, à passer en `after` : la pagination se fait sur `(updated_at, id)`, sans recouvrement.
+- Une fiche locale `pending` ou `deleting` n'est pas écrasée par la version tirée : elle est plus récente et sera envoyée au prochain passage. Une fiche refusée par le serveur (400) reste locale, avec la raison affichée sur la fiche.
+- Une fiche jamais envoyée et supprimée est simplement effacée de Room. À la connexion d'un autre compte, les données locales sont effacées.
 - Conflit : **la dernière écriture gagne** (`updated_at`). Une fiche n'est modifiée que par son auteur, donc les conflits ne surviennent qu'entre deux appareils du même utilisateur.
 - Les visuels affichés sont gardés dans le cache disque de Coil. Ceux de *mes* fiches sont aussi copiés dans le stockage interne de l'app, pour rester disponibles hors ligne même après une purge du cache.
 - La recherche d'œuvres et le fil demandent le réseau, avec un message clair hors ligne. Une œuvre saisie à la main hors ligne est créée localement et rattachée au serveur à la synchronisation.

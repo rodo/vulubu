@@ -31,6 +31,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.devtools.ksp")
     id("org.jlleitschuh.gradle.ktlint")
     id("jacoco")
 }
@@ -92,12 +93,24 @@ android {
         buildConfig = true
     }
 
+    // The exported Room schemas feed the migration tests (Robolectric reads
+    // the assets of the variant under test, not those of the test source set).
+    sourceSets {
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
         }
     }
+}
+
+// Room schemas are exported and committed: each version is the reference
+// for the migration tests (docs/data-model.md § 9).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 // Navigation / UI tests (Robolectric) run in their own CI job:
@@ -184,15 +197,38 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
+    implementation("androidx.compose.material:material-icons-extended")
+
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.navigation:navigation-compose:2.10.2")
+
+    // Local source of truth and sync (specifications.md § 6.3)
+    val roomVersion = "2.8.5"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+
+    // Tokens, encrypted at rest
+    implementation("androidx.security:security-crypto:1.1.0")
+
+    // Images (artwork)
+    implementation("io.coil-kt.coil3:coil-compose:3.7.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
+
+    // Barcode scan through Google Play services (OEU-3): no CAMERA permission
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("io.mockk:mockk:1.14.13")
+    testImplementation("androidx.room:room-testing:$roomVersion")
+    testImplementation("androidx.work:work-testing:2.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
 
     // Navigation / Compose UI tests under Robolectric
     testImplementation("org.robolectric:robolectric:4.18.1")

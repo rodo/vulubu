@@ -10,7 +10,8 @@ from rest_framework.views import APIView
 from . import services
 from .models import DETAILS_RELATED_NAME, Work
 from .serializers import (
-    ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer, ManualWorkSerializer, WorkSerializer,
+    ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer, ManualWorkSerializer, WorkDetailSerializer,
+    WorkSerializer,
 )
 
 
@@ -98,7 +99,9 @@ class WorkListView(APIView):
 
 
 class WorkDetailView(APIView):
-    @extend_schema(responses=WorkSerializer)
+    """A work with its details and the community figures (shared entries only)."""
+
+    @extend_schema(responses=WorkDetailSerializer)
     def get(self, request, pk):
         work = get_object_or_404(Work.objects.select_related('artwork'), pk=pk)
-        return Response(WorkSerializer(work).data)
+        return Response(WorkDetailSerializer(work).data)

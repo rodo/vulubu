@@ -1,0 +1,170 @@
+package org.quiedeville.vulubu.core.api
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+/* JSON shapes of the vulubu API (/api/v1/, docs/specifications.md § 5). */
+
+@Serializable
+data class LoginRequest(val email: String, val password: String)
+
+@Serializable
+data class RegisterRequest(
+    val email: String,
+    val password: String,
+    val pseudo: String,
+    val language: String
+)
+
+@Serializable
+data class EmailRequest(val email: String)
+
+@Serializable
+data class RefreshRequest(val refresh: String)
+
+@Serializable
+data class TokenPair(val access: String, val refresh: String)
+
+@Serializable
+data class Me(
+    val email: String,
+    @SerialName("email_verified") val emailVerified: Boolean = false,
+    val pseudo: String,
+    val bio: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("default_visibility") val defaultVisibility: String = "private",
+    val language: String = "fr",
+    @SerialName("is_staff") val isStaff: Boolean = false
+)
+
+/** Error body: `{"detail": "...", "code": "...", "errors": {...}}`. */
+@Serializable
+data class ApiError(val detail: String = "", val code: String = "", val errors: JsonObject? = null)
+
+@Serializable
+data class ArtworkDto(
+    val status: String = "none",
+    val url: String? = null,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    val width: Int? = null,
+    val height: Int? = null
+)
+
+@Serializable
+data class WorkStatsDto(
+    @SerialName("entry_count") val entryCount: Int = 0,
+    @SerialName("rating_objective_avg") val ratingObjectiveAvg: Double? = null,
+    @SerialName("rating_personal_avg") val ratingPersonalAvg: Double? = null
+)
+
+@Serializable
+data class WorkDto(
+    val id: String,
+    val type: String,
+    val title: String,
+    @SerialName("original_title") val originalTitle: String? = null,
+    val year: Int? = null,
+    @SerialName("original_language") val originalLanguage: String? = null,
+    val genres: List<String> = emptyList(),
+    val synopsis: String = "",
+    val source: String = "manual",
+    val people: List<String> = emptyList(),
+    val details: JsonObject = JsonObject(emptyMap()),
+    val artwork: ArtworkDto = ArtworkDto(),
+    @SerialName("updated_at") val updatedAt: String? = null,
+    val stats: WorkStatsDto? = null
+)
+
+@Serializable
+data class CandidateDto(
+    val type: String,
+    val provider: String,
+    @SerialName("external_id") val externalId: String,
+    val title: String,
+    @SerialName("original_title") val originalTitle: String? = null,
+    val year: Int? = null,
+    val people: List<String> = emptyList(),
+    val details: JsonObject = JsonObject(emptyMap()),
+    @SerialName("artwork_url") val artworkUrl: String? = null,
+    @SerialName("work_id") val workId: String? = null
+)
+
+@Serializable
+data class LookupResult(
+    val local: List<WorkDto> = emptyList(),
+    val external: List<CandidateDto> = emptyList(),
+    val provider: String? = null,
+    @SerialName("providers_failed") val providersFailed: Boolean = false
+)
+
+/** A work picked in the lookup results: the server fetches it again itself. */
+@Serializable
+data class ExternalWorkRequest(
+    val type: String,
+    val provider: String,
+    @SerialName("external_id") val externalId: String,
+    val isbn: String? = null
+)
+
+/** A work typed by hand (OEU-4); the id comes from the phone (offline creation). */
+@Serializable
+data class ManualWorkRequest(
+    val id: String,
+    val type: String,
+    val title: String,
+    @SerialName("original_title") val originalTitle: String? = null,
+    val year: Int? = null,
+    val details: JsonObject = JsonObject(emptyMap())
+)
+
+@Serializable
+data class EntryDto(
+    val id: String,
+    val work: WorkDto,
+    @SerialName("work_type") val workType: String,
+    @SerialName("finished_on") val finishedOn: String,
+    val status: String = "finished",
+    @SerialName("rating_objective") val ratingObjective: Int,
+    @SerialName("rating_personal") val ratingPersonal: Int,
+    val review: String = "",
+    val quote: String = "",
+    val visibility: String = "private",
+    @SerialName("book_format") val bookFormat: String? = null,
+    val medium: String? = null,
+    @SerialName("language_version") val languageVersion: String? = null,
+    @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
+    val tags: List<String> = emptyList(),
+    @SerialName("updated_at") val updatedAt: String,
+    val deleted: Boolean = false
+)
+
+@Serializable
+data class EntryWrite(
+    @SerialName("work_id") val workId: String,
+    @SerialName("finished_on") val finishedOn: String,
+    val status: String,
+    @SerialName("rating_objective") val ratingObjective: Int,
+    @SerialName("rating_personal") val ratingPersonal: Int,
+    val review: String,
+    val quote: String,
+    val visibility: String,
+    @SerialName("book_format") val bookFormat: String? = null,
+    val medium: String? = null,
+    @SerialName("language_version") val languageVersion: String? = null,
+    @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
+    val tags: List<String> = emptyList()
+)
+
+@Serializable
+data class SyncPage(
+    val results: List<EntryDto> = emptyList(),
+    val cursor: String? = null,
+    val next: String? = null
+)
+
+@Serializable
+data class AppVersion(
+    @SerialName("latest_build") val latestBuild: Int,
+    @SerialName("latest_version") val latestVersion: String
+)

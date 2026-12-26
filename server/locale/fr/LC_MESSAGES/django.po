@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 19:01+0100\n"
+"POT-Creation-Date: 2026-12-26 19:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,11 +58,11 @@ msgstr "abonnés"
 msgid "public"
 msgstr "publique"
 
-#: accounts/models.py:83 vulubu/settings_base.py:78
+#: accounts/models.py:83 vulubu/settings_base.py:79
 msgid "French"
 msgstr "Français"
 
-#: accounts/models.py:84 vulubu/settings_base.py:77
+#: accounts/models.py:84 vulubu/settings_base.py:78
 msgid "English"
 msgstr "Anglais"
 
@@ -112,7 +112,8 @@ msgstr "Un compte utilise déjà cette adresse e-mail."
 
 #: accounts/serializers.py:48
 msgid "Confirm your e-mail address first: we sent you a link."
-msgstr "Confirmez d'abord votre adresse e-mail : nous vous avons envoyé un lien."
+msgstr ""
+"Confirmez d'abord votre adresse e-mail : nous vous avons envoyé un lien."
 
 #: accounts/serializers.py:100
 msgid "500 characters at most."
@@ -134,13 +135,17 @@ msgstr "Bonjour,"
 msgid ""
 "Someone asked to reset the password of your vulubu account. To choose a new "
 "password, open this link:"
-msgstr "Quelqu'un a demandé la réinitialisation du mot de passe de votre compte vulubu. Pour choisir un nouveau mot de passe, ouvrez ce lien :"
+msgstr ""
+"Quelqu'un a demandé la réinitialisation du mot de passe de votre compte "
+"vulubu. Pour choisir un nouveau mot de passe, ouvrez ce lien :"
 
 #: accounts/templates/accounts/email/password_reset.txt:7
 msgid ""
 "If you did not ask for it, you can ignore this e-mail: your password does "
 "not change."
-msgstr "Si vous ne l'avez pas demandé, ignorez cet e-mail : votre mot de passe ne change pas."
+msgstr ""
+"Si vous ne l'avez pas demandé, ignorez cet e-mail : votre mot de passe ne "
+"change pas."
 
 #: accounts/templates/accounts/email/verify_email.txt:1
 #, python-format
@@ -150,7 +155,8 @@ msgstr "Bonjour %(pseudo)s,"
 #: accounts/templates/accounts/email/verify_email.txt:3
 msgid ""
 "Welcome to vulubu! Please confirm your e-mail address by opening this link:"
-msgstr "Bienvenue sur vulubu ! Confirmez votre adresse e-mail en ouvrant ce lien :"
+msgstr ""
+"Bienvenue sur vulubu ! Confirmez votre adresse e-mail en ouvrant ce lien :"
 
 #: accounts/templates/accounts/email/verify_email.txt:7
 #, python-format
@@ -166,7 +172,9 @@ msgstr "Si vous n'avez pas créé de compte, ignorez cet e-mail."
 
 #: accounts/templates/accounts/password_reset_complete.html:3
 msgid "Your password has been changed. You can go back to the app and log in."
-msgstr "Votre mot de passe a été changé. Vous pouvez revenir dans l'application et vous connecter."
+msgstr ""
+"Votre mot de passe a été changé. Vous pouvez revenir dans l'application et "
+"vous connecter."
 
 #: accounts/templates/accounts/password_reset_confirm.html:4
 msgid "Choose a new password."
@@ -180,16 +188,22 @@ msgstr "Changer mon mot de passe"
 msgid ""
 "This link is invalid or has already been used. Ask for a new one from the "
 "app."
-msgstr "Ce lien n'est pas valide ou a déjà servi. Demandez-en un nouveau depuis l'application."
+msgstr ""
+"Ce lien n'est pas valide ou a déjà servi. Demandez-en un nouveau depuis "
+"l'application."
 
 #: accounts/templates/accounts/verify_email_done.html:4
 msgid ""
 "Your e-mail address is confirmed. You can go back to the app and log in."
-msgstr "Votre adresse e-mail est confirmée. Vous pouvez revenir dans l'application et vous connecter."
+msgstr ""
+"Votre adresse e-mail est confirmée. Vous pouvez revenir dans l'application "
+"et vous connecter."
 
 #: accounts/templates/accounts/verify_email_done.html:6
 msgid "This link is invalid or has expired. Ask for a new one from the app."
-msgstr "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis l'application."
+msgstr ""
+"Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis "
+"l'application."
 
 #: catalog/apps.py:8
 msgid "Catalogue"
@@ -392,14 +406,131 @@ msgstr "Seuls les livres ont un ISBN."
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
-#: catalog/views.py:80
+#: catalog/views.py:81
 msgid "The provider cannot be reached. Try again later."
 msgstr "Le fournisseur est injoignable. Réessayez plus tard."
 
-#: catalog/views.py:83
+#: catalog/views.py:84
 msgid "Not found at this provider."
 msgstr "Introuvable chez ce fournisseur."
 
-#: catalog/views.py:96
+#: catalog/views.py:97
 msgid "This id is already used by another work."
-msgstr ""
+msgstr "Cet identifiant est déjà utilisé par une autre œuvre."
+
+#: entries/apps.py:8
+msgid "Entries"
+msgstr "Fiches"
+
+#: entries/models.py:20
+msgid "finished"
+msgstr "fini"
+
+#: entries/models.py:21
+msgid "abandoned"
+msgstr "abandonné"
+
+#: entries/models.py:22
+msgid "in progress"
+msgstr "en cours"
+
+#: entries/models.py:26
+msgid "paper"
+msgstr "papier"
+
+#: entries/models.py:27
+msgid "e-book"
+msgstr "livre numérique"
+
+#: entries/models.py:28
+msgid "audio"
+msgstr "audio"
+
+#: entries/models.py:32
+msgid "cinema"
+msgstr "cinéma"
+
+#: entries/models.py:33
+msgid "television"
+msgstr "télévision"
+
+#: entries/models.py:34
+msgid "streaming"
+msgstr "streaming"
+
+#: entries/models.py:35
+msgid "DVD or Blu-ray"
+msgstr "DVD ou Blu-ray"
+
+#: entries/models.py:39
+msgid "original version"
+msgstr "VO"
+
+#: entries/models.py:40
+msgid "dubbed"
+msgstr "VF"
+
+#: entries/models.py:41
+msgid "subtitled"
+msgstr "VOST"
+
+#: entries/models.py:61
+msgid "tag"
+msgstr "tag"
+
+#: entries/models.py:78
+msgid "finished on"
+msgstr "fini le"
+
+#: entries/models.py:80
+msgid "objective rating"
+msgstr "note objective"
+
+#: entries/models.py:81
+msgid "personal rating"
+msgstr "note personnelle"
+
+#: entries/models.py:82
+msgid "review"
+msgstr "avis"
+
+#: entries/models.py:83
+msgid "quote"
+msgstr "citation"
+
+#: entries/models.py:96
+msgid "entry"
+msgstr "fiche"
+
+#: entries/models.py:97
+msgid "entries"
+msgstr "fiches"
+
+#: entries/serializers.py:63
+msgid "The end date cannot be in the future."
+msgstr "La date de fin ne peut pas être dans le futur."
+
+#: entries/serializers.py:78
+msgid "Unknown work."
+msgstr "Œuvre inconnue."
+
+#: entries/serializers.py:82
+msgid "This field does not exist for this work type."
+msgstr "Ce champ n'existe pas pour ce type d'œuvre."
+
+#: entries/serializers.py:84
+msgid "Only films are seen at the cinema."
+msgstr "Seuls les films se voient au cinéma."
+
+#: entries/serializers.py:91
+#, python-format
+msgid "This series has %(count)d seasons."
+msgstr "Cette série a %(count)d saisons."
+
+#: entries/views.py:30
+msgid "Invalid cursor."
+msgstr "Curseur non valide."
+
+#: entries/views.py:55
+msgid "Invalid date and time."
+msgstr "Date et heure non valides."

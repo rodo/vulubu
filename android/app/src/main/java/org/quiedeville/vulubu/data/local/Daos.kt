@@ -1,0 +1,104 @@
+package org.quiedeville.vulubu.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface WorkDao {
+    @Upsert
+    suspend fun upsert(work: WorkEntity)
+
+    @Query("SELECT * FROM work WHERE id = :id")
+    suspend fun get(id: String): WorkEntity?
+
+    @Query("SELECT * FROM work WHERE id = :id")
+    fun observe(id: String): Flow<WorkEntity?>
+
+    @Query("SELECT * FROM work WHERE sync_state = 'pending'")
+    suspend fun pending(): List<WorkEntity>
+
+    @Query(
+        "SELECT * FROM work WHERE artwork_url IS NOT NULL AND local_artwork IS NULL AND id IN (SELECT work_id FROM entry)"
+    )
+    suspend fun missingLocalArtwork(): List<WorkEntity>
+
+    @Query("UPDATE work SET local_artwork = :path WHERE id = :id")
+    suspend fun setLocalArtwork(id: String, path: String)
+
+    @Query("DELETE FROM work WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface EntryDao {
+    @Transaction
+    @Query("SELECT * FROM entry WHERE sync_state != 'deleting' ORDER BY finished_on DESC, id DESC")
+    fun observeAll(): Flow<List<EntryWithWork>>
+
+    @Transaction
+    @Query("SELECT * FROM entry WHERE id = :id")
+    fun observe(id: String): Flow<EntryWithWork?>
+
+    @Query("SELECT * FROM entry WHERE id = :id")
+    suspend fun get(id: String): EntryEntity?
+
+    @Upsert
+    suspend fun upsert(entry: EntryEntity)
+
+    @Query("SELECT * FROM entry WHERE sync_state = :state")
+    suspend fun withState(state: String): List<EntryEntity>
+
+    @Query("UPDATE entry SET work_id = :newId WHERE work_id = :oldId")
+    suspend fun moveToWork(oldId: String, newId: String)
+
+    @Query("DELETE FROM entry WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("SELECT count(*) FROM entry WHERE sync_state != 'synced'")
+    fun observeUnsynced(): Flow<Int>
+}
+
+@Dao
+interface TagDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTags(tags: List<TagEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLinks(links: List<EntryTagEntity>)
+
+    @Query("DELETE FROM entry_tag WHERE entry_id = :entryId")
+    suspend fun clearLinks(entryId: String)
+
+    @Query(
+        "SELECT tag.label FROM tag JOIN entry_tag ON tag.key = entry_tag.tag_key WHERE entry_tag.entry_id = :entryId ORDER BY tag.key"
+    )
+    suspend fun labelsOf(entryId: String): List<String>
+
+    @Query("SELECT label FROM tag WHERE key IN (SELECT tag_key FROM entry_tag) ORDER BY key")
+    fun observeUsedLabels(): Flow<List<String>>
+
+    @Transaction
+    suspend fun setTags(entryId: String, labels: List<String>) {
+        clearLinks(entryId)
+        val tags = labels.map { TagEntity(it.lowercase(), it) }
+        insertTags(tags)
+        insertLinks(tags.map { EntryTagEntity(entryId, it.key) })
+    }
+}
+
+@Dao
+interface SyncMetaDao {
+    @Query("SELECT value FROM sync_meta WHERE key = :key")
+    suspend fun get(key: String): String?
+
+    @Query("SELECT value FROM sync_meta WHERE key = :key")
+    fun observe(key: String): Flow<String?>
+
+    @Upsert
+    suspend fun put(meta: SyncMetaEntity)
+}

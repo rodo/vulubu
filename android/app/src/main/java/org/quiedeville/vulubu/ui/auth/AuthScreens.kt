@@ -1,0 +1,201 @@
+package org.quiedeville.vulubu.ui.auth
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.ui.common.UiError
+
+@Composable
+private fun AuthFrame(title: String, content: @Composable () -> Unit) {
+    Scaffold { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+            Text(stringResource(R.string.home_tagline), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            content()
+        }
+    }
+}
+
+@Composable
+fun ErrorText(error: UiError?) {
+    val text = when (error) {
+        null -> return
+        UiError.Network -> stringResource(R.string.error_network)
+        UiError.Unknown -> stringResource(R.string.error_unknown)
+        is UiError.Server -> error.message.ifBlank { stringResource(R.string.error_unknown) }
+    }
+    Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("error"))
+}
+
+@Composable
+private fun EmailField(value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value,
+        onChange,
+        label = { Text(stringResource(R.string.field_email)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        modifier = Modifier.fillMaxWidth().testTag("email")
+    )
+}
+
+@Composable
+private fun PasswordField(value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value,
+        onChange,
+        label = { Text(stringResource(R.string.field_password)) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth().testTag("password")
+    )
+}
+
+@Composable
+private fun SubmitButton(label: String, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        modifier = Modifier.fillMaxWidth().testTag("submit")
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.height(20.dp)) else Text(label)
+    }
+}
+
+@Composable
+fun LoginScreen(
+    state: AuthState,
+    versionName: String,
+    onLogin: (String, String) -> Unit,
+    onResend: (String) -> Unit,
+    onRegister: () -> Unit,
+    onForgot: () -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    AuthFrame(stringResource(R.string.login_title)) {
+        EmailField(email) { email = it }
+        PasswordField(password) { password = it }
+        ErrorText(state.error)
+        if (state.needsVerification) {
+            OutlinedButton(onClick = {
+                onResend(email)
+            }, enabled = !state.busy) { Text(stringResource(R.string.login_resend)) }
+        }
+        if (state.mailSent) Text(stringResource(R.string.mail_sent_verification))
+        SubmitButton(
+            stringResource(R.string.login_submit),
+            state.busy,
+            email.isNotBlank() && password.isNotEmpty()
+        ) {
+            onLogin(email, password)
+        }
+        TextButton(onClick = onRegister) { Text(stringResource(R.string.login_create_account)) }
+        TextButton(onClick = onForgot) { Text(stringResource(R.string.login_forgot)) }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.home_version, versionName),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+fun RegisterScreen(
+    state: AuthState,
+    onRegister: (String, String, String, String) -> Unit,
+    onBack: () -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var pseudo by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    val language = if (LocalLocale.current.platformLocale.language == "fr") "fr" else "en"
+    AuthFrame(stringResource(R.string.register_title)) {
+        if (state.mailSent) {
+            Text(stringResource(R.string.register_done))
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.register_to_login))
+            }
+            return@AuthFrame
+        }
+        EmailField(email) { email = it }
+        OutlinedTextField(
+            pseudo,
+            { pseudo = it },
+            label = { Text(stringResource(R.string.field_pseudo)) },
+            supportingText = { Text(stringResource(R.string.field_pseudo_help)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("pseudo")
+        )
+        PasswordField(password) { password = it }
+        ErrorText(state.error)
+        SubmitButton(
+            stringResource(R.string.register_submit),
+            state.busy,
+            email.isNotBlank() && pseudo.isNotBlank() && password.isNotEmpty()
+        ) { onRegister(email, password, pseudo, language) }
+        TextButton(onClick = onBack) { Text(stringResource(R.string.register_to_login)) }
+    }
+}
+
+@Composable
+fun ForgotPasswordScreen(state: AuthState, onSend: (String) -> Unit, onBack: () -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    AuthFrame(stringResource(R.string.forgot_title)) {
+        Text(stringResource(R.string.forgot_help))
+        EmailField(email) { email = it }
+        ErrorText(state.error)
+        if (state.mailSent) {
+            Text(
+                stringResource(R.string.mail_sent_reset),
+                modifier = Modifier.testTag("mail-sent")
+            )
+        }
+        SubmitButton(stringResource(R.string.forgot_submit), state.busy, email.isNotBlank()) {
+            onSend(email)
+        }
+        TextButton(onClick = onBack) { Text(stringResource(R.string.register_to_login)) }
+    }
+}

@@ -1,0 +1,113 @@
+package org.quiedeville.vulubu.data.local
+
+import androidx.room.ColumnInfo
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Junction
+import androidx.room.PrimaryKey
+import androidx.room.Relation
+
+/* Local model (docs/data-model.md § 9): my entries, their works and my tags. */
+
+@Entity(tableName = "work")
+data class WorkEntity(
+    @PrimaryKey val id: String,
+    val type: String,
+    val title: String,
+    @ColumnInfo(name = "original_title") val originalTitle: String? = null,
+    val year: Int? = null,
+    val people: List<String> = emptyList(),
+    /** `details` of the API, as JSON: its content depends on [type]. */
+    @ColumnInfo(name = "details_json") val detailsJson: String = "{}",
+    @ColumnInfo(name = "artwork_status") val artworkStatus: String = "none",
+    @ColumnInfo(name = "artwork_url") val artworkUrl: String? = null,
+    @ColumnInfo(name = "thumbnail_url") val thumbnailUrl: String? = null,
+    /** Copy of the artwork in the app's internal storage, for offline use. */
+    @ColumnInfo(name = "local_artwork") val localArtwork: String? = null,
+    /** `pending` for a work typed by hand offline, not on the server yet. */
+    @ColumnInfo(name = "sync_state") val syncState: String = "synced"
+)
+
+@Entity(
+    tableName = "entry",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["work_id"]
+        )
+    ],
+    indices = [Index("work_id"), Index("work_type", "finished_on"), Index("sync_state")]
+)
+data class EntryEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "work_id") val workId: String,
+    @ColumnInfo(name = "work_type") val workType: String,
+    /** ISO date (yyyy-mm-dd): sorts as text. */
+    @ColumnInfo(name = "finished_on") val finishedOn: String,
+    val status: String = "finished",
+    @ColumnInfo(name = "rating_objective") val ratingObjective: Int,
+    @ColumnInfo(name = "rating_personal") val ratingPersonal: Int,
+    val review: String = "",
+    val quote: String = "",
+    val visibility: String = "private",
+    @ColumnInfo(name = "book_format") val bookFormat: String? = null,
+    val medium: String? = null,
+    @ColumnInfo(name = "language_version") val languageVersion: String? = null,
+    @ColumnInfo(name = "seasons_watched") val seasonsWatched: List<Int>? = null,
+    /** Server `updated_at` of the last version known; null until first pushed. */
+    @ColumnInfo(name = "updated_at") val updatedAt: String? = null,
+    @ColumnInfo(name = "sync_state") val syncState: String = "pending",
+    /** Last refusal of the server for this entry (400), shown to the user. */
+    @ColumnInfo(name = "sync_error") val syncError: String? = null
+)
+
+/** A tag of mine; [key] is the lower-case label (tags are unique whatever the case). */
+@Entity(tableName = "tag")
+data class TagEntity(@PrimaryKey val key: String, val label: String)
+
+@Entity(
+    tableName = "entry_tag",
+    primaryKeys = ["entry_id", "tag_key"],
+    foreignKeys = [
+        ForeignKey(
+            entity = EntryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["entry_id"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = TagEntity::class,
+            parentColumns = ["key"],
+            childColumns = ["tag_key"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("tag_key")]
+)
+data class EntryTagEntity(
+    @ColumnInfo(name = "entry_id") val entryId: String,
+    @ColumnInfo(name = "tag_key") val tagKey: String
+)
+
+/** Sync cursor (`since`) and time of the last sync. */
+@Entity(tableName = "sync_meta")
+data class SyncMetaEntity(@PrimaryKey val key: String, val value: String)
+
+/** An entry with its work and tags, as the screens show it. */
+data class EntryWithWork(
+    @Embedded val entry: EntryEntity,
+    @Relation(parentColumn = "work_id", entityColumn = "id") val work: WorkEntity,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "key",
+        associateBy = Junction(
+            EntryTagEntity::class,
+            parentColumn = "entry_id",
+            entityColumn = "tag_key"
+        )
+    )
+    val tags: List<TagEntity>
+)
