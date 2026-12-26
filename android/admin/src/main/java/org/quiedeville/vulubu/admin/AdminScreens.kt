@@ -335,10 +335,7 @@ private fun EntriesChart(series: List<JsonObject>) {
         }
     }
     val dates = series.map { it["date"]?.jsonPrimitive?.content.orEmpty() }
-    val xFormatter =
-        CartesianValueFormatter { _, value, _ ->
-            dates.getOrNull(value.toInt())?.substring(5).orEmpty()
-        }
+    val xFormatter = CartesianValueFormatter { _, value, _ -> axisDateLabel(dates, value) }
     val yFormatter = CartesianValueFormatter { _, value, _ -> value.toInt().toString() }
     val colors = typeColors()
     CartesianChartHost(
@@ -360,6 +357,20 @@ private fun EntriesChart(series: List<JsonObject>) {
         modelProducer = producer,
         modifier = Modifier.fillMaxWidth().height(220.dp).testTag("entries-chart")
     )
+}
+
+/**
+ * Label of the x-axis: the bucket's date as MM-DD. Vico refuses a blank label,
+ * and may ask for a position with no bucket (edges of the axis): the position
+ * itself then.
+ */
+fun axisDateLabel(dates: List<String>, value: Double): String {
+    val date = dates.getOrNull(value.toInt())
+    return when {
+        date.isNullOrBlank() -> value.toInt().toString()
+        date.length >= 10 -> date.substring(5, 10)
+        else -> date
+    }
 }
 
 /** Counts as a table: also the table view of the chart's totals. */
