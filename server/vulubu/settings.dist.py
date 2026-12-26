@@ -44,6 +44,12 @@ GOOGLE_BOOKS_API_KEY = os.environ.get('GOOGLE_BOOKS_API_KEY', '')
 TMDB_API_TOKEN = os.environ.get('TMDB_API_TOKEN', '')
 OMDB_API_KEY = os.environ.get('OMDB_API_KEY', '')
 
+# Throttle rates can be raised from the environment (load tests in CI).
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {  # noqa: F405
+    'auth': os.environ.get('THROTTLE_AUTH_RATE', '10/min'),
+    'lookup': os.environ.get('THROTTLE_LOOKUP_RATE', '30/min'),
+}
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'true').lower() == 'true'

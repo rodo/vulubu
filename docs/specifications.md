@@ -246,7 +246,8 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| POST | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/password/reset/` | compte |
+| POST | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/logout/`, `auth/password/reset/`, `auth/verify-email/resend/` | compte ; la connexion est refusée tant que l'e-mail n'est pas vérifié (`email_not_verified`) |
+| PUT/DELETE | `me/avatar/` | avatar (image ré-encodée en WebP carré de 256 px) |
 | GET/PATCH/DELETE | `me/` | mon profil, suppression du compte |
 | GET | `me/export/` | export RGPD |
 | GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |

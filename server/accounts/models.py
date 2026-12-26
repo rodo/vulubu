@@ -3,6 +3,8 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
+import vulubu.db  # noqa: F401  (registers the `length` lookup)
+
 
 class UserManager(BaseUserManager):
     """Users log in with their e-mail address: there is no username."""
@@ -67,3 +69,57 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class Visibility(models.TextChoices):
+    """Who can see an entry (specifications.md § 3.7)."""
+
+    PRIVATE = 'private', _('private')
+    FOLLOWERS = 'followers', _('followers')
+    PUBLIC = 'public', _('public')
+
+
+class Language(models.TextChoices):
+    FR = 'fr', _('French')
+    EN = 'en', _('English')
+
+
+PSEUDO_REGEX = r'^[A-Za-z0-9_.-]{3,30}$'
+
+
+class Profile(models.Model):
+    """Public profile of a user (docs/data-model.md § 3.2)."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name='profile')
+    pseudo = models.TextField(_('pseudo'))
+    bio = models.TextField(_('bio'), blank=True, default='', db_default='')
+    avatar = models.TextField(_('avatar'), null=True, blank=True)  # path relative to MEDIA_ROOT
+    default_visibility = models.TextField(
+        _('default visibility'), choices=Visibility.choices,
+        default=Visibility.PRIVATE, db_default=Visibility.PRIVATE,
+    )
+    language = models.TextField(_('language'), choices=Language.choices, default=Language.FR, db_default=Language.FR)
+    last_seen_at = models.DateTimeField(_('last seen at'), null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('profile')
+        verbose_name_plural = _('profiles')
+        constraints = [
+            models.UniqueConstraint(Lower('pseudo'), name='accounts_profile_pseudo_lower_uniq'),
+            models.CheckConstraint(condition=models.Q(pseudo__regex=PSEUDO_REGEX), name='accounts_profile_pseudo_format'),
+            models.CheckConstraint(condition=models.Q(bio__length__lte=500), name='accounts_profile_bio_length'),
+            models.CheckConstraint(
+                condition=models.Q(default_visibility__in=Visibility.values),
+                name='accounts_profile_default_visibility_valid',
+            ),
+            models.CheckConstraint(condition=models.Q(language__in=Language.values), name='accounts_profile_language_valid'),
+        ]
+        indexes = [
+            models.Index(fields=['last_seen_at'], name='accounts_profile_last_seen_idx'),
+        ]
+
+    def __str__(self):
+        return self.pseudo
+

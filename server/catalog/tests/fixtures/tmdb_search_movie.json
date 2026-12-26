@@ -1,0 +1,11 @@
+{
+  "page": 1,
+  "results": [
+    {"id": 438631, "title": "Dune", "original_title": "Dune", "release_date": "2021-09-15",
+     "original_language": "en", "poster_path": "/qpyaW4xUPeIiYA5ckg5zAZFHvsb.jpg", "overview": "L'histoire de Paul Atreides."},
+    {"id": 841, "title": "Dune", "original_title": "Dune", "release_date": "1984-12-14",
+     "original_language": "en", "poster_path": "/a3nDwAnKAl0jsSmsGaen2ywhSsN.jpg", "overview": "En l'an 10191."}
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

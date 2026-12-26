@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:09+0100\n"
+"POT-Creation-Date: 2026-12-26 19:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
 "1000000 == 0 ? 1 : 2;\n"
-#: accounts/admin.py:15
+
+#: accounts/admin.py:23
 msgid "Permissions"
 msgstr "Permissions"
 
-#: accounts/admin.py:16
+#: accounts/admin.py:24
 msgid "Important dates"
 msgstr "Dates importantes"
 
@@ -29,26 +30,376 @@ msgstr "Dates importantes"
 msgid "Accounts"
 msgstr "Comptes"
 
-#: accounts/models.py:46
+#: accounts/models.py:48
 msgid "e-mail address"
 msgstr "adresse e-mail"
 
-#: accounts/models.py:47
+#: accounts/models.py:49
 msgid "e-mail verified at"
 msgstr "e-mail vérifié le"
 
-#: accounts/models.py:55
+#: accounts/models.py:57
 msgid "user"
 msgstr "utilisateur"
 
-#: accounts/models.py:56
+#: accounts/models.py:58
 msgid "users"
 msgstr "utilisateurs"
 
-#: vulubu/settings_base.py:74
+#: accounts/models.py:77
+msgid "private"
+msgstr "privée"
+
+#: accounts/models.py:78
+msgid "followers"
+msgstr "abonnés"
+
+#: accounts/models.py:79
+msgid "public"
+msgstr "publique"
+
+#: accounts/models.py:83 vulubu/settings_base.py:78
+msgid "French"
+msgstr "Français"
+
+#: accounts/models.py:84 vulubu/settings_base.py:77
 msgid "English"
 msgstr "Anglais"
 
-#: vulubu/settings_base.py:75
-msgid "French"
-msgstr "Français"
+#: accounts/models.py:94
+msgid "pseudo"
+msgstr "pseudo"
+
+#: accounts/models.py:95
+msgid "bio"
+msgstr "bio"
+
+#: accounts/models.py:96
+msgid "avatar"
+msgstr "avatar"
+
+#: accounts/models.py:98
+msgid "default visibility"
+msgstr "visibilité par défaut"
+
+#: accounts/models.py:101
+msgid "language"
+msgstr "langue"
+
+#: accounts/models.py:102
+msgid "last seen at"
+msgstr "vu pour la dernière fois"
+
+#: accounts/models.py:107
+msgid "profile"
+msgstr "profil"
+
+#: accounts/models.py:108
+msgid "profiles"
+msgstr "profils"
+
+#: accounts/serializers.py:17
+msgid "This pseudo is already taken."
+msgstr "Ce pseudo est déjà pris."
+
+#: accounts/serializers.py:25 accounts/serializers.py:95
+msgid "3 to 30 letters, digits, dots, dashes or underscores."
+msgstr "De 3 à 30 lettres, chiffres, points, tirets ou tirets bas."
+
+#: accounts/serializers.py:32
+msgid "An account already uses this e-mail address."
+msgstr "Un compte utilise déjà cette adresse e-mail."
+
+#: accounts/serializers.py:48
+msgid "Confirm your e-mail address first: we sent you a link."
+msgstr "Confirmez d'abord votre adresse e-mail : nous vous avons envoyé un lien."
+
+#: accounts/serializers.py:100
+msgid "500 characters at most."
+msgstr "500 caractères au maximum."
+
+#: accounts/services.py:50
+msgid "Confirm your e-mail address"
+msgstr "Confirmez votre adresse e-mail"
+
+#: accounts/services.py:75
+msgid "Reset your password"
+msgstr "Réinitialisez votre mot de passe"
+
+#: accounts/templates/accounts/email/password_reset.txt:1
+msgid "Hello,"
+msgstr "Bonjour,"
+
+#: accounts/templates/accounts/email/password_reset.txt:3
+msgid ""
+"Someone asked to reset the password of your vulubu account. To choose a new "
+"password, open this link:"
+msgstr "Quelqu'un a demandé la réinitialisation du mot de passe de votre compte vulubu. Pour choisir un nouveau mot de passe, ouvrez ce lien :"
+
+#: accounts/templates/accounts/email/password_reset.txt:7
+msgid ""
+"If you did not ask for it, you can ignore this e-mail: your password does "
+"not change."
+msgstr "Si vous ne l'avez pas demandé, ignorez cet e-mail : votre mot de passe ne change pas."
+
+#: accounts/templates/accounts/email/verify_email.txt:1
+#, python-format
+msgid "Hello %(pseudo)s,"
+msgstr "Bonjour %(pseudo)s,"
+
+#: accounts/templates/accounts/email/verify_email.txt:3
+msgid ""
+"Welcome to vulubu! Please confirm your e-mail address by opening this link:"
+msgstr "Bienvenue sur vulubu ! Confirmez votre adresse e-mail en ouvrant ce lien :"
+
+#: accounts/templates/accounts/email/verify_email.txt:7
+#, python-format
+msgid "The link is valid for %(days)s day."
+msgid_plural "The link is valid for %(days)s days."
+msgstr[0] "Le lien est valable %(days)s jour."
+msgstr[1] "Le lien est valable %(days)s jours."
+msgstr[2] "Le lien est valable %(days)s jours."
+
+#: accounts/templates/accounts/email/verify_email.txt:9
+msgid "If you did not create an account, you can ignore this e-mail."
+msgstr "Si vous n'avez pas créé de compte, ignorez cet e-mail."
+
+#: accounts/templates/accounts/password_reset_complete.html:3
+msgid "Your password has been changed. You can go back to the app and log in."
+msgstr "Votre mot de passe a été changé. Vous pouvez revenir dans l'application et vous connecter."
+
+#: accounts/templates/accounts/password_reset_confirm.html:4
+msgid "Choose a new password."
+msgstr "Choisissez un nouveau mot de passe."
+
+#: accounts/templates/accounts/password_reset_confirm.html:7
+msgid "Change my password"
+msgstr "Changer mon mot de passe"
+
+#: accounts/templates/accounts/password_reset_confirm.html:10
+msgid ""
+"This link is invalid or has already been used. Ask for a new one from the "
+"app."
+msgstr "Ce lien n'est pas valide ou a déjà servi. Demandez-en un nouveau depuis l'application."
+
+#: accounts/templates/accounts/verify_email_done.html:4
+msgid ""
+"Your e-mail address is confirmed. You can go back to the app and log in."
+msgstr "Votre adresse e-mail est confirmée. Vous pouvez revenir dans l'application et vous connecter."
+
+#: accounts/templates/accounts/verify_email_done.html:6
+msgid "This link is invalid or has expired. Ask for a new one from the app."
+msgstr "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis l'application."
+
+#: catalog/apps.py:8
+msgid "Catalogue"
+msgstr "Catalogue"
+
+#: catalog/models.py:22
+msgid "book"
+msgstr "livre"
+
+#: catalog/models.py:23
+msgid "film"
+msgstr "film"
+
+#: catalog/models.py:24
+msgid "series"
+msgstr "série"
+
+#: catalog/models.py:33
+msgid "manual"
+msgstr "saisie manuelle"
+
+#: catalog/models.py:46
+msgid "type"
+msgstr "type"
+
+#: catalog/models.py:47
+msgid "title"
+msgstr "titre"
+
+#: catalog/models.py:49
+msgid "original title"
+msgstr "titre original"
+
+#: catalog/models.py:50
+msgid "year"
+msgstr "année"
+
+#: catalog/models.py:51
+msgid "original language"
+msgstr "langue originale"
+
+#: catalog/models.py:53
+msgid "synopsis"
+msgstr "synopsis"
+
+#: catalog/models.py:54
+msgid "source"
+msgstr "source"
+
+#: catalog/models.py:63
+msgid "work"
+msgstr "œuvre"
+
+#: catalog/models.py:64
+msgid "works"
+msgstr "œuvres"
+
+#: catalog/models.py:125
+msgid "publisher"
+msgstr "éditeur"
+
+#: catalog/models.py:126
+msgid "collection"
+msgstr "collection"
+
+#: catalog/models.py:127
+msgid "page count"
+msgstr "nombre de pages"
+
+#: catalog/models.py:133
+msgid "book details"
+msgstr "détails du livre"
+
+#: catalog/models.py:156
+msgid "runtime (minutes)"
+msgstr "durée (minutes)"
+
+#: catalog/models.py:160
+msgid "film details"
+msgstr "détails du film"
+
+#: catalog/models.py:172
+msgid "ongoing"
+msgstr "en cours"
+
+#: catalog/models.py:173
+msgid "ended"
+msgstr "terminée"
+
+#: catalog/models.py:174
+msgid "canceled"
+msgstr "annulée"
+
+#: catalog/models.py:187
+msgid "network"
+msgstr "chaîne ou plateforme"
+
+#: catalog/models.py:189
+msgid "first year"
+msgstr "année de début"
+
+#: catalog/models.py:190
+msgid "last year"
+msgstr "année de fin"
+
+#: catalog/models.py:191
+msgid "season count"
+msgstr "nombre de saisons"
+
+#: catalog/models.py:192
+msgid "episode count"
+msgstr "nombre d'épisodes"
+
+#: catalog/models.py:193
+msgid "episode runtime (minutes)"
+msgstr "durée d'un épisode (minutes)"
+
+#: catalog/models.py:194
+msgid "status"
+msgstr "état"
+
+#: catalog/models.py:198
+msgid "series details"
+msgstr "détails de la série"
+
+#: catalog/models.py:242
+msgid "cover"
+msgstr "couverture"
+
+#: catalog/models.py:243
+msgid "poster"
+msgstr "affiche"
+
+#: catalog/models.py:247
+msgid "pending"
+msgstr "en attente"
+
+#: catalog/models.py:248
+msgid "ok"
+msgstr "ok"
+
+#: catalog/models.py:249
+msgid "none"
+msgstr "aucun"
+
+#: catalog/models.py:250
+msgid "error"
+msgstr "erreur"
+
+#: catalog/models.py:284 catalog/models.py:285
+msgid "artwork"
+msgstr "visuels"
+
+#: catalog/models.py:329
+msgid "lookup cache entry"
+msgstr "entrée du cache de recherche"
+
+#: catalog/models.py:330
+msgid "lookup cache"
+msgstr "cache de recherche"
+
+#: catalog/serializers.py:21
+msgid "Unknown field for this work type."
+msgstr "Champ inconnu pour ce type d'œuvre."
+
+#: catalog/serializers.py:26
+msgid "Invalid IMDb id."
+msgstr "Identifiant IMDb non valide."
+
+#: catalog/serializers.py:27
+msgid "Use ISO 3166-1 alpha-2 codes."
+msgstr "Utilisez des codes ISO 3166-1 alpha-2."
+
+#: catalog/serializers.py:81
+msgid "Must not be before the first year."
+msgstr "Ne doit pas précéder l'année de début."
+
+#: catalog/serializers.py:87 catalog/serializers.py:198
+#: catalog/serializers.py:214
+msgid "Invalid ISBN."
+msgstr "ISBN non valide."
+
+#: catalog/serializers.py:161
+msgid "Use an ISO 639 code."
+msgstr "Utilisez un code ISO 639."
+
+#: catalog/serializers.py:170
+msgid "This field may not be blank."
+msgstr "Ce champ ne peut pas être vide."
+
+#: catalog/serializers.py:175
+msgid "Invalid year."
+msgstr "Année non valide."
+
+#: catalog/serializers.py:211
+msgid "Only books have an ISBN."
+msgstr "Seuls les livres ont un ISBN."
+
+#: catalog/serializers.py:217
+msgid "Give a title (or an ISBN for a book)."
+msgstr "Indiquez un titre (ou un ISBN pour un livre)."
+
+#: catalog/views.py:80
+msgid "The provider cannot be reached. Try again later."
+msgstr "Le fournisseur est injoignable. Réessayez plus tard."
+
+#: catalog/views.py:83
+msgid "Not found at this provider."
+msgstr "Introuvable chez ce fournisseur."
+
+#: catalog/views.py:96
+msgid "This id is already used by another work."
+msgstr ""

@@ -1,0 +1,11 @@
+{% load i18n %}{% blocktranslate with pseudo=user.profile.pseudo %}Hello {{ pseudo }},{% endblocktranslate %}
+
+{% translate "Welcome to vulubu! Please confirm your e-mail address by opening this link:" %}
+
+{{ link }}
+
+{% blocktranslate count days=max_age_days %}The link is valid for {{ days }} day.{% plural %}The link is valid for {{ days }} days.{% endblocktranslate %}
+
+{% translate "If you did not create an account, you can ignore this e-mail." %}
+
+— vulubu

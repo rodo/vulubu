@@ -1,0 +1,28 @@
+{
+  "id": 438631,
+  "imdb_id": "tt1160419",
+  "title": "Dune",
+  "original_title": "Dune",
+  "original_language": "en",
+  "release_date": "2021-09-15",
+  "runtime": 156,
+  "overview": "L'histoire de Paul Atreides.",
+  "poster_path": "/qpyaW4xUPeIiYA5ckg5zAZFHvsb.jpg",
+  "genres": [{"id": 878, "name": "Science-Fiction"}, {"id": 12, "name": "Aventure"}],
+  "production_countries": [{"iso_3166_1": "US", "name": "United States of America"}, {"iso_3166_1": "CA", "name": "Canada"}],
+  "credits": {
+    "cast": [
+      {"name": "Zendaya", "order": 1},
+      {"name": "Timothée Chalamet", "order": 0},
+      {"name": "Rebecca Ferguson", "order": 2},
+      {"name": "Oscar Isaac", "order": 3},
+      {"name": "Josh Brolin", "order": 4},
+      {"name": "Stellan Skarsgård", "order": 5}
+    ],
+    "crew": [
+      {"name": "Denis Villeneuve", "job": "Director"},
+      {"name": "Hans Zimmer", "job": "Original Music Composer"}
+    ]
+  },
+  "external_ids": {"imdb_id": "tt1160419"}
+}
