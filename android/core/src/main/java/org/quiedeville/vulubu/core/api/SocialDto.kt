@@ -1,5 +1,7 @@
 package org.quiedeville.vulubu.core.api
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -60,13 +62,16 @@ data class PublicProfile(
     @SerialName("entry_counts") val entryCounts: EntryCounts = EntryCounts()
 )
 
-/** PATCH me/: only the fields sent change. */
+/** PATCH me/: only the fields set are sent (never `null`, which the server refuses). */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class MePatch(
-    val pseudo: String? = null,
-    val bio: String? = null,
-    @SerialName("default_visibility") val defaultVisibility: String? = null,
-    val language: String? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pseudo: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val bio: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("default_visibility")
+    val defaultVisibility: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null
 )
 
 @Serializable

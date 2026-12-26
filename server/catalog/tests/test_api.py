@@ -153,6 +153,13 @@ class CreateExternalTests(CatalogApiTestCase):
         self.assertEqual(len(self.jobs_of('fetch_artwork')), 1)
 
     @with_keys
+    def test_the_app_sends_a_null_isbn_for_a_film(self):
+        """The app encodes absent optional fields as null (bug of 0.2.0 and 0.3.0)."""
+        self.mock_json('tmdb', '/movie/438631', 'tmdb_movie_438631.json')
+        data = self.create({'type': 'film', 'provider': 'tmdb', 'external_id': '438631', 'isbn': None})
+        self.assertEqual(data['title'], 'Dune')
+
+    @with_keys
     def test_create_a_series_from_tmdb(self):
         self.mock_json('tmdb', '/tv/1399', 'tmdb_tv_1399.json')
         data = self.create({'type': 'series', 'provider': 'tmdb', 'external_id': '1399'})
