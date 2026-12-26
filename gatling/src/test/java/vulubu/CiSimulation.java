@@ -89,7 +89,7 @@ public class CiSimulation extends Simulation {
                 .header("Authorization", "Bearer #{token}")
                 .header("Content-Type", "application/json")
                 .body(StringBody(
-                    "{\"work_id\": \"" + workIds[0] + "\", \"finished_on\": \"2026-01-01\", "
+                    "{\"work_id\": \"" + workIds[0] + "\", \"status\": \"finished\", \"finished_on\": \"2026-01-01\", "
                     + "\"rating_objective\": 4, \"rating_personal\": 3, \"book_format\": \"paper\", "
                     + "\"tags\": [\"gatling\"]}"))
                 .check(status().is(201), jsonPath("$.work.id").is(workIds[0]))
@@ -100,7 +100,7 @@ public class CiSimulation extends Simulation {
                 .header("Authorization", "Bearer #{token}")
                 .header("Content-Type", "application/json")
                 .body(StringBody(
-                    "{\"work_id\": \"" + workIds[0] + "\", \"finished_on\": \"2026-01-01\", "
+                    "{\"work_id\": \"" + workIds[0] + "\", \"status\": \"finished\", \"finished_on\": \"2026-01-01\", "
                     + "\"rating_objective\": 5, \"rating_personal\": 3}"))
                 .check(status().is(200), jsonPath("$.rating_objective").is("5"))
         )

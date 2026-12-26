@@ -66,7 +66,6 @@
     <string name="form_format">Format</string>
     <string name="form_medium">Seen on</string>
     <string name="form_quote">Quote</string>
-    <string name="form_rating_required">Required</string>
     <string name="form_review">Review</string>
     <string name="form_seasons">Seasons watched</string>
     <string name="form_seasons_help" tools:ignore="TypographyDashes">For example 1-3, 5. Empty: the whole series.</string>
@@ -139,6 +138,15 @@
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
     </plurals>
+
+    <!-- Optional end date and ratings, status planned -->
+    <string name="status_planned">To read / to watch</string>
+    <string name="status_planned_book">To read</string>
+    <string name="status_planned_screen">To watch</string>
+    <string name="rating_not_rated">Not rated</string>
+    <string name="rating_none">%1$s: not rated</string>
+    <string name="rating_clear">Clear</string>
+    <string name="form_no_date">End date (optional)</string>
 
     <!-- Lot 3: social, profile, settings -->
     <string name="nav_entries">My entries</string>

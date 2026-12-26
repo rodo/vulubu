@@ -173,7 +173,9 @@ class VulubuNavHostTest {
         waitForRoute(Routes.NEW_ENTRY)
 
         waitForDescription("Objective rating: 4")
-        composeRule.onNodeWithTag("save").assertIsNotEnabled() // both ratings are required
+        // Only the work is needed: a new entry is "to read", without end date, not rated.
+        composeRule.onNodeWithTag("save").assertIsEnabled()
+        composeRule.onNodeWithTag("date").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Objective rating: 4").performClick()
         composeRule.onNodeWithContentDescription("Personal rating: 5").performClick()
         composeRule.onNodeWithTag("tags").performTextInput("SF, sf, Classique")
@@ -183,12 +185,37 @@ class VulubuNavHostTest {
         val saved = runBlocking { env.db.entries().withState("pending") }.single()
         assertEquals(4, saved.ratingObjective)
         assertEquals(5, saved.ratingPersonal)
+        assertEquals("planned", saved.status)
+        assertNull(saved.finishedOn)
         assertEquals("private", saved.visibility) // the profile's default
         assertEquals(listOf("Classique", "SF"), runBlocking { env.db.tags().labelsOf(saved.id) })
         assertTrue(env.scheduler.now >= 1)
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForRoute(Routes.ENTRIES)
         composeRule.waitForText("Dune")
+    }
+
+    @Test
+    fun aFilmWatchedWithoutDateNorRatings() {
+        start(loggedIn = true)
+        val film = "01940000-0000-7000-8000-000000000009"
+        runBlocking {
+            env.db.works().upsert(env.api.addWork(film, type = "film", title = "Alien").toEntity())
+        }
+        runBlocking { navController.navigate(Routes.newEntry(film)) }
+        waitForRoute(Routes.NEW_ENTRY)
+        composeRule.waitUntilAtLeastOneExists(hasText("To watch"), 5_000)
+        composeRule.onNodeWithText("Watched").performClick()
+        composeRule.onNodeWithTag("date").assertExists()
+        composeRule.waitForText("End date (optional)")
+        composeRule.onNodeWithTag("save").assertIsEnabled().performClick()
+        waitForRoute(Routes.ENTRY)
+        val saved = runBlocking { env.db.entries().withState("pending") }.single()
+        assertEquals("finished", saved.status)
+        assertNull(saved.finishedOn)
+        assertNull(saved.ratingObjective)
+        assertNull(saved.ratingPersonal)
+        composeRule.waitForText("Not rated")
     }
 
     @Test

@@ -105,7 +105,7 @@ fun SharedEntryCard(
                     RatingDisplay(RatingKind.OBJECTIVE, entry.ratingObjective, 14.dp)
                     RatingDisplay(RatingKind.PERSONAL, entry.ratingPersonal, 14.dp)
                 }
-                val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.FINISHED
+                val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
                 val seasons = entry.seasonsWatched?.takeIf { it.isNotEmpty() }
                     ?.let { stringResource(R.string.detail_seasons, Seasons.format(it)) }
                 Text(

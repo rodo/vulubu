@@ -138,7 +138,7 @@ fun EntryDetailScreen(
                     DetailsLine(details)
                 }
             }
-            val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.FINISHED
+            val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
             Text(
                 stringResource(status.label(type)) + " · " + entry.finishedOn,
                 style = MaterialTheme.typography.titleSmall

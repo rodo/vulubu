@@ -9,9 +9,11 @@ inline fun <reified T> fromApi(value: String?): T? where T : Enum<T>, T : ApiVal
     enumValues<T>().firstOrNull { it.apiValue == value }
 
 enum class EntryStatus(override val apiValue: String) : ApiValue {
+    /** "To read" (book) or "to watch" (film, series): the default of a new entry. */
+    PLANNED("planned"),
+    IN_PROGRESS("in_progress"),
     FINISHED("finished"),
-    ABANDONED("abandoned"),
-    IN_PROGRESS("in_progress")
+    ABANDONED("abandoned")
 }
 
 enum class Visibility(override val apiValue: String) : ApiValue {

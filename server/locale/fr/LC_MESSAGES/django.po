@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 21:17+0100\n"
+"POT-Creation-Date: 2026-12-26 22:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -119,11 +119,11 @@ msgstr ""
 msgid "500 characters at most."
 msgstr "500 caractères au maximum."
 
-#: accounts/services.py:50
+#: accounts/services.py:51
 msgid "Confirm your e-mail address"
 msgstr "Confirmez votre adresse e-mail"
 
-#: accounts/services.py:75
+#: accounts/services.py:76
 msgid "Reset your password"
 msgstr "Réinitialisez votre mot de passe"
 
@@ -205,8 +205,8 @@ msgstr ""
 "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis "
 "l'application."
 
-#: accounts/views.py:121
 #
+#: accounts/views.py:121
 msgid "Wrong password."
 msgstr "Mot de passe incorrect."
 
@@ -386,8 +386,8 @@ msgstr "Utilisez des codes ISO 3166-1 alpha-2."
 msgid "Must not be before the first year."
 msgstr "Ne doit pas précéder l'année de début."
 
-#: catalog/serializers.py:87 catalog/serializers.py:198
-#: catalog/serializers.py:214
+#: catalog/serializers.py:87 catalog/serializers.py:200
+#: catalog/serializers.py:216
 msgid "Invalid ISBN."
 msgstr "ISBN non valide."
 
@@ -403,11 +403,11 @@ msgstr "Ce champ ne peut pas être vide."
 msgid "Invalid year."
 msgstr "Année non valide."
 
-#: catalog/serializers.py:211
+#: catalog/serializers.py:213
 msgid "Only books have an ISBN."
 msgstr "Seuls les livres ont un ISBN."
 
-#: catalog/serializers.py:217
+#: catalog/serializers.py:219
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
@@ -428,106 +428,114 @@ msgid "Entries"
 msgstr "Fiches"
 
 #: entries/models.py:20
+msgid "to read or watch"
+msgstr "à lire ou à voir"
+
+#: entries/models.py:21
 msgid "finished"
 msgstr "fini"
 
-#: entries/models.py:21
+#: entries/models.py:22
 msgid "abandoned"
 msgstr "abandonné"
 
-#: entries/models.py:22
+#: entries/models.py:23
 msgid "in progress"
 msgstr "en cours"
 
-#: entries/models.py:26
+#: entries/models.py:27
 msgid "paper"
 msgstr "papier"
 
-#: entries/models.py:27
+#: entries/models.py:28
 msgid "e-book"
 msgstr "livre numérique"
 
-#: entries/models.py:28
+#: entries/models.py:29
 msgid "audio"
 msgstr "audio"
 
-#: entries/models.py:32
+#: entries/models.py:33
 msgid "cinema"
 msgstr "cinéma"
 
-#: entries/models.py:33
+#: entries/models.py:34
 msgid "television"
 msgstr "télévision"
 
-#: entries/models.py:34
+#: entries/models.py:35
 msgid "streaming"
 msgstr "streaming"
 
-#: entries/models.py:35
+#: entries/models.py:36
 msgid "DVD or Blu-ray"
 msgstr "DVD ou Blu-ray"
 
-#: entries/models.py:39
+#: entries/models.py:40
 msgid "original version"
 msgstr "VO"
 
-#: entries/models.py:40
+#: entries/models.py:41
 msgid "dubbed"
 msgstr "VF"
 
-#: entries/models.py:41
+#: entries/models.py:42
 msgid "subtitled"
 msgstr "VOST"
 
-#: entries/models.py:61
+#: entries/models.py:62
 msgid "tag"
 msgstr "tag"
 
-#: entries/models.py:78
+#: entries/models.py:79
 msgid "finished on"
 msgstr "fini le"
 
-#: entries/models.py:80
+#: entries/models.py:82
 msgid "objective rating"
 msgstr "note objective"
 
-#: entries/models.py:81
+#: entries/models.py:83
 msgid "personal rating"
 msgstr "note personnelle"
 
-#: entries/models.py:82
+#: entries/models.py:84
 msgid "review"
 msgstr "avis"
 
-#: entries/models.py:83
+#: entries/models.py:85
 msgid "quote"
 msgstr "citation"
 
-#: entries/models.py:96
+#: entries/models.py:98
 msgid "entry"
 msgstr "fiche"
 
-#: entries/models.py:97
+#: entries/models.py:99
 msgid "entries"
 msgstr "fiches"
 
-#: entries/serializers.py:63
+#: entries/serializers.py:67
 msgid "The end date cannot be in the future."
 msgstr "La date de fin ne peut pas être dans le futur."
 
-#: entries/serializers.py:78
+#: entries/serializers.py:82
 msgid "Unknown work."
 msgstr "Œuvre inconnue."
 
-#: entries/serializers.py:82
+#: entries/serializers.py:86
 msgid "This field does not exist for this work type."
 msgstr "Ce champ n'existe pas pour ce type d'œuvre."
 
-#: entries/serializers.py:84
+#: entries/serializers.py:88
+msgid "A work still to read or watch has no end date."
+msgstr "Une œuvre encore à lire ou à voir n'a pas de date de fin."
+
+#: entries/serializers.py:90
 msgid "Only films are seen at the cinema."
 msgstr "Seuls les films se voient au cinéma."
 
-#: entries/serializers.py:91
+#: entries/serializers.py:97
 #, python-format
 msgid "This series has %(count)d seasons."
 msgstr "Cette série a %(count)d saisons."
@@ -544,18 +552,18 @@ msgstr "Date et heure non valides."
 msgid "Social"
 msgstr "Social"
 
-#: social/models.py:18
 #
+#: social/models.py:18
 msgid "follow"
 msgstr "abonnement"
 
-#: social/models.py:19
 #
+#: social/models.py:19
 msgid "follows"
 msgstr "abonnements"
 
-#: social/views.py:27
 #
+#: social/views.py:27
 msgid "Unknown type."
 msgstr "Type inconnu."
 
@@ -571,7 +579,7 @@ msgstr "Vous ne pouvez pas vous suivre vous-même."
 msgid "Statistics"
 msgstr "Statistiques"
 
-#: stats/views.py:24
 #
+#: stats/views.py:24
 msgid "Unknown period."
 msgstr "Période inconnue."

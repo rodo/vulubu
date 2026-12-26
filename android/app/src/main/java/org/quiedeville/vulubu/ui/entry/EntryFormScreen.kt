@@ -148,29 +148,39 @@ fun EntryFormScreen(
                 }
             }
 
-            OutlinedButton(onClick = { datePicker = true }, modifier = Modifier.testTag("date")) {
-                Icon(Icons.Filled.DateRange, null)
-                Text(
-                    stringResource(R.string.form_finished_on, form.finishedOn.toString()),
-                    Modifier.padding(start = 8.dp)
-                )
+            // No end date while the work is still to read or watch; optional otherwise.
+            if (form.status != EntryStatus.PLANNED) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = {
+                        datePicker = true
+                    }, modifier = Modifier.testTag("date")) {
+                        Icon(Icons.Filled.DateRange, null)
+                        Text(
+                            form.finishedOn?.let {
+                                stringResource(R.string.form_finished_on, it.toString())
+                            }
+                                ?: stringResource(R.string.form_no_date),
+                            Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    if (form.finishedOn != null) {
+                        TextButton(
+                            onClick = { onEdit { it.copy(finishedOn = null) } },
+                            modifier = Modifier.testTag("clear-date")
+                        ) { Text(stringResource(R.string.rating_clear)) }
+                    }
+                }
             }
 
             Section(stringResource(R.string.rating_objective)) {
-                RatingInput(RatingKind.OBJECTIVE, form.ratingObjective ?: 0) { v ->
+                RatingInput(RatingKind.OBJECTIVE, form.ratingObjective) { v ->
                     onEdit { it.copy(ratingObjective = v) }
-                }
-                if (form.ratingObjective ==
-                    null
-                ) {
-                    Hint(stringResource(R.string.form_rating_required))
                 }
             }
             Section(stringResource(R.string.rating_personal)) {
-                RatingInput(RatingKind.PERSONAL, form.ratingPersonal ?: 0) { v ->
+                RatingInput(RatingKind.PERSONAL, form.ratingPersonal) { v ->
                     onEdit { it.copy(ratingPersonal = v) }
                 }
-                if (form.ratingPersonal == null) Hint(stringResource(R.string.form_rating_required))
             }
 
             when (type) {
@@ -329,7 +339,7 @@ fun EntryFormScreen(
     if (datePicker) {
         val today = LocalDate.now()
         val picker = rememberDatePickerState(
-            initialSelectedDateMillis = form.finishedOn.atStartOfDay(
+            initialSelectedDateMillis = (form.finishedOn ?: today).atStartOfDay(
                 ZoneOffset.UTC
             ).toInstant().toEpochMilli(),
             selectableDates = object : SelectableDates {
@@ -366,13 +376,4 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         content()
     }
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
 }
