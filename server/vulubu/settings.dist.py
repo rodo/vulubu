@@ -48,6 +48,7 @@ OMDB_API_KEY = os.environ.get('OMDB_API_KEY', '')
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {  # noqa: F405
     'auth': os.environ.get('THROTTLE_AUTH_RATE', '10/min'),
     'lookup': os.environ.get('THROTTLE_LOOKUP_RATE', '30/min'),
+    'reports': os.environ.get('THROTTLE_REPORTS_RATE', '20/hour'),
 }
 
 if not DEBUG:

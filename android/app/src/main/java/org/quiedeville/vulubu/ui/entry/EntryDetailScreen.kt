@@ -182,8 +182,26 @@ fun EntryDetailScreen(
             Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             if (entry.review.isNotBlank()) {
                 Text(
+                    stringResource(R.string.detail_review),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
                     entry.review,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("detail-review")
+                )
+            }
+            if (entry.sharedNote.isNotBlank()) {
+                Text(
+                    stringResource(R.string.form_shared_note),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    entry.sharedNote,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("detail-shared-note")
                 )
             }
             if (entry.quote.isNotBlank()) Text("« ${entry.quote} »", fontStyle = FontStyle.Italic)

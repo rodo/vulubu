@@ -105,6 +105,7 @@ REST_FRAMEWORK = {
         # specifications.md § 5: authentication per IP, lookup per user
         'auth': '10/min',
         'lookup': '30/min',
+        'reports': '20/hour',
     },
     'EXCEPTION_HANDLER': 'vulubu.exceptions.api_exception_handler',
 }

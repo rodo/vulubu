@@ -60,7 +60,8 @@ fun FeedScreen(
     onAuthor: (String) -> Unit,
     onWork: (String) -> Unit,
     onSearchPeople: () -> Unit,
-    onNavigate: (TopLevel) -> Unit
+    onNavigate: (TopLevel) -> Unit,
+    onReport: ((String) -> Unit)? = null
 ) {
     Scaffold(
         topBar = {
@@ -99,7 +100,8 @@ fun FeedScreen(
                 onAuthor = onAuthor,
                 onWork = onWork,
                 onLoadMore = onLoadMore,
-                onRetry = onRefresh
+                onRetry = onRefresh,
+                onReport = onReport
             )
         }
     }

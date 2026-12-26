@@ -51,7 +51,7 @@ import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Avatar
 import org.quiedeville.vulubu.ui.common.UiError
 
-enum class PeopleMode { SEARCH, FOLLOWING, FOLLOWERS }
+enum class PeopleMode { SEARCH, FOLLOWING, FOLLOWERS, BLOCKED }
 
 data class PeopleState(
     val busy: Boolean = false,
@@ -70,12 +70,10 @@ class PeopleViewModel(private val social: SocialRepository, val mode: PeopleMode
             PeopleMode.SEARCH
         ) {
             load {
-                if (mode ==
-                    PeopleMode.FOLLOWING
-                ) {
-                    social.following()
-                } else {
-                    social.followers()
+                when (mode) {
+                    PeopleMode.FOLLOWING -> social.following()
+                    PeopleMode.BLOCKED -> social.blocked()
+                    else -> social.followers()
                 }
             }
         }
@@ -87,6 +85,7 @@ class PeopleViewModel(private val social: SocialRepository, val mode: PeopleMode
     }
 
     fun toggleFollow(person: UserSummary) {
+        if (mode == PeopleMode.BLOCKED) return unblock(person)
         val follow = !person.isFollowing
         setFollowing(person.pseudo, follow)
         viewModelScope.launch {
@@ -97,6 +96,21 @@ class PeopleViewModel(private val social: SocialRepository, val mode: PeopleMode
             } catch (e: Exception) {
                 setFollowing(person.pseudo, !follow)
                 _state.update { it.copy(error = UiError.from(e)) }
+            }
+        }
+    }
+
+    /** SOC-8: in the list of the accounts I blocked, the button unblocks. */
+    private fun unblock(person: UserSummary) {
+        val before = _state.value.people
+        _state.update { s -> s.copy(people = s.people.filter { it.pseudo != person.pseudo }) }
+        viewModelScope.launch {
+            try {
+                social.setBlocked(person.pseudo, false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(people = before, error = UiError.from(e)) }
             }
         }
     }
@@ -147,6 +161,7 @@ fun PeopleScreen(
         PeopleMode.SEARCH -> R.string.people_search_title
         PeopleMode.FOLLOWING -> R.string.profile_following
         PeopleMode.FOLLOWERS -> R.string.profile_followers
+        PeopleMode.BLOCKED -> R.string.profile_blocked
     }
     Scaffold(
         topBar = {
@@ -210,7 +225,7 @@ fun PeopleScreen(
             }
             LazyColumn {
                 items(state.people, key = { it.pseudo }) { person ->
-                    PersonRow(person, onToggle, onOpen)
+                    PersonRow(person, onToggle, onOpen, blocked = mode == PeopleMode.BLOCKED)
                     HorizontalDivider()
                 }
             }
@@ -219,7 +234,12 @@ fun PeopleScreen(
 }
 
 @Composable
-fun PersonRow(person: UserSummary, onToggle: (UserSummary) -> Unit, onOpen: (String) -> Unit) {
+fun PersonRow(
+    person: UserSummary,
+    onToggle: (UserSummary) -> Unit,
+    onOpen: (String) -> Unit,
+    blocked: Boolean = false
+) {
     Row(
         Modifier.fillMaxWidth().clickable {
             onOpen(person.pseudo)
@@ -239,8 +259,15 @@ fun PersonRow(person: UserSummary, onToggle: (UserSummary) -> Unit, onOpen: (Str
                 )
             }
         }
-        FollowButton(person.isFollowing, Modifier.testTag("follow-${person.pseudo}")) {
-            onToggle(person)
+        if (blocked) {
+            OutlinedButton(
+                onClick = { onToggle(person) },
+                modifier = Modifier.testTag("unblock-${person.pseudo}")
+            ) { Text(stringResource(R.string.action_unblock)) }
+        } else {
+            FollowButton(person.isFollowing, Modifier.testTag("follow-${person.pseudo}")) {
+                onToggle(person)
+            }
         }
     }
 }

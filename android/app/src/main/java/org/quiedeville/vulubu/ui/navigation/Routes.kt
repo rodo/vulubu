@@ -18,6 +18,7 @@ object Routes {
     const val WORK = "work/{id}"
     const val USER = "user/{pseudo}"
     const val PEOPLE = "people/{mode}"
+    const val REPORT = "report?pseudo={pseudo}&entry={entry}"
 
     fun add(type: String?) = if (type == null) "add" else "add?type=$type"
 
@@ -34,4 +35,8 @@ object Routes {
     fun user(pseudo: String) = "user/${android.net.Uri.encode(pseudo)}"
 
     fun people(mode: String) = "people/$mode"
+
+    fun reportUser(pseudo: String) = "report?pseudo=${android.net.Uri.encode(pseudo)}"
+
+    fun reportEntry(id: String) = "report?entry=$id"
 }

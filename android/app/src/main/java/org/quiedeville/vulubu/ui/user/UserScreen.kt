@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -94,6 +97,22 @@ class UserViewModel(private val social: SocialRepository, private val pseudo: St
         }
     }
 
+    /** SOC-8: block (the follows end in both directions) or unblock. */
+    fun toggleBlock() {
+        val current = _profile.value ?: return
+        viewModelScope.launch {
+            try {
+                social.setBlocked(current.pseudo, !current.isBlocked)
+                pager.refresh()
+                loadProfile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = UiError.from(e)
+            }
+        }
+    }
+
     private fun loadProfile() {
         viewModelScope.launch {
             try {
@@ -118,6 +137,9 @@ fun UserScreen(
     entries: Paged<SharedEntryDto>,
     onType: (WorkType?) -> Unit,
     onToggleFollow: () -> Unit,
+    onToggleBlock: () -> Unit,
+    onReportUser: () -> Unit,
+    onReportEntry: (String) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onWork: (String) -> Unit,
@@ -134,6 +156,24 @@ fun UserScreen(
                             stringResource(R.string.action_back)
                         )
                     }
+                },
+                actions = {
+                    if (profile != null && !profile.isMe) {
+                        IconButton(
+                            onClick = onReportUser,
+                            modifier = Modifier.testTag("report-user")
+                        ) {
+                            Icon(Icons.Outlined.Flag, stringResource(R.string.action_report_user))
+                        }
+                        if (!profile.isBlocked) {
+                            IconButton(
+                                onClick = onToggleBlock,
+                                modifier = Modifier.testTag("block-user")
+                            ) {
+                                Icon(Icons.Filled.Block, stringResource(R.string.action_block))
+                            }
+                        }
+                    }
                 }
             )
         }
@@ -147,11 +187,16 @@ fun UserScreen(
             onWork = onWork,
             onLoadMore = onLoadMore,
             onRetry = onRetry,
+            onReport = onReportEntry.takeIf { profile?.isMe == false },
             modifier = Modifier.padding(padding),
             header = {
                 item {
                     ErrorText(error)
-                    if (profile != null) ProfileHeader(profile, type, onType, onToggleFollow)
+                    if (profile !=
+                        null
+                    ) {
+                        ProfileHeader(profile, type, onType, onToggleFollow, onToggleBlock)
+                    }
                 }
             }
         )
@@ -163,7 +208,8 @@ fun ProfileHeader(
     profile: PublicProfile,
     type: WorkType?,
     onType: (WorkType?) -> Unit,
-    onToggleFollow: (() -> Unit)?
+    onToggleFollow: (() -> Unit)?,
+    onUnblock: (() -> Unit)? = null
 ) {
     Column(
         Modifier.fillMaxWidth().padding(16.dp),
@@ -192,8 +238,20 @@ fun ProfileHeader(
                     modifier = Modifier.testTag("follow-counts")
                 )
             }
-            if (!profile.isMe && onToggleFollow != null) {
+            if (!profile.isMe && onToggleFollow != null && !profile.isBlocked) {
                 FollowButton(profile.isFollowing, Modifier.testTag("follow-button"), onToggleFollow)
+            }
+        }
+        if (profile.isBlocked && onUnblock != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.user_blocked),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedButton(onClick = onUnblock, modifier = Modifier.testTag("unblock-user")) {
+                    Text(stringResource(R.string.action_unblock))
+                }
             }
         }
         if (profile.bio.isNotBlank()) Text(profile.bio)

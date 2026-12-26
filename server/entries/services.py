@@ -14,7 +14,7 @@ from .models import Entry, EntryTag, Tag
 SYNC_OVERLAP = timedelta(minutes=1)
 SYNC_PAGE_SIZE = 200
 WRITE_FIELDS = [
-    'finished_on', 'status', 'rating_objective', 'rating_personal', 'review', 'quote', 'visibility',
+    'finished_on', 'status', 'rating_objective', 'rating_personal', 'review', 'shared_note', 'quote', 'visibility',
     'book_format', 'medium', 'language_version', 'seasons_watched', 'top_rank',
 ]
 
@@ -49,7 +49,7 @@ def put_entry(user, entry_id, data) -> tuple[Entry, bool]:
     entry.work = data['work']
     entry.work_type = data['work'].type
     for name in WRITE_FIELDS:
-        default = '' if name in ('review', 'quote') else None
+        default = '' if name in ('review', 'shared_note', 'quote') else None
         setattr(entry, name, data.get(name, default))
     if not entry.seasons_watched:
         entry.seasons_watched = None

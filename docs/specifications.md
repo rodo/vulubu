@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.6**, 2026-12-26. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en fin de document (§ 11).
+> Statut : **v0.7**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -8,7 +8,7 @@ vulubu est une application Android qui sert à **suivre ses livres, films et sé
 
 - La liste « à lire / à voir » fait partie du cœur de l'application, au même titre que les œuvres finies : ajouter une œuvre, c'est d'abord la mettre dans cette liste, puis la faire avancer jusqu'à *fini*.
 
-- Les trois types d'œuvres sont gérés **de la même façon**. Pour chaque œuvre, l'utilisateur remplit une **fiche** : l'œuvre, son statut (à lire ou à voir, en cours, fini, abandonné) et, s'il le souhaite, la date à laquelle il l'a finie, **deux notes** (une note objective et une note personnelle) et un avis.
+- Les trois types d'œuvres sont gérés **de la même façon**. Pour chaque œuvre, l'utilisateur remplit une **fiche** : l'œuvre, son statut (à lire ou à voir, en cours, fini, abandonné) et, s'il le souhaite, la date à laquelle il l'a finie, **deux notes** (une note objective et une note personnelle), un **avis**, visible de lui seul, et une **note partagée**, visible de ceux qui peuvent voir la fiche.
 - Chaque type d'œuvre a ses **caractéristiques propres** (ISBN et auteurs pour un livre, réalisateur et durée pour un film, saisons pour une série…), décrites en § 3.2.
 - Le **visuel de l'œuvre** (couverture d'un livre, affiche d'un film ou d'une série) est **récupéré en ligne par le serveur**, dans une base adaptée à chaque type. Il est stocké une seule fois par œuvre et partagé entre tous les utilisateurs. L'application le garde en cache local.
 - Les données sont synchronisées avec une **API sur un serveur en ligne**, ce qui permet de voir les fiches des autres utilisateurs.
@@ -19,7 +19,9 @@ Vocabulaire du document :
 |---|---|
 | œuvre | un livre, un film ou une série du catalogue partagé (`Work`) |
 | type | `book`, `film` ou `series` |
-| fiche | ce qu'un utilisateur écrit sur une œuvre : statut, date, notes, avis (`Entry`) |
+| fiche | ce qu'un utilisateur écrit sur une œuvre : statut, date, notes, avis, note partagée (`Entry`) |
+| avis | texte libre d'une fiche, **visible de son seul auteur** |
+| note partagée | texte libre d'une fiche, visible de ceux qui peuvent voir la fiche (abonnés ou tout le monde, selon sa visibilité) |
 | visuel | la couverture d'un livre ou l'affiche d'un film ou d'une série (`Artwork`) |
 
 ### Hors périmètre (v1)
@@ -157,7 +159,7 @@ Une fiche fonctionne de la même façon pour les trois types. Seuls quelques cha
 
 | ID | Fonction | Prio |
 |---|---|---|
-| FIC-1 | Créer une fiche à partir d'une œuvre : seule l'œuvre est demandée ; statut (*à lire / à voir* par défaut), date de fin (vide par défaut), note objective, note personnelle et avis sont facultatifs | M |
+| FIC-1 | Créer une fiche à partir d'une œuvre : seule l'œuvre est demandée ; statut (*à lire / à voir* par défaut), date de fin (vide par défaut), note objective, note personnelle, avis et note partagée sont facultatifs | M |
 | FIC-2 | Modifier et supprimer sa fiche | M |
 | FIC-3 | Statut : *à lire / à voir* (par défaut), *en cours*, *fini*, *abandonné* ; affiché « à lire / à voir » et « lu / vu / vue » selon le type | S |
 | FIC-4 | Relecture ou revisionnage : plusieurs fiches possibles pour la même œuvre et le même utilisateur | S |
@@ -173,7 +175,8 @@ Champs communs :
 | date de fin | date | non | **vide par défaut**, jamais pré-remplie ; pas dans le futur ; « fini le » ou date du dernier épisode vu ; toujours vide quand le statut est *à lire / à voir* |
 | note objective | entier de 0 à 5 | non | vide = *non notée* ; la qualité de l'œuvre selon l'utilisateur, indépendamment de son goût |
 | note personnelle | entier de 0 à 5 | non | vide = *non notée* ; ce que l'utilisateur a ressenti : plaisir, coup de cœur |
-| avis | texte, 5000 caractères au maximum | non | |
+| avis | texte, 5000 caractères au maximum | non | **visible de l'auteur seul**, jamais montré aux autres ni agrégé, quelle que soit la visibilité de la fiche |
+| note partagée | texte, 5000 caractères au maximum | non | visible de ceux qui peuvent voir la fiche : rien pour une fiche *privée*, les abonnés pour *abonnés*, tout utilisateur connecté pour *publique* |
 | citation ou réplique préférée | texte, 500 caractères au maximum | non | |
 | tags | liste de libellés libres | non | ex. « polar », « vacances », « au ciné avec Léa » |
 | statut | à lire (livre) ou à voir (film, série) / en cours / fini / abandonné | oui | défaut *à lire / à voir* |
@@ -215,18 +218,20 @@ Règles des notes :
 |---|---|---|
 | SOC-1 | Suivre et ne plus suivre un utilisateur (modèle asymétrique « abonnements ») | M |
 | SOC-2 | Fil : les dernières fiches visibles des comptes suivis, tous types confondus, avec un filtre par type | M |
-| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs (fiches *fini*), avis visibles | M |
+| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs (fiches *fini*), notes partagées visibles | M |
 | SOC-4 | Page d'un utilisateur : profil et fiches visibles, filtrables par type | M |
 | SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période (fiches *fini* dont la date de fin tombe dans la période). Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
 | SOC-6 | Profil privé : les abonnements doivent être acceptés | C |
 | SOC-7 | J'aime et commentaires sur une fiche | C |
-| SOC-8 | Bloquer et signaler un utilisateur ou un avis | S |
+| SOC-8 | Bloquer un utilisateur ; signaler un utilisateur ou une fiche (sa note partagée) | S |
 
 Règles de visibilité, appliquées **par le serveur** et jamais seulement par l'application :
 
 - *privée* : visible seulement par l'auteur.
 - *abonnés* : visible par l'auteur et par les utilisateurs qui le suivent.
 - *publique* : visible par tout utilisateur connecté.
+- L'**avis** et les **tags** d'une fiche ne sont jamais montrés à un autre utilisateur, quelle que soit sa visibilité. Les autres voient la **note partagée**, les notes, le statut, la date et la citation.
+- Un blocage, dans un sens ou dans l'autre, cache les fiches et le profil de chacun à l'autre, et empêche de s'abonner (SOC-8).
 - Les moyennes communautaires ne comptent que les fiches *publiques* et *abonnés*. Les fiches privées ne sont jamais agrégées.
 - Une nouvelle fiche est **privée par défaut**. Pour que le partage vive malgré tout, l'écran d'édition affiche la visibilité bien en vue, avec un sélecteur en un geste. Au premier lancement, l'app propose aussi de changer la visibilité par défaut dans le profil, sans rien imposer.
 - Les classements ne mélangent jamais les types : un livre n'est pas comparé à un film.
@@ -258,7 +263,7 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
 | POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
 | GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) des comptes actifs ; le nombre de lecteurs ne compte que les fiches terminées |
-| GET | `works/{id}/entries/?cursor=` | avis visibles sur cette œuvre, les plus récents d'abord |
+| GET | `works/{id}/entries/?cursor=` | fiches visibles sur cette œuvre (avec leur note partagée), les plus récentes d'abord |
 | POST | `works/{id}/artwork/` | téléverser un visuel (VIS-4) |
 | GET | `entries/?since=<curseur>` puis `&after=<next>` | mes fiches modifiées depuis le curseur, suppressions comprises (synchronisation) ; réponse `{results, cursor, next}`, chaque fiche avec son œuvre (`work`) et `deleted` |
 | GET | `entries/{uuid}/` | une de mes fiches |
@@ -267,6 +272,9 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET | `feed/?type=` | fil des comptes suivis (pagination par curseur), filtrable par type |
 | GET | `users/?q=` | recherche par début de pseudo (2 caractères au moins) |
 | GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=&cursor=` | profil (nombres de fiches visibles par type, abonnés, abonnements, `is_following`, `is_me`) et fiches visibles ; pseudo insensible à la casse |
+| POST/DELETE | `users/{pseudo}/block/` | bloquer (idempotent : 201 puis 200 ; supprime les abonnements dans les deux sens) / débloquer (204) (SOC-8) |
+| GET | `me/blocked/` | les comptes que j'ai bloqués |
+| POST | `reports/` | signaler un utilisateur (`pseudo`) ou une fiche (`entry_id`), avec un motif (`spam`, `abuse`, `spoiler`, `other`) et un commentaire facultatif ; traité dans l'admin Django |
 | POST/DELETE | `users/{pseudo}/follow/` | suivre (idempotent : 201 puis 200 ; se suivre soi-même → 400 `follow_self`) / ne plus suivre (204) |
 | GET | `rankings/?type=book\|film\|series&period=month\|year\|all&by=objective\|personal\|count` | classements communautaires (`type` obligatoire) |
 | GET | `app/version/` | dernière version Android (build, version), comme `android_version.py` dans batosurlo |
@@ -308,9 +316,9 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 1. **Accueil / connexion** : inscription, connexion, mot de passe oublié.
 2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ».
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
-4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis, tags, visibilité.
+4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
-6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, avis des autres utilisateurs.
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, notes partagées des autres utilisateurs.
 7. **Fil** : fiches des comptes suivis, filtre par type.
 8. **Classements** : mon top et top communautaire, par type.
 9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches.
@@ -458,7 +466,19 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 16 | 2026-12-26 | Date de fin facultative | La date de fin est **facultative** et **vide par défaut** (plus de pré-remplissage à la date du jour) (§ 3.5) |
 | 17 | 2026-12-26 | Statut *à lire / à voir* | Nouveau statut **à lire** (livre) / **à voir** (film, série), **statut par défaut** d'une nouvelle fiche à la place de *fini* ; une fiche dans ce statut n'a pas de date de fin (FIC-3) |
 | 18 | 2026-12-26 | Périmètre | L'application recense les œuvres **à lire / à voir** et **en cours**, pas seulement celles **lues ou vues** (§ 1) |
+| 19 | 2026-12-27 | Périodes des classements | Fenêtres **glissantes** : « mois » = les 30 derniers jours, « année » = les 365 derniers jours, ou depuis toujours (SOC-5) |
+| 20 | 2026-12-27 | Avis privé, note partagée | L'**avis** devient **visible de son seul auteur**. Une nouvelle **note partagée** (texte libre, facultatif) est ce que voient les autres quand la fiche est partagée. Les avis déjà écrits restent privés : ils ne sont pas recopiés dans la note partagée (§ 3.5, § 3.7) |
 
 ### 11.2 Questions ouvertes
 
 Aucune pour l'instant.
+
+## 12. Historique des versions
+
+Chaque version précédente est archivée telle quelle dans [specifications-history/](specifications-history/), pour suivre l'évolution du document.
+
+| Version | Date | Changements | Archive |
+|---|---|---|---|
+| v0.5 | 2026-12-26 | Livres, films et séries ; deux notes obligatoires ; date de fin pré-remplie ; statut *fini* par défaut | [specifications-v0.5.md](specifications-history/specifications-v0.5.md) |
+| v0.6 | 2026-12-26 | Notes et date de fin facultatives ; statut *à lire / à voir* par défaut ; périmètre élargi aux œuvres à lire / à voir et en cours (décisions 15 à 18) | [specifications-v0.6.md](specifications-history/specifications-v0.6.md) |
+| v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | version actuelle |

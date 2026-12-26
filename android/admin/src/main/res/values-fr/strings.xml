@@ -33,4 +33,19 @@
     <string name="artwork_error">Erreur</string>
     <string name="source_label">Source</string>
     <string name="success_rate">Réussite</string>
+    <string name="top_finished">Les plus terminées</string>
+    <string name="top_rated">Les mieux notées (fiches partagées)</string>
+    <string name="top_count">Fiches</string>
+    <string name="top_rating">Objective</string>
+    <string name="entries_by_visibility">Fiches par visibilité</string>
+    <string name="visibility_private">Privées</string>
+    <string name="visibility_followers">Abonnés</string>
+    <string name="visibility_public">Publiques</string>
+    <string name="job_queues">Files de tâches</string>
+    <string name="job_todo">En attente</string>
+    <string name="job_doing">En cours</string>
+    <string name="job_failed">En échec</string>
+    <string name="missing_artwork">Visuels manquants</string>
+    <string name="missing_artwork_none">Toutes les œuvres ont leur visuel.</string>
+    <string name="action_retry">Relancer</string>
 </resources>

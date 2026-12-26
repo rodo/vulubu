@@ -1,10 +1,13 @@
 from drf_spectacular.utils import extend_schema_field
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from accounts.models import Profile
 from catalog.serializers import WorkSerializer
 from entries.models import Entry
 from vulubu.images import media_url
+
+from .models import Report
 
 
 class AuthorSerializer(serializers.Serializer):
@@ -17,7 +20,7 @@ class AuthorSerializer(serializers.Serializer):
 
 
 class SharedEntrySerializer(serializers.ModelSerializer):
-    """Someone's entry as others see it: no tags (they organise the author's own list)."""
+    """Someone's entry as others see it: its shared note, never its review nor its tags (decision 20)."""
 
     author = serializers.SerializerMethodField()
     work = WorkSerializer(read_only=True)
@@ -26,7 +29,7 @@ class SharedEntrySerializer(serializers.ModelSerializer):
         model = Entry
         fields = [
             'id', 'author', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
-            'review', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
+            'shared_note', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
             'created_at',
         ]
 
@@ -73,10 +76,28 @@ class PublicProfileSerializer(UserSummarySerializer):
     followers_count = serializers.IntegerField()
     following_count = serializers.IntegerField()
     entry_counts = EntryCountsSerializer()
+    is_blocked = serializers.SerializerMethodField(help_text='I blocked this account (SOC-8)')
 
     class Meta(UserSummarySerializer.Meta):
         fields = [*UserSummarySerializer.Meta.fields, 'date_joined', 'is_me', 'followers_count', 'following_count',
-                  'entry_counts']
+                  'entry_counts', 'is_blocked']
+
+    def get_is_blocked(self, profile) -> bool:
+        return profile.user_id in self.context.get('blocked_ids', set())
 
     def get_is_me(self, profile) -> bool:
         return profile.user_id == self.context['request'].user.pk
+
+
+class ReportSerializer(serializers.Serializer):
+    """SOC-8: POST reports/ — one target: a user (`pseudo`) or an entry (`entry_id`)."""
+
+    pseudo = serializers.CharField(required=False, max_length=30)
+    entry_id = serializers.UUIDField(required=False)
+    reason = serializers.ChoiceField(choices=Report.Reason.choices)
+    comment = serializers.CharField(required=False, allow_blank=True, default='', max_length=1000)
+
+    def validate(self, attrs):
+        if ('pseudo' in attrs) == ('entry_id' in attrs):
+            raise serializers.ValidationError(_('Report either a user or an entry.'), code='one_target')
+        return attrs

@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.PasswordRequest
+import org.quiedeville.vulubu.core.api.ReportRequest
 import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.auth.SecureTokenStore
@@ -39,6 +40,19 @@ class SocialRepository(
 
     suspend fun setFollowing(pseudo: String, follow: Boolean) {
         val response = if (follow) api.follow(pseudo) else api.unfollow(pseudo)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
+
+    /** SOC-8: blocking ends the follows in both directions (done by the server). */
+    suspend fun setBlocked(pseudo: String, block: Boolean) {
+        val response = if (block) api.block(pseudo) else api.unblock(pseudo)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
+
+    suspend fun blocked() = api.blocked()
+
+    suspend fun report(request: ReportRequest) {
+        val response = api.report(request)
         if (!response.isSuccessful) throw HttpException(response)
     }
 

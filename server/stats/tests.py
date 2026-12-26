@@ -1,6 +1,8 @@
 import uuid
 from datetime import date
+from unittest import mock
 
+from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 
@@ -75,3 +77,88 @@ class AdminStatsTests(VulubuTestCase):
         Work.objects.create(type='series', title='Lost', source='manual')
         self.assertEqual(services.stats('30d'), first)
         self.assertEqual(services.compute('30d')['works']['series'], 1)
+
+
+class AdminLot4Tests(VulubuTestCase):
+    """ADM-3 (missing artwork), ADM-4 (top works), ADM-5 (queues)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = make_user('staff@example.org', is_staff=True)
+        self.client.force_authenticate(self.staff)
+        self.today = timezone.localdate()
+        self.dune = Work.objects.create(type='book', title='Dune', source='openlibrary')
+        self.ubik = Work.objects.create(type='book', title='Ubik', source='manual')
+        self.alien = Work.objects.create(type='film', title='Alien', source='tmdb')
+        Artwork.objects.create(work=self.dune, kind='cover', status='ok', provider='openlibrary', image='d.webp',
+                               thumbnail='d-t.webp')
+        Artwork.objects.create(work=self.ubik, kind='cover', status='none')
+        Artwork.objects.create(work=self.alien, kind='poster', status='error', attempts=3, last_error='HTTP 500')
+
+    def finished(self, user, work, rating, visibility='public', when=None):
+        Entry.objects.create(id=uuid.uuid4(), user=user, work=work, work_type=work.type, status='finished',
+                             finished_on=when or self.today, rating_objective=rating, visibility=visibility)
+
+    def test_missing_artwork_list_and_filters(self):
+        url = reverse('v1:admin-artwork')
+        titles = lambda **q: [r['title'] for r in self.client.get(url, q).json()]  # noqa: E731
+        self.assertEqual(sorted(titles()), ['Alien', 'Ubik'])
+        self.assertEqual(titles(type='film'), ['Alien'])
+        self.assertEqual(titles(status='none'), ['Ubik'])
+        row = self.client.get(url, {'status': 'error'}).json()[0]
+        self.assertEqual((row['attempts'], row['last_error'], row['source']), (3, 'HTTP 500', 'tmdb'))
+        self.assertEqual(self.client.get(url, {'status': 'ok'}).status_code, 400)
+        self.assertEqual(self.client.get(url, {'type': 'game'}).status_code, 400)
+
+    def test_retry_resets_and_queues_the_fetch(self):
+        url = reverse('v1:admin-artwork-retry', args=[self.alien.pk])
+        with mock.patch('catalog.services.schedule_artwork') as schedule:
+            self.assertEqual(self.client.post(url).status_code, 202)
+        schedule.assert_called_once_with(self.alien.pk)
+        artwork = Artwork.objects.get(pk=self.alien.pk)
+        self.assertEqual((artwork.status, artwork.attempts, artwork.last_error), ('pending', 0, None))
+        with mock.patch('catalog.services.schedule_artwork') as schedule:
+            # Already found, or no artwork row: nothing to retry.
+            self.assertEqual(self.client.post(reverse('v1:admin-artwork-retry', args=[self.dune.pk])).status_code,
+                             404)
+            self.assertEqual(self.client.post(reverse('v1:admin-artwork-retry', args=[uuid.uuid4()])).status_code,
+                             404)
+        schedule.assert_not_called()
+
+    def test_artwork_routes_are_staff_only(self):
+        for method, url in [('get', reverse('v1:admin-artwork')),
+                            ('post', reverse('v1:admin-artwork-retry', args=[self.alien.pk]))]:
+            self.client.force_authenticate(None)
+            self.assertEqual(getattr(self.client, method)(url).status_code, 401)
+            self.client.force_authenticate(make_user(f'{method}@example.org'))
+            self.assertEqual(getattr(self.client, method)(url).status_code, 403)
+
+    def test_top_works_count_everything_but_rate_on_shared_entries(self):
+        a, b, c = (make_user(f'{n * 3}@example.org') for n in 'abc')
+        for user in (a, b, c):
+            self.finished(user, self.ubik, 2, visibility='private')
+        self.finished(a, self.dune, 5)
+        self.finished(b, self.dune, 4, visibility='followers')
+        self.finished(c, self.alien, 5, when=self.today.replace(year=self.today.year - 2))  # out of the period
+        top = services.compute('30d')['top_works']
+        self.assertEqual([(r['title'], r['count']) for r in top['book']['most_finished']], [('Ubik', 3), ('Dune', 2)])
+        self.assertEqual(top['book']['best_rated'], [
+            {'work_id': str(self.dune.pk), 'title': 'Dune', 'count': 2, 'rating_objective_avg': 4.5},
+        ])
+        self.assertEqual(top['film'], {'most_finished': [], 'best_rated': []})
+
+    def test_queues_count_waiting_running_and_failed_jobs(self):
+        from procrastinate.contrib.django.models import ProcrastinateJob
+
+        with connection.cursor() as cursor:
+            for queue, state in [('artwork', 'todo'), ('artwork', 'todo'), ('artwork', 'failed'),
+                                 ('default', 'doing'), ('default', 'succeeded')]:
+                cursor.execute(
+                    "INSERT INTO procrastinate_jobs (queue_name, task_name, args, status) "
+                    "VALUES (%s, 'x', '{}', %s)", [queue, state],
+                )
+        self.assertEqual(ProcrastinateJob.objects.count(), 5)
+        self.assertEqual(services.compute('7d')['queues'], {
+            'artwork': {'todo': 2, 'doing': 0, 'failed': 1},
+            'default': {'todo': 0, 'doing': 1, 'failed': 0},
+        })

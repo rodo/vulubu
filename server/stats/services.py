@@ -1,4 +1,4 @@
-"""Figures of the admin app (ADM-1, ADM-2): counts only, never the content of an entry.
+"""Figures of the admin app (ADM-1 to 6): counts only, never the content of an entry.
 
 Computed by SQL aggregation and cached 5 minutes (specifications.md § 6.4).
 """
@@ -6,16 +6,22 @@ from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.conf import settings
+from django.db.models import Avg, Count, Q
+from procrastinate.contrib.django.models import ProcrastinateJob
 from django.db.models.functions import TruncDate, TruncWeek
 from django.utils import timezone
 
 from accounts.models import Profile, Visibility
 from catalog.models import Artwork, ArtworkStatus, Work, WorkType
-from entries.models import Entry
+from entries.models import Entry, Status
+from social.visibility import shared_entries
 
 PERIODS = {'7d': 7, '30d': 30, '365d': 365}
 CACHE_SECONDS = 300
+TOP_WORKS = 5
+JOB_STATES = ('todo', 'doing', 'failed')
+ARTWORK_LIST_LIMIT = 100
 
 
 def stats(period: str) -> dict:
@@ -75,6 +81,8 @@ def compute(period: str, today: date | None = None) -> dict:
                      .values_list('provider').annotate(n=Count('work_id')))
 
     return {
+        'top_works': top_works(start_day, today),
+        'queues': queues(),
         'period': period,
         'start': start_day.isoformat(),
         'end': today.isoformat(),
@@ -99,3 +107,61 @@ def compute(period: str, today: date | None = None) -> dict:
             'served_by': served_by,
         },
     }
+
+
+def top_works(start_day: date, today: date) -> dict:
+    """ADM-4: per type, the works most finished in the period (every entry, as a count) and the
+    best rated ones (shared entries only, with the community threshold, like SOC-5)."""
+    finished = Entry.objects.filter(deleted_at__isnull=True, status=Status.FINISHED,
+                                    finished_on__gte=start_day, finished_on__lte=today)
+    shared = shared_entries().filter(status=Status.FINISHED, finished_on__gte=start_day, finished_on__lte=today)
+    result = {}
+    for work_type in WorkType.values:
+        most = list(finished.filter(work_type=work_type).values('work_id', 'work__title')
+                    .annotate(count=Count('id')).order_by('-count', 'work__title')[:TOP_WORKS])
+        best = list(shared.filter(work_type=work_type, rating_objective__isnull=False)
+                    .values('work_id', 'work__title')
+                    .annotate(count=Count('id'), average=Avg('rating_objective'))
+                    .filter(count__gte=settings.RANKINGS_MIN_ENTRIES)
+                    .order_by('-average', '-count', 'work__title')[:TOP_WORKS])
+        result[work_type] = {
+            'most_finished': [{'work_id': str(r['work_id']), 'title': r['work__title'], 'count': r['count']}
+                              for r in most],
+            'best_rated': [{'work_id': str(r['work_id']), 'title': r['work__title'], 'count': r['count'],
+                            'rating_objective_avg': round(r['average'], 1)} for r in best],
+        }
+    return result
+
+
+def queues() -> dict:
+    """ADM-5: procrastinate jobs waiting, running and failed, per queue."""
+    counts = {}
+    rows = (ProcrastinateJob.objects.filter(status__in=JOB_STATES)
+            .values('queue_name', 'status').annotate(n=Count('id')))
+    for row in rows:
+        counts.setdefault(row['queue_name'], {s: 0 for s in JOB_STATES})[row['status']] = row['n']
+    for queue in ('default', 'artwork'):
+        counts.setdefault(queue, {s: 0 for s in JOB_STATES})
+    return counts
+
+
+def missing_artwork(work_type: str | None, status: str | None):
+    """ADM-3: the works whose artwork is missing or failed, most recently tried first."""
+    statuses = [status] if status else [ArtworkStatus.ERROR, ArtworkStatus.NONE]
+    qs = Artwork.objects.filter(status__in=statuses).select_related('work')
+    if work_type:
+        qs = qs.filter(work__type=work_type)
+    return qs.order_by('-updated_at', 'work_id')[:ARTWORK_LIST_LIMIT]
+
+
+def retry_artwork(work_id) -> bool:
+    """ADM-3: fetch the artwork again, from the first provider of the chain."""
+    from catalog.services import schedule_artwork
+
+    updated = Artwork.objects.filter(work_id=work_id).exclude(status=ArtworkStatus.OK).update(
+        status=ArtworkStatus.PENDING, attempts=0, last_error=None,
+    )
+    if updated:
+        schedule_artwork(work_id)
+        cache.delete_many([f'admin-stats:{p}' for p in PERIODS])
+    return bool(updated)

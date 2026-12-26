@@ -100,4 +100,26 @@ class DatabaseSchemaTest {
             }
         }
     }
+
+    @Test
+    fun version3MigratesTo4KeepingTheReviewPrivate() {
+        helper.createDatabase("migration-4", 3).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state) VALUES ('w', 'book', 'Dune', '[]', '{}', 'none', 'synced')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, status, review, quote, visibility, " +
+                    "sync_state) VALUES ('e', 'w', 'book', 'planned', 'Mine', '', 'public', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-4", 4, true).use { db ->
+            db.query("SELECT review, shared_note FROM entry WHERE id = 'e'").use { c ->
+                assertTrue(c.moveToFirst())
+                // Decision 20: the review is not copied into the shared note.
+                assertEquals("Mine", c.getString(0))
+                assertEquals("", c.getString(1))
+            }
+        }
+    }
 }

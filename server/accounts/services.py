@@ -146,6 +146,7 @@ def export_data(user: User) -> dict:
                 'rating_objective': e.rating_objective,
                 'rating_personal': e.rating_personal,
                 'review': e.review,
+                'shared_note': e.shared_note,
                 'quote': e.quote,
                 'visibility': e.visibility,
                 'book_format': e.book_format,

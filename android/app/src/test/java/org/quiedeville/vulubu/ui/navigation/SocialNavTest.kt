@@ -84,9 +84,9 @@ class SocialNavTest {
     fun theFeedShowsWhatFollowedPeopleShareAndFiltersByType() {
         start()
         env.api.following += "alice"
-        env.api.sharedEntry("s1", "alice", dune, review = "A desert classic")
-        env.api.sharedEntry("s2", "alice", alien, visibility = "followers", review = "Still scary")
-        env.api.sharedEntry("s3", "bob", dune, review = "Not followed")
+        env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
+        env.api.sharedEntry("s2", "alice", alien, visibility = "followers", note = "Still scary")
+        env.api.sharedEntry("s3", "bob", dune, note = "Not followed")
         composeRule.onNodeWithTag("nav-feed").performClick()
         waitForRoute(Routes.FEED)
         waitForText("A desert classic")
@@ -120,13 +120,13 @@ class SocialNavTest {
     @Test
     fun followingSomeoneRevealsTheirFollowersOnlyEntries() {
         start()
-        env.api.sharedEntry("s1", "alice", dune, review = "Public review")
+        env.api.sharedEntry("s1", "alice", dune, note = "Public review")
         env.api.sharedEntry(
             "s2",
             "alice",
             alien,
             visibility = "followers",
-            review = "For my followers"
+            note = "For my followers"
         )
         runBlocking { navController.navigate(Routes.user("alice")) }
         waitForText("Public review")
@@ -150,8 +150,8 @@ class SocialNavTest {
                 ratingPersonalAvg = 3.0
             )
         )
-        env.api.sharedEntry("s1", "alice", dune, review = "A desert classic")
-        env.api.sharedEntry("s2", "bob", dune, visibility = "followers", review = "Hidden")
+        env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
+        env.api.sharedEntry("s2", "bob", dune, visibility = "followers", note = "Hidden")
         runBlocking {
             env.db.works().upsert(env.api.works.getValue(dune).toEntity())
             env.db.entries().upsert(

@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +51,8 @@ fun SharedEntryCard(
     showAuthor: Boolean,
     showWork: Boolean,
     onAuthor: (String) -> Unit,
-    onWork: (String) -> Unit
+    onWork: (String) -> Unit,
+    onReport: ((String) -> Unit)? = null
 ) {
     val type = WorkType.fromApiValue(entry.workType)
     val work = entry.work
@@ -119,13 +124,22 @@ fun SharedEntryCard(
                 )
             }
         }
-        if (entry.review.isNotBlank()) {
+        if (entry.sharedNote.isNotBlank()) {
             Text(
-                entry.review,
+                entry.sharedNote,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         if (entry.quote.isNotBlank()) Text("« ${entry.quote} »", fontStyle = FontStyle.Italic)
+        if (onReport != null) {
+            TextButton(
+                onClick = { onReport(entry.id) },
+                modifier = Modifier.align(Alignment.End).testTag("report-${entry.id}")
+            ) {
+                Icon(Icons.Outlined.Flag, null, Modifier.size(16.dp))
+                Text(stringResource(R.string.action_report), Modifier.padding(start = 4.dp))
+            }
+        }
     }
 }
 
@@ -141,6 +155,8 @@ fun SharedEntryList(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onReport: ((String) -> Unit)? = null,
+    reportable: (SharedEntryDto) -> Boolean = { true },
     header: (LazyListScope.() -> Unit)? = null
 ) {
     val listState = rememberLazyListState()
@@ -160,7 +176,14 @@ fun SharedEntryList(
     ) {
         header?.invoke(this)
         items(state.items, key = { it.id }) { entry ->
-            SharedEntryCard(entry, showAuthor, showWork, onAuthor, onWork)
+            SharedEntryCard(
+                entry,
+                showAuthor,
+                showWork,
+                onAuthor,
+                onWork,
+                onReport.takeIf { reportable(entry) }
+            )
             HorizontalDivider()
         }
         item {

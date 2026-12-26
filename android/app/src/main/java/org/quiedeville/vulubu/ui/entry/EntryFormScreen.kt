@@ -277,10 +277,35 @@ fun EntryFormScreen(
                 form.review,
                 { v -> onEdit { it.copy(review = v) } },
                 label = { Text(stringResource(R.string.form_review)) },
-                supportingText = { Text("${form.review.length} / ${EntryFormState.MAX_REVIEW}") },
+                supportingText = {
+                    Text(
+                        stringResource(R.string.form_review_help) +
+                            " · ${form.review.length} / ${EntryFormState.MAX_REVIEW}"
+                    )
+                },
                 isError = form.review.length > EntryFormState.MAX_REVIEW,
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth().testTag("review")
+            )
+            // Decision 20: what others see of the entry, when its visibility lets them.
+            OutlinedTextField(
+                form.sharedNote,
+                { v -> onEdit { it.copy(sharedNote = v) } },
+                label = { Text(stringResource(R.string.form_shared_note)) },
+                supportingText = {
+                    Text(
+                        stringResource(
+                            if (form.visibility == Visibility.PRIVATE) {
+                                R.string.form_shared_note_private
+                            } else {
+                                R.string.form_shared_note_help
+                            }
+                        ) + " · ${form.sharedNote.length} / ${EntryFormState.MAX_REVIEW}"
+                    )
+                },
+                isError = form.sharedNote.length > EntryFormState.MAX_REVIEW,
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth().testTag("shared-note")
             )
             OutlinedTextField(
                 form.quote,

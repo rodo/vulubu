@@ -15,11 +15,16 @@ import androidx.room.TypeConverters
         EntryTagEntity::class,
         SyncMetaEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
     // 3: top_rank, my order in my top (CLA-3).
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
+    // 4: shared_note, the text others see of a shared entry (decision 20).
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4)
+    ]
 )
 @TypeConverters(Converters::class)
 abstract class VulubuDatabase : RoomDatabase() {

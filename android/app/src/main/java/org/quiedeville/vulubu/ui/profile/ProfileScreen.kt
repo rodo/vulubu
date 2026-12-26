@@ -135,7 +135,8 @@ fun ProfileScreen(
     onFollowers: () -> Unit,
     onStats: () -> Unit,
     onLogout: () -> Unit,
-    onNavigate: (TopLevel) -> Unit
+    onNavigate: (TopLevel) -> Unit,
+    onBlocked: () -> Unit = {}
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -169,6 +170,12 @@ fun ProfileScreen(
                     modifier = Modifier.padding(horizontal = 16.dp).testTag("my-stats")
                 ) {
                     Text(stringResource(R.string.stats_title))
+                }
+                TextButton(
+                    onClick = onBlocked,
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("my-blocked")
+                ) {
+                    Text(stringResource(R.string.profile_blocked))
                 }
             }
             Section(R.string.settings_default_visibility) {

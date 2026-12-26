@@ -81,7 +81,10 @@ class Entry(models.Model):
     # NULL = not rated, which is not 0 (specifications.md § 3.5).
     rating_objective = models.SmallIntegerField(_('objective rating'), null=True, blank=True)
     rating_personal = models.SmallIntegerField(_('personal rating'), null=True, blank=True)
+    # The review is for its author only; the shared note is what others see
+    # of a shared entry (specifications.md § 3.5, decision 20).
     review = models.TextField(_('review'), blank=True, default='', db_default='')
+    shared_note = models.TextField(_('shared note'), blank=True, default='', db_default='')
     quote = models.TextField(_('quote'), blank=True, default='', db_default='')
     visibility = models.TextField(choices=Visibility.choices, default=Visibility.PRIVATE,
                                   db_default=Visibility.PRIVATE)
@@ -107,6 +110,7 @@ class Entry(models.Model):
             models.CheckConstraint(condition=Q(rating_personal__gte=0, rating_personal__lte=5),
                                    name='entries_rating_personal_range'),
             models.CheckConstraint(condition=Q(review__length__lte=5000), name='entries_review_length'),
+            models.CheckConstraint(condition=Q(shared_note__length__lte=5000), name='entries_shared_note_length'),
             models.CheckConstraint(condition=Q(quote__length__lte=500), name='entries_quote_length'),
             models.CheckConstraint(condition=Q(visibility__in=Visibility.values), name='entries_visibility_valid'),
             models.CheckConstraint(condition=Q(book_format__in=BookFormat.values), name='entries_book_format_valid'),

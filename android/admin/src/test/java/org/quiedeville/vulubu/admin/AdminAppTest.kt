@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.Me
+import org.quiedeville.vulubu.core.api.MissingArtwork
 import org.quiedeville.vulubu.core.api.TokenPair
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.auth.SecureTokenStore
@@ -76,7 +78,14 @@ class AdminAppTest {
                         mapOf("ok" to JsonPrimitive(20), "success_rate" to JsonPrimitive(0.9))
                     )
             )
-        )
+        ),
+        topWorks = mapOf(
+            "book" to AdminStats.TopWorks(
+                mostFinished = listOf(AdminStats.TopWork("w1", "Dune", 9)),
+                bestRated = listOf(AdminStats.TopWork("w2", "Ubik", 3, ratingObjectiveAvg = 4.5))
+            )
+        ),
+        queues = mapOf("artwork" to mapOf("todo" to 6, "doing" to 0, "failed" to 2))
     )
 
     @Before
@@ -90,6 +99,7 @@ class AdminAppTest {
             }
         coEvery { api.login(any()) } returns TokenPair("access", "refresh")
         coEvery { api.adminStats(any()) } answers { stats(firstArg()) }
+        coEvery { api.adminArtwork(any(), any()) } returns emptyList()
     }
 
     private fun start() = composeRule.setContent { AdminRoot(AdminSession(api, tokens), "0.3.0+3") }
@@ -149,5 +159,26 @@ class AdminAppTest {
         start()
         login()
         waitForText("Wrong e-mail address or password.")
+    }
+
+    @Test
+    fun topWorksQueuesAndMissingArtworkWithRetry() {
+        coEvery { api.me() } returns Me("staff@example.org", true, "staff", isStaff = true)
+        coEvery { api.adminArtwork(any(), any()) } returns listOf(
+            MissingArtwork("w9", "film", "Alien", 1979, "tmdb", "error", 3, "HTTP 500")
+        )
+        coEvery { api.retryArtwork("w9") } returns Response.success(202, Unit)
+        start()
+        login()
+        waitForText("Most finished")
+        waitForText("Dune")
+        waitForText("4.5")
+        waitForText("Job queues")
+        waitForText("HTTP 500")
+        composeRule.onNodeWithTag("retry-w9").performScrollTo().performClick()
+        composeRule.waitUntil(5_000) {
+            runCatching { coVerify { api.retryArtwork("w9") } }.isSuccess
+        }
+        waitForText("Every work has its artwork.")
     }
 }

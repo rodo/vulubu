@@ -18,11 +18,13 @@ import org.quiedeville.vulubu.core.api.LookupResult
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
+import org.quiedeville.vulubu.core.api.MissingArtwork
 import org.quiedeville.vulubu.core.api.PasswordRequest
 import org.quiedeville.vulubu.core.api.PublicProfile
 import org.quiedeville.vulubu.core.api.RankingRow
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
+import org.quiedeville.vulubu.core.api.ReportRequest
 import org.quiedeville.vulubu.core.api.SharedEntryDto
 import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.SyncPage
@@ -200,7 +202,8 @@ class FakeApi : VulubuApi {
             id = id, work = work, workType = work.type, finishedOn = body.finishedOn,
             status = body.status,
             ratingObjective = body.ratingObjective, ratingPersonal = body.ratingPersonal,
-            review = body.review, quote = body.quote, visibility = body.visibility,
+            review = body.review, sharedNote = body.sharedNote, quote = body.quote,
+            visibility = body.visibility,
             bookFormat = body.bookFormat, medium = body.medium,
             languageVersion = body.languageVersion, seasonsWatched = body.seasonsWatched,
             tags = body.tags.sortedBy { it.lowercase() }, updatedAt = tick()
@@ -234,7 +237,7 @@ class FakeApi : VulubuApi {
         author: String,
         workId: String,
         visibility: String = "public",
-        review: String = ""
+        note: String = ""
     ) = works.getValue(workId).let { work ->
         SharedEntryDto(
             id = id,
@@ -242,14 +245,19 @@ class FakeApi : VulubuApi {
                 author
             ),
             work = work, workType = work.type, finishedOn = "2026-11-20",
-            ratingObjective = 4, ratingPersonal = 5, review = review, visibility = visibility,
+            ratingObjective = 4, ratingPersonal = 5, sharedNote = note, visibility = visibility,
             createdAt = tick()
         ).also { shared += it }
     }
 
     private fun visible(entry: SharedEntryDto) = entry.author.pseudo == me.pseudo ||
-        entry.visibility == "public" ||
-        (entry.visibility == "followers" && entry.author.pseudo in following)
+        (
+            entry.author.pseudo !in blocked &&
+                (
+                    entry.visibility == "public" ||
+                        (entry.visibility == "followers" && entry.author.pseudo in following)
+                    )
+            )
 
     private fun pageOf(rows: List<SharedEntryDto>, cursor: String?): SharedEntryPage {
         val sorted = rows.sortedByDescending { it.createdAt }
@@ -351,6 +359,7 @@ class FakeApi : VulubuApi {
                 0
             },
             followingCount = if (pseudo == me.pseudo) following.size else 0,
+            isBlocked = pseudo in blocked,
             entryCounts = EntryCounts(
                 book = mine.count { it.workType == "book" },
                 film = mine.count { it.workType == "film" },
@@ -379,7 +388,38 @@ class FakeApi : VulubuApi {
         return Response.success(204, Unit)
     }
 
+    /** SOC-8: who I blocked, and the reports sent. */
+    val blocked = mutableSetOf<String>()
+    val reports = mutableListOf<ReportRequest>()
+
+    override suspend fun block(pseudo: String): Response<Unit> {
+        calls += "block:$pseudo"
+        following.remove(pseudo)
+        followers.remove(pseudo)
+        return Response.success(if (blocked.add(pseudo)) 201 else 200, Unit)
+    }
+
+    override suspend fun unblock(pseudo: String): Response<Unit> {
+        calls += "unblock:$pseudo"
+        blocked.remove(pseudo)
+        return Response.success(204, Unit)
+    }
+
+    override suspend fun blocked() = blocked.sorted().map(::summary)
+
+    override suspend fun report(body: ReportRequest): Response<Unit> {
+        calls += "report:${body.pseudo ?: body.entryId}:${body.reason}"
+        reports += body
+        return Response.success(201, Unit)
+    }
+
     override suspend fun adminStats(period: String): AdminStats =
+        httpError(403, """{"detail":"Forbidden.","code":"permission_denied"}""")
+
+    override suspend fun adminArtwork(type: String?, status: String?): List<MissingArtwork> =
+        httpError(403, """{"detail":"Forbidden.","code":"permission_denied"}""")
+
+    override suspend fun retryArtwork(workId: String): Response<Unit> =
         httpError(403, """{"detail":"Forbidden.","code":"permission_denied"}""")
 
     companion object {

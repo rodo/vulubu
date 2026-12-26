@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Login (staff only), then the dashboard (ADM-1, ADM-2). */
+/** Login (staff only), then the dashboard (ADM-1 to 6). */
 @Composable
 fun AdminRoot(session: AdminSession, versionName: String) {
     val vm = viewModel { AdminViewModel(session) }
@@ -43,7 +43,8 @@ fun AdminRoot(session: AdminSession, versionName: String) {
             state,
             onPeriod = vm::setPeriod,
             onRefresh = vm::refresh,
-            onLogout = vm::logout
+            onLogout = vm::logout,
+            onRetryArtwork = vm::retryArtwork
         )
     } else {
         AdminLoginScreen(state, versionName, onLogin = vm::login)
