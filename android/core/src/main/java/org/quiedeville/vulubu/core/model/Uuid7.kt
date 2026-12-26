@@ -18,4 +18,11 @@ object Uuid7 {
         for (i in 8 until 16) lsb = (lsb shl 8) or (bytes[i].toLong() and 0xFF)
         return UUID(msb, lsb)
     }
+
+    /** Creation time of a UUID v7 (its first 48 bits), or null for another id. */
+    fun timeMillis(id: String): Long? {
+        val hex = id.replace("-", "")
+        if (hex.length != 32 || hex[12] != '7') return null
+        return hex.take(12).toLongOrNull(16)
+    }
 }

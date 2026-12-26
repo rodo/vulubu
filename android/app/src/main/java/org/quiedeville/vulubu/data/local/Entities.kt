@@ -45,11 +45,12 @@ data class EntryEntity(
     @PrimaryKey val id: String,
     @ColumnInfo(name = "work_id") val workId: String,
     @ColumnInfo(name = "work_type") val workType: String,
-    /** ISO date (yyyy-mm-dd): sorts as text. */
-    @ColumnInfo(name = "finished_on") val finishedOn: String,
-    val status: String = "finished",
-    @ColumnInfo(name = "rating_objective") val ratingObjective: Int,
-    @ColumnInfo(name = "rating_personal") val ratingPersonal: Int,
+    /** ISO date (yyyy-mm-dd): sorts as text; null = no end date. */
+    @ColumnInfo(name = "finished_on") val finishedOn: String? = null,
+    val status: String = "planned",
+    /** null = not rated, which is not 0. */
+    @ColumnInfo(name = "rating_objective") val ratingObjective: Int? = null,
+    @ColumnInfo(name = "rating_personal") val ratingPersonal: Int? = null,
     val review: String = "",
     val quote: String = "",
     val visibility: String = "private",

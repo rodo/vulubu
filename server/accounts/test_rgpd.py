@@ -21,7 +21,7 @@ class RgpdTests(VulubuTestCase):
         self.other = make_user('max@example.org', pseudo='max')
         self.work = Work.objects.create(type='book', title='Dune', source='manual', created_by=self.user)
         self.entry = Entry.objects.create(id=uuid.uuid4(), user=self.user, work=self.work, work_type='book',
-                                          finished_on=date(2026, 1, 2), rating_objective=4, rating_personal=5,
+                                          status='finished', finished_on=date(2026, 1, 2), rating_objective=4, rating_personal=5,
                                           review='Superbe', visibility='private')
         tag = Tag.objects.create(user=self.user, label='SF')
         self.entry.tags.add(tag)

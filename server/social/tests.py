@@ -18,10 +18,9 @@ def make_work(work_type='book', title='Dune'):
 
 
 def make_entry(user, work, visibility='public', **extra):
-    return Entry.objects.create(
-        id=uuid.uuid4(), user=user, work=work, work_type=work.type, finished_on=date(2026, 1, 1),
-        rating_objective=4, rating_personal=3, visibility=visibility, **extra,
-    )
+    values = {'finished_on': date(2026, 1, 1), 'status': 'finished', 'rating_objective': 4, 'rating_personal': 3,
+              'visibility': visibility, **extra}
+    return Entry.objects.create(id=uuid.uuid4(), user=user, work=work, work_type=work.type, **values)
 
 
 class FollowConstraintTests(TestCase):

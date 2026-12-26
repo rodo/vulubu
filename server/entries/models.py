@@ -1,4 +1,4 @@
-"""Entries: what a user finished, with two ratings (docs/data-model.md § 6).
+"""Entries: a work to read or watch, in progress or finished, with two optional ratings (docs/data-model.md § 6).
 
 The composite foreign key `(work_id, work_type) → catalog_work (id, type)`
 and the checks on the `seasons_watched` array are added by `RunSQL` in the
@@ -17,6 +17,7 @@ from catalog.models import Work, WorkType
 
 
 class Status(models.TextChoices):
+    PLANNED = 'planned', _('to read or watch')
     FINISHED = 'finished', _('finished')
     ABANDONED = 'abandoned', _('abandoned')
     IN_PROGRESS = 'in_progress', _('in progress')
@@ -75,10 +76,11 @@ class Entry(models.Model):
                              db_index=False)
     work = models.ForeignKey(Work, on_delete=models.RESTRICT, related_name='entries', db_index=False)
     work_type = models.TextField(choices=WorkType.choices)
-    finished_on = models.DateField(_('finished on'))
-    status = models.TextField(choices=Status.choices, default=Status.FINISHED, db_default=Status.FINISHED)
-    rating_objective = models.SmallIntegerField(_('objective rating'))
-    rating_personal = models.SmallIntegerField(_('personal rating'))
+    finished_on = models.DateField(_('finished on'), null=True, blank=True)  # NULL = no end date
+    status = models.TextField(choices=Status.choices, default=Status.PLANNED, db_default=Status.PLANNED)
+    # NULL = not rated, which is not 0 (specifications.md § 3.5).
+    rating_objective = models.SmallIntegerField(_('objective rating'), null=True, blank=True)
+    rating_personal = models.SmallIntegerField(_('personal rating'), null=True, blank=True)
     review = models.TextField(_('review'), blank=True, default='', db_default='')
     quote = models.TextField(_('quote'), blank=True, default='', db_default='')
     visibility = models.TextField(choices=Visibility.choices, default=Visibility.PRIVATE,
@@ -123,22 +125,26 @@ class Entry(models.Model):
                                    name='entries_seasons_type'),
             models.CheckConstraint(condition=Q(seasons_watched__isnull=True) | Q(seasons_watched__len__lte=100),
                                    name='entries_seasons_max'),
+            # A work to read or watch has no end date yet.
+            models.CheckConstraint(condition=~Q(status=Status.PLANNED) | Q(finished_on__isnull=True),
+                                   name='entries_planned_no_date'),
         ]
         indexes = [
             models.Index(fields=['user', 'updated_at', 'id'], name='entries_sync_idx'),
-            models.Index(fields=['user', 'work_type', '-finished_on'], name='entries_mine_idx',
+            models.Index(fields=['user', 'work_type', '-finished_on', '-created_at'], name='entries_mine_idx',
                          condition=Q(deleted_at__isnull=True)),
             models.Index(fields=['work', 'visibility'], name='entries_work_idx', condition=Q(deleted_at__isnull=True)),
             models.Index(fields=['user', '-created_at'], name='entries_shared_idx',
                          condition=Q(deleted_at__isnull=True) & ~Q(visibility=Visibility.PRIVATE)),
             models.Index(fields=['work_type', 'finished_on', 'work'], name='entries_rankings_idx',
                          include=['rating_objective', 'rating_personal'],
-                         condition=Q(deleted_at__isnull=True) & ~Q(visibility=Visibility.PRIVATE)),
+                         condition=Q(deleted_at__isnull=True) & ~Q(visibility=Visibility.PRIVATE)
+                         & Q(status=Status.FINISHED, finished_on__isnull=False)),
             models.Index(fields=['deleted_at'], name='entries_deleted_idx', condition=Q(deleted_at__isnull=False)),
         ]
 
     def __str__(self):
-        return f'{self.work_id} by {self.user_id} on {self.finished_on}'
+        return f'{self.work_id} by {self.user_id} ({self.status})'
 
 
 class EntryTag(models.Model):

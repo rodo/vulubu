@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.db import transaction
+from django.db.models import F
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
@@ -124,7 +125,7 @@ def export_data(user: User) -> dict:
 
     profile = ensure_profile(user)
     entries = (Entry.objects.filter(user=user, deleted_at__isnull=True)
-               .select_related('work').prefetch_related('tags').order_by('finished_on', 'created_at'))
+               .select_related('work').prefetch_related('tags').order_by(F('finished_on').asc(nulls_last=True), 'created_at'))
     return {
         'exported_at': timezone.now().isoformat(),
         'account': {
@@ -140,7 +141,7 @@ def export_data(user: User) -> dict:
             {
                 'id': str(e.pk),
                 'work': {'id': str(e.work_id), 'type': e.work.type, 'title': e.work.title, 'year': e.work.year},
-                'finished_on': e.finished_on.isoformat(),
+                'finished_on': e.finished_on.isoformat() if e.finished_on else None,
                 'status': e.status,
                 'rating_objective': e.rating_objective,
                 'rating_personal': e.rating_personal,

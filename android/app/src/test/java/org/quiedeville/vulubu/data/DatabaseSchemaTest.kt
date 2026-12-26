@@ -3,6 +3,8 @@ package org.quiedeville.vulubu.data
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,5 +42,41 @@ class DatabaseSchemaTest {
             )
         }
         helper.runMigrationsAndValidate("schema-test", 1, true)
+    }
+
+    /** 1 → 2: end date and ratings become optional; the entries of version 1 are kept. */
+    @Test
+    fun version1MigratesTo2KeepingTheEntries() {
+        helper.createDatabase("migration-test", 1).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state) VALUES ('w', 'film', 'Alien', '[]', '{}', 'none', 'synced')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, finished_on, status, " +
+                    "rating_objective, " +
+                    "rating_personal, review, quote, visibility, sync_state) " +
+                    "VALUES ('e', 'w', 'film', '2026-12-01', 'finished', 4, 3, 'Top', '', " +
+                    "'private', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-test", 2, true).use { db ->
+            db.query(
+                "SELECT finished_on, rating_objective, review FROM entry WHERE id = 'e'"
+            ).use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("2026-12-01", c.getString(0))
+                assertEquals(4, c.getInt(1))
+                assertEquals("Top", c.getString(2))
+            }
+            // Now allowed: no end date, not rated.
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, finished_on, status, " +
+                    "rating_objective, " +
+                    "rating_personal, review, quote, visibility, sync_state) " +
+                    "VALUES ('p', 'w', 'film', NULL, 'planned', NULL, NULL, '', '', " +
+                    "'private', 'pending')"
+            )
+        }
     }
 }

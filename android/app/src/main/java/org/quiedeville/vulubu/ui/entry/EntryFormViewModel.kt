@@ -25,8 +25,9 @@ import org.quiedeville.vulubu.data.repo.EntryRepository
 
 /** The fields of the entry form (FIC-1, FIC-3, FIC-5, FIC-7). */
 data class EntryForm(
-    val finishedOn: LocalDate = LocalDate.now(),
-    val status: EntryStatus = EntryStatus.FINISHED,
+    /** Empty by default, never pre-filled (decision 16); always empty when planned. */
+    val finishedOn: LocalDate? = null,
+    val status: EntryStatus = EntryStatus.PLANNED,
     val ratingObjective: Int? = null,
     val ratingPersonal: Int? = null,
     val review: String = "",
@@ -75,9 +76,7 @@ data class EntryFormState(
     val canSave: Boolean
         get() = loaded &&
             work != null &&
-            form.ratingObjective != null &&
-            form.ratingPersonal != null &&
-            !form.finishedOn.isAfter(LocalDate.now()) &&
+            form.finishedOn?.isAfter(LocalDate.now()) != true &&
             form.review.length <= MAX_REVIEW &&
             form.quote.length <= MAX_QUOTE &&
             seasonsValid &&
@@ -109,8 +108,8 @@ class EntryFormViewModel(
             val work = (entry?.workId ?: workId)?.let { entries.getWork(it) }
             val form = if (entry != null) {
                 EntryForm(
-                    finishedOn = LocalDate.parse(entry.finishedOn),
-                    status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.FINISHED,
+                    finishedOn = entry.finishedOn?.let(LocalDate::parse),
+                    status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED,
                     ratingObjective = entry.ratingObjective,
                     ratingPersonal = entry.ratingPersonal,
                     review = entry.review,
@@ -133,7 +132,19 @@ class EntryFormViewModel(
     }
 
     fun edit(transform: (EntryForm) -> EntryForm) {
-        _state.update { it.copy(form = transform(it.form)) }
+        _state.update { state ->
+            val form = transform(state.form)
+            // A work still to read or watch has no end date.
+            state.copy(
+                form = if (form.status ==
+                    EntryStatus.PLANNED
+                ) {
+                    form.copy(finishedOn = null)
+                } else {
+                    form
+                }
+            )
+        }
     }
 
     fun save() {
@@ -146,10 +157,10 @@ class EntryFormViewModel(
             id = existing?.id ?: entries.newId(),
             workId = work.id,
             workType = type.apiValue,
-            finishedOn = form.finishedOn.toString(),
+            finishedOn = form.finishedOn?.takeIf { form.status != EntryStatus.PLANNED }?.toString(),
             status = form.status.apiValue,
-            ratingObjective = form.ratingObjective ?: return,
-            ratingPersonal = form.ratingPersonal ?: return,
+            ratingObjective = form.ratingObjective,
+            ratingPersonal = form.ratingPersonal,
             review = form.review.trim(),
             quote = form.quote.trim(),
             visibility = form.visibility.apiValue,

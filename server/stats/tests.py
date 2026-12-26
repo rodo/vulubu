@@ -23,7 +23,7 @@ class AdminStatsTests(VulubuTestCase):
         Artwork.objects.create(work=film, kind='poster', status='error')
         for work, visibility in [(book, 'public'), (book, 'private'), (film, 'followers')]:
             Entry.objects.create(id=uuid.uuid4(), user=self.user, work=work, work_type=work.type,
-                                 finished_on=date(2026, 1, 1), rating_objective=3, rating_personal=3,
+                                 status='finished', finished_on=date(2026, 1, 1), rating_objective=3, rating_personal=3,
                                  visibility=visibility)
 
     def test_staff_only(self):

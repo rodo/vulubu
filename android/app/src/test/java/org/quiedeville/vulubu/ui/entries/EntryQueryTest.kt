@@ -74,4 +74,40 @@ class EntryQueryTest {
         assertEquals(2, EntryQuery(year = 2025, minPersonal = 1).filterCount)
         assertEquals(listOf(2026, 2025), EntryQuery.years(all))
     }
+
+    @Test
+    fun entriesWithoutDateSortByCreationAndNotRatedComesLast() {
+        // Created on 2026-12-20, after every end date of the fixtures: first.
+        val created = org.quiedeville.vulubu.core.model.Uuid7.next(
+            java.time.LocalDate.parse(
+                "2026-12-20"
+            ).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+                .toEpochMilli()
+        ).toString()
+        val planned = EntryWithWork(
+            EntryEntity(created, "wp", "film", null, "planned", null, null),
+            WorkEntity("wp", "film", "Heat"),
+            emptyList()
+        )
+        val list = all + planned
+        val byDate = EntryQuery().apply(list, Locale.FRENCH).map { it.entry.id }
+        assertEquals(created, byDate.first())
+        val byRating = EntryQuery(
+            sort = EntrySort.RATING_OBJECTIVE
+        ).apply(list, Locale.FRENCH).map {
+            it.entry.id
+        }
+        assertEquals(created, byRating.last())
+        // Not rated is not 0: a minimum rating leaves it out, no minimum keeps it.
+        assertEquals(
+            false,
+            created in EntryQuery(minObjective = 1).apply(list, Locale.FRENCH).map { it.entry.id }
+        )
+        assertEquals(
+            true,
+            created in EntryQuery(year = null).apply(list, Locale.FRENCH).map { it.entry.id }
+        )
+        assertEquals(listOf(2026, 2025), EntryQuery.years(list))
+        assertEquals(EntryStatus.PLANNED.apiValue, planned.entry.status)
+    }
 }

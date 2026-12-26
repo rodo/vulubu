@@ -3,7 +3,9 @@ package org.quiedeville.vulubu.ui.entries
 import java.text.Collator
 import java.util.Locale
 import org.quiedeville.vulubu.core.model.EntryStatus
+import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.EntryWithWork
 
 enum class EntrySort { DATE, RATING_OBJECTIVE, RATING_PERSONAL, TITLE, PERSON }
@@ -37,23 +39,26 @@ data class EntryQuery(
         val filtered = entries.filter { item ->
             val e = item.entry
             (type == null || e.workType == type.apiValue) &&
-                (year == null || e.finishedOn.startsWith("$year-")) &&
+                (year == null || e.finishedOn?.startsWith("$year-") == true) &&
                 (tag == null || item.tags.any { it.key == tag.lowercase() }) &&
                 (status == null || e.status == status.apiValue) &&
-                e.ratingObjective >= minObjective &&
-                e.ratingPersonal >= minPersonal
+                // Not rated is not 0: it only passes when no minimum is asked.
+                (minObjective == 0 || (e.ratingObjective ?: -1) >= minObjective) &&
+                (minPersonal == 0 || (e.ratingPersonal ?: -1) >= minPersonal)
         }
-        // Newest first as the tie-break of every sort.
+        // Newest first as the tie-break of every sort: by end date, or by
+        // creation date (in the UUID v7) for an entry without end date (CLA-1).
         val byDate = compareByDescending<EntryWithWork> {
-            it.entry.finishedOn
+            sortDate(it.entry)
         }.thenByDescending { it.entry.id }
         val comparator: Comparator<EntryWithWork> = when (sort) {
             EntrySort.DATE -> byDate
+            // Not rated after every rating, 0 included.
             EntrySort.RATING_OBJECTIVE -> compareByDescending<EntryWithWork> {
-                it.entry.ratingObjective
+                it.entry.ratingObjective ?: -1
             }.then(byDate)
             EntrySort.RATING_PERSONAL -> compareByDescending<EntryWithWork> {
-                it.entry.ratingPersonal
+                it.entry.ratingPersonal ?: -1
             }.then(byDate)
             EntrySort.TITLE -> Comparator<EntryWithWork> { a, b ->
                 collator.compare(a.work.title, b.work.title)
@@ -75,7 +80,16 @@ data class EntryQuery(
     companion object {
         /** Years of the entries, newest first, for the year filter. */
         fun years(entries: List<EntryWithWork>): List<Int> = entries.mapNotNull {
-            it.entry.finishedOn.take(4).toIntOrNull()
+            it.entry.finishedOn?.take(4)?.toIntOrNull()
         }.distinct().sortedDescending()
+
+        /** End date, or creation date of the entry when it has none (ISO, sorts as text). */
+        fun sortDate(entry: EntryEntity): String = entry.finishedOn
+            ?: Uuid7.timeMillis(entry.id)?.let {
+                java.time.Instant.ofEpochMilli(
+                    it
+                ).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+            }
+            ?: ""
     }
 }

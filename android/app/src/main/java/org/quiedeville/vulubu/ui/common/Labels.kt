@@ -25,9 +25,16 @@ fun WorkType.pluralLabel(): Int = when (this) {
     WorkType.SERIES -> R.string.type_series_plural
 }
 
-/** "Read" for a book, "watched" for a film or a series (FIC-3). */
+/** "To read" / "read" for a book, "to watch" / "watched" for a film or a series (FIC-3). */
 @StringRes
 fun EntryStatus.label(type: WorkType): Int = when (this) {
+    EntryStatus.PLANNED -> if (type ==
+        WorkType.BOOK
+    ) {
+        R.string.status_planned_book
+    } else {
+        R.string.status_planned_screen
+    }
     EntryStatus.FINISHED -> if (type ==
         WorkType.BOOK
     ) {

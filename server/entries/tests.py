@@ -28,7 +28,7 @@ def make_work(work_type='book', title='Dune', seasons=None):
 
 
 def body(work, **extra):
-    return {'work_id': str(work.pk), 'finished_on': str(date.today()), 'rating_objective': 4,
+    return {'work_id': str(work.pk), 'status': 'finished', 'finished_on': str(date.today()), 'rating_objective': 4,
             'rating_personal': 2, **extra}
 
 
@@ -37,7 +37,7 @@ class EntryConstraintTests(TestCase):
         self.user = make_user()
 
     def create(self, work, **fields):
-        values = {'work_type': work.type, 'finished_on': date.today(), 'rating_objective': 3,
+        values = {'work_type': work.type, 'status': 'finished', 'finished_on': date.today(), 'rating_objective': 3,
                   'rating_personal': 3, **fields}
         return Entry.objects.create(id=uuid.uuid4(), user=self.user, work=work, **values)
 
@@ -165,7 +165,8 @@ class PutEntryTests(EntryApiTestCase):
     def test_invalid_values(self):
         work = make_work()
         tomorrow2 = timezone.localdate() + timedelta(days=2)
-        cases = [{'rating_objective': 6}, {'rating_personal': None}, {'finished_on': str(tomorrow2)},
+        cases = [{'rating_objective': 6}, {'rating_personal': -1}, {'finished_on': str(tomorrow2)},
+                 {'status': 'planned'},  # still to watch, with an end date
                  {'status': 'paused'}, {'visibility': 'friends'}, {'review': 'x' * 5001},
                  {'work_id': str(uuid.uuid4())}, {'unknown_field': 1}, {'tags': ['x' * 51]}]
         for extra in cases:
@@ -293,3 +294,47 @@ class SyncQueryCountTests(EntryApiTestCase):
         for work in works * 5:
             self.put(uuid.uuid4(), body(work, tags=['a', 'b']), expected=201)
         self.assertEqual(sync_queries(), few)
+
+
+class PlannedAndOptionalTests(EntryApiTestCase):
+    """Decisions 15 to 17: optional ratings and end date, "to read / to watch" by default."""
+
+    def test_only_the_work_is_needed_and_the_entry_is_to_watch(self):
+        film = make_work('film')
+        data = self.put(uuid.uuid4(), {'work_id': str(film.pk)}, expected=201).json()
+        self.assertEqual(data['status'], 'planned')
+        self.assertIsNone(data['finished_on'])
+        self.assertIsNone(data['rating_objective'])
+        self.assertIsNone(data['rating_personal'])
+
+    def test_seen_without_a_date_nor_ratings(self):
+        series = make_work('series')
+        data = self.put(uuid.uuid4(), {'work_id': str(series.pk), 'status': 'finished', 'finished_on': None,
+                                       'rating_objective': None, 'rating_personal': 3}, expected=201).json()
+        self.assertEqual((data['status'], data['finished_on'], data['rating_objective']), ('finished', None, None))
+
+    def test_to_watch_with_a_date_is_refused(self):
+        response = self.put(uuid.uuid4(), {'work_id': str(make_work('film').pk), 'finished_on': str(date.today())},
+                            expected=400)
+        self.assertIn('finished_on', response.json()['errors'])
+
+    def test_the_database_refuses_it_too(self):
+        work = make_work('film')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Entry.objects.create(id=uuid.uuid4(), user=self.user, work=work, work_type='film', status='planned',
+                                 finished_on=date.today())
+
+    def test_averages_skip_entries_not_rated(self):
+        work = make_work('film')
+        other = make_user('other@example.org', pseudo='other')
+        for user, rating in [(self.user, 4), (other, None)]:
+            Entry.objects.create(id=uuid.uuid4(), user=user, work=work, work_type='film', status='finished',
+                                 rating_objective=rating, visibility='public')
+        stats = self.client.get(reverse('v1:work-detail', args=[work.pk])).json()['stats']
+        self.assertEqual((stats['entry_count'], stats['rating_objective_avg'], stats['rating_personal_avg']),
+                         (2, 4.0, None))
+
+    def test_the_export_keeps_entries_without_date(self):
+        Entry.objects.create(id=uuid.uuid4(), user=self.user, work=make_work('film'), work_type='film')
+        entry = self.client.get(reverse('v1:me-export')).json()['entries'][0]
+        self.assertEqual((entry['status'], entry['finished_on'], entry['rating_objective']), ('planned', None, None))

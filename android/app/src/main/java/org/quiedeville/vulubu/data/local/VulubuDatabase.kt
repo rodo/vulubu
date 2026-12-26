@@ -1,6 +1,7 @@
 package org.quiedeville.vulubu.data.local
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -14,8 +15,10 @@ import androidx.room.TypeConverters
         EntryTagEntity::class,
         SyncMetaEntity::class
     ],
-    version = 1,
-    exportSchema = true
+    version = 2,
+    exportSchema = true,
+    // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 @TypeConverters(Converters::class)
 abstract class VulubuDatabase : RoomDatabase() {

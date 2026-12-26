@@ -249,9 +249,12 @@ private fun EntryRow(item: EntryWithWork, onClick: () -> Unit) {
                 RatingDisplay(RatingKind.OBJECTIVE, item.entry.ratingObjective, 14.dp)
                 RatingDisplay(RatingKind.PERSONAL, item.entry.ratingPersonal, 14.dp)
             }
-            val status = fromApi<EntryStatus>(item.entry.status) ?: EntryStatus.FINISHED
+            val status = fromApi<EntryStatus>(item.entry.status) ?: EntryStatus.PLANNED
             Text(
-                stringResource(status.label(type)) + " · " + item.entry.finishedOn,
+                listOfNotNull(
+                    stringResource(status.label(type)),
+                    item.entry.finishedOn
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -373,6 +376,7 @@ private fun FilterSheet(
 }
 
 private fun EntryStatus.neutralLabel(): Int = when (this) {
+    EntryStatus.PLANNED -> R.string.status_planned
     EntryStatus.FINISHED -> R.string.status_finished
     EntryStatus.ABANDONED -> R.string.status_abandoned
     EntryStatus.IN_PROGRESS -> R.string.status_in_progress
