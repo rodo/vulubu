@@ -1,0 +1,101 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'android/app/version.properties'
+      - '.github/workflows/tests.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'android/app/version.properties'
+      - '.github/workflows/tests.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# A new push to a PR cancels the run still going for the previous commit
+# (other runs get their own group: never cancelled nor queued). Saves Actions minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-django:
+    runs-on: ubuntu-latest
+
+    container:
+      image: python:3.12-bookworm
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: vulubu
+          POSTGRES_USER: vulubu
+          POSTGRES_PASSWORD: vulubu
+        options: >-
+          --health-cmd "pg_isready -U vulubu"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_USER: vulubu
+      DB_PASSWORD: vulubu
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DJANGO_SECRET_KEY: test-secret-key-for-ci-at-least-32-bytes-long
+      PIP_CACHE_DIR: /github/home/.cache/pip
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Create settings.py
+        run: cp vulubu/settings.dist.py vulubu/settings.py
+
+      - name: Install gettext
+        run: apt-get update -qq && apt-get install -y --no-install-recommends gettext
+
+      - name: Cache pip
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /github/home/.cache/pip
+          key: pip-${{ runner.os }}-py312-${{ hashFiles('server/requirements.txt', 'server/requirements-dev.txt') }}
+          restore-keys: |
+            pip-${{ runner.os }}-py312-
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Check migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run migrations
+        run: python manage.py migrate
+
+      - name: Compile translation catalogs
+        run: python manage.py compilemessages
+
+      - name: Run tests with coverage
+        run: coverage run manage.py test --parallel auto
+
+      - name: Generate coverage XML
+        run: |
+          coverage combine
+          coverage xml -o coverage.xml
+          coverage report
+
+      - name: Coverage comment on PR
+        if: github.event_name == 'pull_request'
+        uses: py-cov-action/python-coverage-comment-action@50d15ff8768f6d897b04e5a0805bd1a98f7096c4 # v3
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COVERAGE_PATH: server

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_tagline">Notez et partagez les livres, films et séries que vous avez finis.</string>
+    <string name="home_version">Version %1$s</string>
+</resources>

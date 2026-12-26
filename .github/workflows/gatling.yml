@@ -1,0 +1,148 @@
+name: Gatling Load Tests
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'gatling/**'
+      - '.github/workflows/gatling.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# A new push to a PR cancels the run still going for the previous commit
+# (other runs get their own group: never cancelled nor queued). Saves Actions minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gatling:
+    runs-on: ubuntu-latest
+
+    container:
+      image: python:3.12-bookworm
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: vulubu
+          POSTGRES_USER: vulubu
+          POSTGRES_PASSWORD: vulubu
+        options: >-
+          --health-cmd "pg_isready -U vulubu"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_SECRET_KEY: test-secret-key-for-ci-at-least-32-bytes-long
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      PIP_CACHE_DIR: /github/home/.cache/pip
+      DB_USER: vulubu
+      DB_PASSWORD: vulubu
+      DB_HOST: postgres
+      DB_PORT: "5432"
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Create settings.py
+        working-directory: server
+        run: cp vulubu/settings.dist.py vulubu/settings.py
+
+      - name: Install system dependencies
+        run: apt-get update -qq && apt-get install -y --no-install-recommends maven curl
+
+      - name: Cache pip
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /github/home/.cache/pip
+          key: pip-${{ runner.os }}-py312-${{ hashFiles('server/requirements.txt', 'server/requirements-dev.txt') }}
+          restore-keys: |
+            pip-${{ runner.os }}-py312-
+
+      - name: Install dependencies
+        working-directory: server
+        run: pip install -r requirements.txt
+
+      - name: Run migrations
+        working-directory: server
+        run: python manage.py migrate
+
+      - name: Load test fixtures (if any)
+        working-directory: server
+        run: |
+          if ls */fixtures/test_data.json >/dev/null 2>&1; then
+            python manage.py loaddata test_data
+          else
+            echo "No test_data fixture yet."
+          fi
+
+      - name: Start Django server
+        working-directory: server
+        run: |
+          python manage.py runserver 0.0.0.0:8000 --noreload > /tmp/runserver.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/api/v1/health/ > /dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          cat /tmp/runserver.log
+          exit 1
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run Gatling CI simulation
+        id: gatling
+        continue-on-error: true
+        working-directory: gatling
+        run: mvn gatling:test -ntp -DbaseUrl=http://localhost:8000
+
+      - name: Parse Gatling results
+        if: always() && steps.gatling.outcome != 'skipped'
+        run: |
+          INDEX=$(find gatling/target/gatling -name index.html -print -quit)
+          if [ -z "$INDEX" ]; then
+            echo "No Gatling results found." > gatling-report.md
+            exit 0
+          fi
+
+          # col-3=OK  col-4=KO  col-10=p95  col-11=p99  col-13=mean
+          OK=$(grep -m1   'class="value ok col-3"'      "$INDEX" | sed 's/.*>\([0-9]*\)<\/td>.*/\1/')
+          KO=$(grep -m1   'class="value ko col-4"'      "$INDEX" | sed 's/.*>\([0-9]*\)<\/td>.*/\1/')
+          MEAN=$(grep -m1 'class="value total col-13"'  "$INDEX" | sed 's/.*>\([0-9]*\)<\/td>.*/\1/')
+          P95=$(grep -m1  'class="value total col-10"'  "$INDEX" | sed 's/.*>\([0-9]*\)<\/td>.*/\1/')
+          P99=$(grep -m1  'class="value total col-11"'  "$INDEX" | sed 's/.*>\([0-9]*\)<\/td>.*/\1/')
+
+          ICON="✅"
+          if [ "${{ steps.gatling.outcome }}" = "failure" ]; then
+            ICON="❌"
+          fi
+
+          {
+            echo "## ${ICON} Gatling Load Test Results"
+            echo ""
+            echo "| Metric | Value |"
+            echo "|--------|-------|"
+            echo "| Successful requests | ${OK} |"
+            echo "| Failed requests | ${KO} |"
+            echo "| Mean response time (ms) | ${MEAN} |"
+            echo "| 95th percentile (ms) | ${P95} |"
+            echo "| 99th percentile (ms) | ${P99} |"
+          } > gatling-report.md
+
+      - name: Post results on PR
+        if: always() && steps.gatling.outcome != 'skipped'
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: gatling
+          path: gatling-report.md
+
+      - name: Fail if Gatling failed
+        if: steps.gatling.outcome == 'failure'
+        run: exit 1

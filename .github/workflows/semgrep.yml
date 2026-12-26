@@ -1,0 +1,45 @@
+name: Semgrep
+
+# Project rules only (.semgrep/). See docs/semgrep.md.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels the run still going for the previous commit
+# (other runs get their own group: never cancelled nor queued). Saves Actions minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Trust the workspace (git runs as another user in the container)
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # On a PR, only findings introduced by the PR fail the job; findings
+      # already on the base branch are reported by the full scan below.
+      - name: Scan new findings (pull request)
+        if: github.event_name == 'pull_request'
+        run: >-
+          semgrep scan --config .semgrep/
+          --metrics=off --error
+          --baseline-commit "${{ github.event.pull_request.base.sha }}"
+
+      - name: Full scan (report only)
+        if: github.event_name != 'pull_request'
+        run: semgrep scan --config .semgrep/ --metrics=off

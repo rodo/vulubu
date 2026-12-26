@@ -1,0 +1,51 @@
+rules:
+  - id: django-template-safe-filter
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      `|safe` disables Django autoescaping. Inside a <script>, a value built with
+      json.dumps() is not escaped against `</script>` and allows XSS. Pass data to
+      JavaScript with `{{ value|json_script:"id" }}` + JSON.parse(...).textContent.
+    paths:
+      include: ["*.html"]
+    pattern-regex: '\{\{[^}]*\|\s*safe\b[^}]*\}\}'
+    metadata:
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation"
+      category: security
+
+  - id: django-template-mark-safe
+    languages: [python]
+    severity: WARNING
+    message: >-
+      mark_safe() bypasses autoescaping. Make sure no user-controlled value reaches
+      it; prefer format_html().
+    pattern: django.utils.safestring.mark_safe(...)
+    metadata:
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation"
+      category: security
+
+  - id: json-dumps-into-template-context
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A json.dumps() string put in the template context is usually rendered with
+      `|safe` in a <script>, which is an XSS if the data contains `</script>`.
+      Put the raw Python object in the context and render it with `json_script`.
+    pattern: $CTX[$KEY] = json.dumps(...)
+    metadata:
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation"
+      category: security
+
+  - id: dom-innerhtml-assignment
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      Assigning to innerHTML parses its value as HTML. `|escapejs` only protects the
+      JS string literal: once decoded, a value such as `<img src=x onerror=...>` runs.
+      Build nodes with createElement/textContent, or HTML-escape user data first.
+    paths:
+      include: ["*.html", "*.js"]
+    pattern-regex: '\.(innerHTML|outerHTML)\s*\+?=|insertAdjacentHTML\s*\('
+    metadata:
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation"
+      category: security

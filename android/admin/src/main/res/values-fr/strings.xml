@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">vulubu admin</string>
+    <string name="home_tagline">Statistiques et suivi des visuels, réservé aux comptes staff.</string>
+    <string name="home_version">Version %1$s</string>
+</resources>
