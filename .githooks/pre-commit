@@ -1,0 +1,73 @@
+#!/bin/bash
+# vulubu pre-commit hook. Enable with `git config core.hooksPath .githooks`.
+#
+#   1. No direct commit on `main` / `master`: use a feature branch.
+#   2. android/app/version.properties and server/vulubu/android_version.py
+#      stay aligned (same build, same version string).
+#   3. Every Android locale has the same string keys as the English source.
+
+# ── 1) No direct commit on main/master ─────────────────────────────
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
+    echo ""
+    echo "❌  Commit direct sur '$BRANCH' interdit — crée une branche <type>/<description>."
+    echo ""
+    echo "  Exemple :"
+    echo "    git checkout -b feat/ma-feature"
+    echo ""
+    exit 1
+fi
+
+# ── 2) Android versions aligned ────────────────────────────────────
+PROPS="android/app/version.properties"
+PY="server/vulubu/android_version.py"
+
+read_staged_or_file() {
+    local f=$1
+    if git diff --cached --name-only | grep -qxF "$f"; then
+        git show ":$f" 2>/dev/null
+    elif [ -f "$f" ]; then
+        cat "$f"
+    fi
+}
+
+PROPS_CONTENT=$(read_staged_or_file "$PROPS")
+PY_CONTENT=$(read_staged_or_file "$PY")
+
+if [ -n "$PROPS_CONTENT" ] && [ -n "$PY_CONTENT" ]; then
+    BUILD=$(echo "$PROPS_CONTENT" | grep "^build=" | cut -d= -f2 | tr -d '[:space:]')
+    MAJOR=$(echo "$PROPS_CONTENT" | grep "^major=" | cut -d= -f2 | tr -d '[:space:]')
+    MINOR=$(echo "$PROPS_CONTENT" | grep "^minor=" | cut -d= -f2 | tr -d '[:space:]')
+    PATCH=$(echo "$PROPS_CONTENT" | grep "^patch=" | cut -d= -f2 | tr -d '[:space:]')
+    PY_BUILD=$(echo "$PY_CONTENT" | grep "^ANDROID_LATEST_BUILD" | grep -oE "[0-9]+" | tr -d '[:space:]')
+    PY_VERSION=$(echo "$PY_CONTENT" | grep "^ANDROID_LATEST_VERSION" | grep -oE '"[0-9.]+"' | tr -d '"')
+    EXPECTED_VERSION="$MAJOR.$MINOR.$PATCH"
+
+    if [ "$BUILD" != "$PY_BUILD" ] || [ "$EXPECTED_VERSION" != "$PY_VERSION" ]; then
+        echo ""
+        echo "❌  Désalignement de version Android — commit bloqué"
+        echo ""
+        echo "  version.properties  →  build=$BUILD  version=$EXPECTED_VERSION"
+        echo "  android_version.py  →  build=$PY_BUILD  version=$PY_VERSION"
+        echo ""
+        echo "  Corrigez $PY avant de committer :"
+        echo "    ANDROID_LATEST_BUILD = $BUILD"
+        echo "    ANDROID_LATEST_VERSION = \"$EXPECTED_VERSION\""
+        echo ""
+        exit 1
+    fi
+fi
+
+# ── 3) Android translations complete ───────────────────────────────
+# Only when a strings.xml is staged, to keep other commits fast.
+if git diff --cached --name-only | grep -qE "^android/(app|admin)/src/main/res/values(-[^/]+)?/strings\.xml$"; then
+    if command -v python3 >/dev/null 2>&1; then
+        if ! python3 tools/check_android_strings.py; then
+            echo ""
+            echo "❌  Traduction Android incomplète — commit bloqué."
+            exit 1
+        fi
+    else
+        echo "⚠️  python3 indisponible — vérification i18n sautée."
+    fi
+fi

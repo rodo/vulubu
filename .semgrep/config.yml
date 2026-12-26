@@ -1,0 +1,28 @@
+rules:
+  - id: hardcoded-site-domain
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      The site domain is a configuration value (SITE_URL, ALLOWED_HOSTS), never
+      hard-coded in server code. Read it from django.conf.settings.
+    paths:
+      include: ["server/**/*.py"]
+    pattern-regex: 'vulubu\.quiedeville\.org'
+    metadata:
+      category: correctness
+
+  - id: hardcoded-provider-key
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Provider keys (GOOGLE_BOOKS_API_KEY, TMDB_API_TOKEN, OMDB_API_KEY) come from
+      the environment through settings, never from a literal in the code.
+    patterns:
+      - pattern-either:
+          - pattern: GOOGLE_BOOKS_API_KEY = "..."
+          - pattern: TMDB_API_TOKEN = "..."
+          - pattern: OMDB_API_KEY = "..."
+      - pattern-not: $K = ""
+    metadata:
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      category: security

@@ -1,0 +1,13 @@
+# Paths Semgrep skips (this file replaces Semgrep's built-in defaults).
+.git/
+.semgrep/
+**/.venv/
+**/venv/
+node_modules/
+android/
+gatling/
+docs/
+server/media/
+server/staticfiles/
+**/migrations/
+*.min.js

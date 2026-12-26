@@ -1,0 +1,40 @@
+# vulubu
+
+Application Android pour noter et partager les livres, films et séries qu'on a finis, avec son API Django.
+Spécifications : `docs/specifications.md`. Modèle de données : `docs/data-model.md`.
+
+## Structure
+
+- `server/` : API Django + DRF (commandes depuis `server/`, avec `uv run python manage.py …`)
+- `android/` : modules Gradle `:core`, `:app`, `:admin`
+- `gatling/` : tests de charge
+- `tools/`, `.githooks/`, `.semgrep/`, `.github/workflows/`
+
+## Android debugging
+
+   * Logcat en ligne de commande : `adb logcat -s <TAG>` — filtrer sur un tag précis
+   * Voir aussi les crashs : `adb logcat -s <TAG>:D AndroidRuntime:E`
+
+## Rules
+
+   * do not commit on branch main
+
+   * always open a new branch when working on a new feature, using the convention `<type>/<description>` (e.g. `feat/welcome-login`, `fix/signup-cgu`, `chore/upgrade-gradle`)
+
+   * never run `git add -A`, `git add .` or `git commit -a`: only `git add <path>` on the new files you created yourself; for any other file (existing files you modified, files created by someone else), ask before adding it
+
+   * always update `docs/gatling.md` when adding, changing, or removing a Gatling scenario
+
+   * the target URL (`baseUrl`) of Gatling scenarios must always be configurable via system property (e.g. `-DbaseUrl=...`), never hardcoded
+
+   * always update `server/vulubu/android_version.py` before each commit that modifies Android files
+
+   * always include `android/app/version.properties` in commits
+
+   * Android i18n: the source language is **English**. Default `res/values/strings.xml` holds English strings; other locales live in `res/values-fr/`, `res/values-es/`, etc. Never put non-English content in `res/values/`.
+
+   * the site domain and the API base URL are configuration values (`SITE_URL` / `ALLOWED_HOSTS` on the server, `vulubu.apiBaseUrl` on Android, `-DbaseUrl` for Gatling), never hard-coded
+
+   * every constraint of `docs/data-model.md` must exist in the Django migrations (`Meta.constraints`, or `RunSQL` when Django cannot express it); update the document when the schema changes
+
+   * tests never call the real external providers (Open Library, Google Books, TMDB, OMDb, TVmaze): mock them

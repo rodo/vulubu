@@ -1,0 +1,32 @@
+[project]
+name = "vulubu"
+description = "API server of vulubu: rate and share the books, films and series you finished"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1.4",
+    "django-cors-headers>=4.9.0",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-simplejwt>=5.5.1",
+    "gunicorn>=27.0.1",
+    "pillow>=13.0.0",
+    "procrastinate[django]>=3.12.0",
+    "psycopg[binary]>=3.3.11",
+]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+]
+
+[tool.coverage.run]
+omit = ["*/migrations/*", "*/.venv/*", "manage.py", "vulubu/settings*.py", "vulubu/wsgi.py"]
+relative_files = true
+# `manage.py test --parallel` runs the tests in worker processes: each one
+# writes its own data file, merged by `coverage combine`.
+parallel = true
+concurrency = ["multiprocessing", "thread"]
+sigterm = true
+
+[tool.coverage.report]
+skip_empty = true
