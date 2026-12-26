@@ -1,6 +1,6 @@
 # vulubu
 
-Noter et partager les **livres**, **films** et **séries** qu'on a finis : une application Android et son API Django.
+Suivre, noter et partager les **livres**, **films** et **séries** : à lire ou à voir, en cours, lus ou vus. Une application Android et son API Django.
 
 - Spécifications : [docs/specifications.md](docs/specifications.md)
 - Modèle de données : [docs/data-model.md](docs/data-model.md)

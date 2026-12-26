@@ -1,12 +1,14 @@
 # vulubu — Spécifications
 
-> Statut : **v0.5**, 2026-12-26. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en fin de document (§ 11).
+> Statut : **v0.6**, 2026-12-26. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en fin de document (§ 11).
 
 ## 1. Objet
 
-vulubu est une application Android qui sert à noter et classer les **livres** qu'on a lus et les **films** et **séries** qu'on a vus, et à partager ces fiches avec d'autres utilisateurs.
+vulubu est une application Android qui sert à **suivre ses livres, films et séries** à toutes les étapes : ceux qu'on veut **lire ou voir**, ceux qu'on a **en cours**, et ceux qu'on a **lus ou vus** (ou abandonnés), à les noter et les classer, et à partager ces fiches avec d'autres utilisateurs.
 
-- Les trois types d'œuvres sont gérés **de la même façon**. Pour chaque œuvre, l'utilisateur remplit une **fiche** : l'œuvre, la date à laquelle il l'a finie, **deux notes** (une note objective et une note personnelle) et un avis.
+- La liste « à lire / à voir » fait partie du cœur de l'application, au même titre que les œuvres finies : ajouter une œuvre, c'est d'abord la mettre dans cette liste, puis la faire avancer jusqu'à *fini*.
+
+- Les trois types d'œuvres sont gérés **de la même façon**. Pour chaque œuvre, l'utilisateur remplit une **fiche** : l'œuvre, son statut (à lire ou à voir, en cours, fini, abandonné) et, s'il le souhaite, la date à laquelle il l'a finie, **deux notes** (une note objective et une note personnelle) et un avis.
 - Chaque type d'œuvre a ses **caractéristiques propres** (ISBN et auteurs pour un livre, réalisateur et durée pour un film, saisons pour une série…), décrites en § 3.2.
 - Le **visuel de l'œuvre** (couverture d'un livre, affiche d'un film ou d'une série) est **récupéré en ligne par le serveur**, dans une base adaptée à chaque type. Il est stocké une seule fois par œuvre et partagé entre tous les utilisateurs. L'application le garde en cache local.
 - Les données sont synchronisées avec une **API sur un serveur en ligne**, ce qui permet de voir les fiches des autres utilisateurs.
@@ -17,7 +19,7 @@ Vocabulaire du document :
 |---|---|
 | œuvre | un livre, un film ou une série du catalogue partagé (`Work`) |
 | type | `book`, `film` ou `series` |
-| fiche | ce qu'un utilisateur écrit sur une œuvre : date, notes, avis (`Entry`) |
+| fiche | ce qu'un utilisateur écrit sur une œuvre : statut, date, notes, avis (`Entry`) |
 | visuel | la couverture d'un livre ou l'affiche d'un film ou d'une série (`Artwork`) |
 
 ### Hors périmètre (v1)
@@ -93,7 +95,7 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 | Taille | nombre de pages | durée (minutes) | nombre de saisons, nombre d'épisodes, durée moyenne d'un épisode |
 | État | | | en cours / terminée / annulée (à la source) |
 | Visuel | couverture | affiche | affiche |
-| Libellés dans l'app | « lu », « lecteurs » | « vu », « spectateurs » | « vue », « spectateurs » |
+| Libellés dans l'app | « à lire », « lu », « lecteurs » | « à voir », « vu », « spectateurs » | « à voir », « vue », « spectateurs » |
 
 - Les **mini-séries** sont des *séries* et les **téléfilms** des *films*, comme dans TMDB. Aucun traitement à part.
 - Le dédoublonnage du catalogue (OEU-5) utilise l'identifiant le plus fiable de chaque type : ISBN-13 pour un livre, id TMDB pour un film ou une série, puis le titre normalisé + l'année + la première personne (auteur ou réalisateur).
@@ -155,9 +157,9 @@ Une fiche fonctionne de la même façon pour les trois types. Seuls quelques cha
 
 | ID | Fonction | Prio |
 |---|---|---|
-| FIC-1 | Créer une fiche à partir d'une œuvre : date de fin (aujourd'hui par défaut), note objective, note personnelle, avis | M |
+| FIC-1 | Créer une fiche à partir d'une œuvre : seule l'œuvre est demandée ; statut (*à lire / à voir* par défaut), date de fin (vide par défaut), note objective, note personnelle et avis sont facultatifs | M |
 | FIC-2 | Modifier et supprimer sa fiche | M |
-| FIC-3 | Statut : *fini* (par défaut), *abandonné*, *en cours* ; affiché « lu / vu / vue » selon le type | S |
+| FIC-3 | Statut : *à lire / à voir* (par défaut), *en cours*, *fini*, *abandonné* ; affiché « à lire / à voir » et « lu / vu / vue » selon le type | S |
 | FIC-4 | Relecture ou revisionnage : plusieurs fiches possibles pour la même œuvre et le même utilisateur | S |
 | FIC-5 | Visibilité par fiche : *privée*, *abonnés*, *publique* | M |
 | FIC-6 | Fonctionne hors ligne, avec synchronisation dès que le réseau revient | M |
@@ -168,13 +170,13 @@ Champs communs :
 | Champ | Type | Obligatoire | Remarque |
 |---|---|---|---|
 | œuvre | référence | oui | son type détermine les champs spécifiques |
-| date de fin | date | oui | pas dans le futur ; « fini le » ou date du dernier épisode vu |
-| note objective | entier de 0 à 5 | oui | la qualité de l'œuvre selon l'utilisateur, indépendamment de son goût |
-| note personnelle | entier de 0 à 5 | oui | ce que l'utilisateur a ressenti : plaisir, coup de cœur |
+| date de fin | date | non | **vide par défaut**, jamais pré-remplie ; pas dans le futur ; « fini le » ou date du dernier épisode vu ; toujours vide quand le statut est *à lire / à voir* |
+| note objective | entier de 0 à 5 | non | vide = *non notée* ; la qualité de l'œuvre selon l'utilisateur, indépendamment de son goût |
+| note personnelle | entier de 0 à 5 | non | vide = *non notée* ; ce que l'utilisateur a ressenti : plaisir, coup de cœur |
 | avis | texte, 5000 caractères au maximum | non | |
 | citation ou réplique préférée | texte, 500 caractères au maximum | non | |
 | tags | liste de libellés libres | non | ex. « polar », « vacances », « au ciné avec Léa » |
-| statut | fini / abandonné / en cours | oui | défaut *fini* |
+| statut | à lire (livre) ou à voir (film, série) / en cours / fini / abandonné | oui | défaut *à lire / à voir* |
 | visibilité | privée / abonnés / publique | oui | défaut repris du profil, lui-même **privée** par défaut |
 
 Champs spécifiques :
@@ -190,19 +192,21 @@ Champs spécifiques :
 
 Règles des notes :
 
-- Deux notes indépendantes, toutes les deux obligatoires, **entières de 0 à 5**. Une œuvre peut recevoir 5 en objectif et 2 en personnel (« un chef-d'œuvre, mais pas pour moi »), ou l'inverse.
-- Affichage : deux rangées de 5 symboles pleins ou vides, avec des libellés distincts et une icône différente (une étoile pour l'objective, un cœur pour la personnelle). 0 = aucun symbole plein.
-- Saisie : toucher un symbole, et toucher le premier symbole déjà sélectionné pour revenir à 0. Un texte d'aide d'une ligne sous chaque rangée explique la différence entre les deux notes.
+- Deux notes indépendantes, **entières de 0 à 5**, toutes les deux **facultatives** : une fiche peut n'avoir aucune note, une seule, ou les deux. Une œuvre peut recevoir 5 en objectif et 2 en personnel (« un chef-d'œuvre, mais pas pour moi »), ou l'inverse.
+- *Non notée* et 0 sont deux choses différentes : 0 est une note (la plus basse), *non notée* est l'absence de note.
+- Affichage : deux rangées de 5 symboles pleins ou vides, avec des libellés distincts et une icône différente (une étoile pour l'objective, un cœur pour la personnelle). 0 = aucun symbole plein. Une note absente est affichée « non notée » (symboles grisés en saisie, rangée masquée en lecture).
+- Saisie : une nouvelle fiche part *non notée*. Toucher un symbole donne la note, toucher le premier symbole déjà sélectionné revient à 0, et un bouton « effacer » à côté de la rangée revient à *non notée*. Un texte d'aide d'une ligne sous chaque rangée explique la différence entre les deux notes.
+- Les moyennes (personnelles et communautaires), les écarts et les classements par note ne comptent que les fiches qui ont la note concernée ; une fiche non notée n'est jamais comptée comme un 0.
 - Les mêmes règles s'appliquent aux trois types.
 
 ### 3.6 Classement et consultation
 
 | ID | Fonction | Prio |
 |---|---|---|
-| CLA-1 | « Mes fiches » : liste des dernières fiches, la plus récente en premier, avec un filtre par type (tout / livres / films / séries) | M |
+| CLA-1 | « Mes fiches » : liste des dernières fiches, la plus récente en premier (par date de fin, ou par date de création pour une fiche sans date de fin), avec un filtre par type (tout / livres / films / séries) et un filtre rapide par statut (tout / à lire ou à voir / en cours / finis) | M |
 | CLA-2 | Tri par date, note objective, note personnelle, titre, ou auteur / réalisateur ; filtres par type, année, tag, statut, note objective ou personnelle minimale | M |
 | CLA-3 | « Mon classement » : un top personnel **par type**, ordonné par note personnelle (ou objective, au choix), l'utilisateur départageant les égalités par glisser-déposer | S |
-| CLA-4 | Statistiques personnelles par type : œuvres par mois et par année, moyennes des deux notes, écart moyen entre note objective et note personnelle, auteurs ou réalisateurs les plus fréquents, pages lues et heures de films et de séries vues | S |
+| CLA-4 | Statistiques personnelles par type : œuvres finies par mois et par année (fiches *fini* avec une date de fin), moyennes des deux notes, écart moyen entre note objective et note personnelle, auteurs ou réalisateurs les plus fréquents, pages lues et heures de films et de séries vues | S |
 | CLA-5 | Recherche plein texte dans ses propres fiches | C |
 
 ### 3.7 Partage et social
@@ -211,9 +215,9 @@ Règles des notes :
 |---|---|---|
 | SOC-1 | Suivre et ne plus suivre un utilisateur (modèle asymétrique « abonnements ») | M |
 | SOC-2 | Fil : les dernières fiches visibles des comptes suivis, tous types confondus, avec un filtre par type | M |
-| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs, avis visibles | M |
+| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs (fiches *fini*), avis visibles | M |
 | SOC-4 | Page d'un utilisateur : profil et fiches visibles, filtrables par type | M |
-| SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période. Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
+| SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période (fiches *fini* dont la date de fin tombe dans la période). Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
 | SOC-6 | Profil privé : les abonnements doivent être acceptés | C |
 | SOC-7 | J'aime et commentaires sur une fiche | C |
 | SOC-8 | Bloquer et signaler un utilisateur ou un avis | S |
@@ -235,7 +239,7 @@ En résumé :
 
 - `catalog_work` porte le tronc commun des œuvres. Il y a une table de détails par type (`catalog_book_details`, `catalog_film_details`, `catalog_series_details`), dont la cohérence avec le type de l'œuvre est garantie par une clé étrangère composite `(work_id, work_type)`.
 - `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours).
-- `entries_entry` porte les fiches : identifiant UUID généré par l'app, deux notes `smallint` de 0 à 5, champs spécifiques au type contrôlés par des contraintes `CHECK`, suppression logique (`deleted_at`) et `updated_at` comme curseur de synchronisation.
+- `entries_entry` porte les fiches : identifiant UUID généré par l'app, deux notes `smallint` de 0 à 5 facultatives (`NULL` = non notée), date de fin facultative, champs spécifiques au type contrôlés par des contraintes `CHECK`, suppression logique (`deleted_at`) et `updated_at` comme curseur de synchronisation.
 - `accounts_user` est un modèle utilisateur Django personnalisé (connexion par e-mail), `accounts_profile` porte le pseudo et la visibilité par défaut. Les tables `social_*` portent les abonnements, les blocages et les signalements.
 
 ## 5. API REST
@@ -300,9 +304,9 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 ### 6.2 Écrans
 
 1. **Accueil / connexion** : inscription, connexion, mot de passe oublié.
-2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, liste ou grille de visuels, tris et filtres, bouton « + ».
+2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ».
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
-4. **Fiche (édition)** : œuvre en tête, date, note objective (étoiles), note personnelle (cœurs), champs spécifiques au type (format, support, version, saisons vues), avis, tags, visibilité.
+4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis, tags, visibilité.
 5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
 6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, avis des autres utilisateurs.
 7. **Fil** : fiches des comptes suivis, filtre par type.
@@ -448,6 +452,10 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 12 | 2026-12-26 | Usage | **Gratuit et sans publicité** : usage non commercial, compatible avec les conditions de TMDB (attribution dans « À propos ») |
 | 13 | 2026-12-26 | Granularité des séries | **Une fiche par série**, avec le champ « saisons vues » (FIC-7, indispensable) |
 | 14 | 2026-12-26 | Mini-séries et téléfilms | Rangés dans *série* et *film*, comme dans TMDB |
+| 15 | 2026-12-26 | Notes facultatives | Les deux notes sont **facultatives** à l'ajout d'une œuvre ; *non notée* (`NULL`) est distinct de 0 et n'entre dans aucune moyenne (§ 3.5). Remplace en partie la décision 2 |
+| 16 | 2026-12-26 | Date de fin facultative | La date de fin est **facultative** et **vide par défaut** (plus de pré-remplissage à la date du jour) (§ 3.5) |
+| 17 | 2026-12-26 | Statut *à lire / à voir* | Nouveau statut **à lire** (livre) / **à voir** (film, série), **statut par défaut** d'une nouvelle fiche à la place de *fini* ; une fiche dans ce statut n'a pas de date de fin (FIC-3) |
+| 18 | 2026-12-26 | Périmètre | L'application recense les œuvres **à lire / à voir** et **en cours**, pas seulement celles **lues ou vues** (§ 1) |
 
 ### 11.2 Questions ouvertes
 

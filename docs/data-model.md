@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.1 validée**, 2026-12-26. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.2**, 2026-12-26 (notes et date de fin facultatives, statut `planned`). Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -14,7 +14,7 @@ Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Dj
 | Dates et heures | `timestamptz` ; `date` pour une date de fin de fiche | pas de `timestamp` sans fuseau |
 | Listes de valeurs | `text` + `CHECK (... IN (...))` | ensembles susceptibles d'évoluer (un type d'œuvre de plus, un support de plus) : plus simple à migrer qu'un `ENUM` |
 | Listes simples (auteurs, genres…) | tableaux `text[]` | ce sont des libellés affichés, pas des entités : pas de table de personnes en v1 |
-| Notes | `smallint` avec `CHECK (... BETWEEN 0 AND 5)` | entières de 0 à 5 |
+| Notes | `smallint` nullable avec `CHECK (... BETWEEN 0 AND 5)` | entières de 0 à 5, `NULL` = non notée (distinct de 0) |
 | Suppression d'une fiche | logique (`deleted_at`), purge physique après 90 jours | la synchronisation doit propager les suppressions |
 | Clés étrangères | toujours indexées | PostgreSQL ne le fait pas tout seul |
 | Nommage | `snake_case`, tables préfixées par l'app Django (`catalog_work`, `entries_entry`…) | convention Django |
@@ -317,10 +317,10 @@ CREATE TABLE entries_entry (
     user_id           bigint NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
     work_id           uuid NOT NULL,
     work_type         text NOT NULL CHECK (work_type IN ('book', 'film', 'series')),
-    finished_on       date NOT NULL,
-    status            text NOT NULL DEFAULT 'finished' CHECK (status IN ('finished', 'abandoned', 'in_progress')),
-    rating_objective  smallint NOT NULL CHECK (rating_objective BETWEEN 0 AND 5),
-    rating_personal   smallint NOT NULL CHECK (rating_personal BETWEEN 0 AND 5),
+    finished_on       date,                             -- NULL = pas de date de fin (défaut)
+    status            text NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'finished', 'abandoned')),
+    rating_objective  smallint CHECK (rating_objective BETWEEN 0 AND 5),   -- NULL = non notée
+    rating_personal   smallint CHECK (rating_personal BETWEEN 0 AND 5),    -- NULL = non notée
     review            text NOT NULL DEFAULT '' CHECK (char_length(review) <= 5000),
     quote             text NOT NULL DEFAULT '' CHECK (char_length(quote) <= 500),
     visibility        text NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'followers', 'public')),
@@ -345,7 +345,10 @@ CREATE TABLE entries_entry (
     CONSTRAINT entries_version_type      CHECK (language_version IS NULL OR work_type IN ('film', 'series')),
     CONSTRAINT entries_seasons_type      CHECK (seasons_watched IS NULL OR work_type = 'series'),
     CONSTRAINT entries_seasons_positive  CHECK (seasons_watched IS NULL OR 0 < ALL (seasons_watched)),
-    CONSTRAINT entries_seasons_max       CHECK (seasons_watched IS NULL OR cardinality(seasons_watched) <= 100)
+    CONSTRAINT entries_seasons_max       CHECK (seasons_watched IS NULL OR cardinality(seasons_watched) <= 100),
+
+    -- Une œuvre « à lire / à voir » n'a pas encore de date de fin
+    CONSTRAINT entries_planned_no_date   CHECK (status <> 'planned' OR finished_on IS NULL)
 );
 ```
 
@@ -354,6 +357,10 @@ Pourquoi recopier `work_type` dans la fiche :
 - les filtres par type (« Mes fiches », fil, classements) évitent une jointure.
 
 La clé étrangère composite `(work_id, work_type)` garantit que cette copie ne peut pas diverger du type de l'œuvre.
+
+Statut, date et notes :
+- `planned` est affiché « à lire » pour un livre et « à voir » pour un film ou une série ; c'est le statut par défaut d'une nouvelle fiche.
+- `finished_on`, `rating_objective` et `rating_personal` sont facultatifs. Une note `NULL` (non notée) n'est jamais traitée comme 0 : `avg()` et `count(col)` ignorent déjà les `NULL`, les classements par note filtrent sur `IS NOT NULL`.
 
 Règles vérifiées par l'application et pas par la base :
 - `finished_on` n'est pas dans le futur. Une contrainte `CHECK` ne peut pas dépendre de la date du jour de façon fiable.
@@ -366,8 +373,9 @@ Index, chacun justifié par une requête :
 -- Synchronisation : GET entries/?since=  (fiches d'un utilisateur modifiées depuis un instant, suppressions comprises)
 CREATE INDEX entries_sync_idx ON entries_entry (user_id, updated_at, id);
 
--- « Mes fiches » : les plus récentes d'abord, filtre par type
-CREATE INDEX entries_mine_idx ON entries_entry (user_id, work_type, finished_on DESC)
+-- « Mes fiches » : les plus récentes d'abord, filtre par type ; les fiches sans date de fin
+-- (NULLS FIRST, défaut de DESC) sont départagées par date de création
+CREATE INDEX entries_mine_idx ON entries_entry (user_id, work_type, finished_on DESC, created_at DESC)
     WHERE deleted_at IS NULL;
 
 -- Page d'une œuvre : moyennes et avis visibles ; aussi l'index de la clé étrangère work_id
@@ -378,10 +386,10 @@ CREATE INDEX entries_work_idx ON entries_entry (work_id, visibility)
 CREATE INDEX entries_shared_idx ON entries_entry (user_id, created_at DESC)
     WHERE deleted_at IS NULL AND visibility <> 'private';
 
--- Classements communautaires par type et période
+-- Classements communautaires par type et période (fiches finies et datées)
 CREATE INDEX entries_rankings_idx ON entries_entry (work_type, finished_on, work_id)
     INCLUDE (rating_objective, rating_personal)
-    WHERE deleted_at IS NULL AND visibility <> 'private';
+    WHERE deleted_at IS NULL AND visibility <> 'private' AND status = 'finished' AND finished_on IS NOT NULL;
 
 -- Purge des fiches supprimées depuis plus de 90 jours
 CREATE INDEX entries_deleted_idx ON entries_entry (deleted_at) WHERE deleted_at IS NOT NULL;
@@ -403,7 +411,7 @@ Une fiche est visible par un utilisateur `:me` si elle n'est pas supprimée et s
 
 et dans tous les cas s'il n'y a de blocage dans aucun des deux sens entre `:me` et l'auteur.
 
-Les moyennes et les classements ne comptent que `visibility IN ('followers', 'public')`, quel que soit le lecteur. Les classements exigent au moins `RANKINGS_MIN_ENTRIES` fiches partagées par œuvre (`HAVING count(*) >= 2` au lancement).
+Les moyennes et les classements ne comptent que `visibility IN ('followers', 'public')`, quel que soit le lecteur. Une moyenne ne compte que les fiches qui ont la note concernée (`IS NOT NULL`) ; le nombre de lecteurs ou de spectateurs et les classements « les plus lus / vus » ne comptent que `status = 'finished'`. Les classements exigent au moins `RANKINGS_MIN_ENTRIES` fiches partagées par œuvre (`HAVING count(*) >= 2` au lancement).
 
 ### 6.2 Tags
 

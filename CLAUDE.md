@@ -1,6 +1,6 @@
 # vulubu
 
-Application Android pour noter et partager les livres, films et séries qu'on a finis, avec son API Django.
+Application Android pour suivre, noter et partager les livres, films et séries (à lire ou à voir, en cours, lus ou vus), avec son API Django.
 Spécifications : `docs/specifications.md`. Modèle de données : `docs/data-model.md`.
 
 ## Structure
