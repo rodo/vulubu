@@ -1,0 +1,15 @@
+{
+  "numFound": 1,
+  "start": 0,
+  "docs": [
+    {
+      "key": "/works/OL82563W",
+      "title": "Le Petit Prince",
+      "author_name": ["Antoine de Saint-Exupéry"],
+      "first_publish_year": 1943,
+      "cover_i": 10708272,
+      "publisher": ["Gallimard"],
+      "number_of_pages_median": 97
+    }
+  ]
+}

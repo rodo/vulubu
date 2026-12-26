@@ -278,7 +278,7 @@ CREATE TABLE catalog_artwork (
     CONSTRAINT catalog_artwork_upload_has_user CHECK (provider <> 'upload' OR uploaded_by_id IS NOT NULL OR status <> 'ok')
 );
 CREATE INDEX catalog_artwork_todo_idx ON catalog_artwork (updated_at) WHERE status IN ('pending', 'error');   -- ADM-3, relances
-CREATE INDEX catalog_artwork_uploaded_by_idx ON catalog_artwork (uploaded_by_id);
+CREATE INDEX catalog_artwork_uploader_idx ON catalog_artwork (uploaded_by_id);
 ```
 
 - `kind` vaut `cover` pour un livre et `poster` pour un film ou une série. L'app le déduit aussi du type, mais le garder ici simplifie l'admin.
@@ -300,7 +300,7 @@ CREATE TABLE catalog_lookup_cache (
     fetched_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT catalog_lookup_cache_uniq UNIQUE (work_type, provider, query_key)
 );
-CREATE INDEX catalog_lookup_cache_fetched_idx ON catalog_lookup_cache (fetched_at);   -- purge
+CREATE INDEX catalog_lookup_fetched_idx ON catalog_lookup_cache (fetched_at);   -- purge
 ```
 
 - Écriture par `INSERT … ON CONFLICT (work_type, provider, query_key) DO UPDATE`.

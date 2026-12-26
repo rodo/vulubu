@@ -1,0 +1,20 @@
+{
+  "id": 1399,
+  "name": "Le Trône de fer",
+  "original_name": "Game of Thrones",
+  "original_language": "en",
+  "first_air_date": "2011-04-17",
+  "last_air_date": "2019-05-19",
+  "status": "Ended",
+  "number_of_seasons": 8,
+  "number_of_episodes": 73,
+  "episode_run_time": [60],
+  "overview": "Neuf familles nobles se battent pour le contrôle des terres de Westeros.",
+  "poster_path": "/7WUHnWGx5OO145IRxPDUkQSh4C7.jpg",
+  "genres": [{"name": "Drame"}],
+  "created_by": [{"name": "David Benioff"}, {"name": "D. B. Weiss"}],
+  "networks": [{"name": "HBO"}],
+  "origin_country": ["US"],
+  "credits": {"cast": [{"name": "Emilia Clarke", "order": 0}, {"name": "Kit Harington", "order": 1}]},
+  "external_ids": {"imdb_id": "tt0944947"}
+}

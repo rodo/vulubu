@@ -1,0 +1,28 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 1,
+  "items": [
+    {
+      "id": "B1hSG45JCX4C",
+      "volumeInfo": {
+        "title": "Dune",
+        "subtitle": "Le cycle de Dune 1",
+        "authors": ["Frank Herbert"],
+        "publisher": "Pocket",
+        "publishedDate": "2005-03-01",
+        "description": "<p>Sur <b>Arrakis</b>, la planète des sables…</p>",
+        "industryIdentifiers": [
+          {"type": "ISBN_10", "identifier": "2266155911"},
+          {"type": "ISBN_13", "identifier": "9782266155915"}
+        ],
+        "pageCount": 832,
+        "categories": ["Fiction"],
+        "imageLinks": {
+          "smallThumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=5&edge=curl",
+          "thumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1&edge=curl"
+        },
+        "language": "fr"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+from django.urls import path
+
+from . import views
+
+api_urlpatterns = [
+    path('auth/register/', views.RegisterView.as_view(), name='register'),
+    path('auth/token/', views.TokenView.as_view(), name='token'),
+    path('auth/token/refresh/', views.RefreshView.as_view(), name='token-refresh'),
+    path('auth/logout/', views.LogoutView.as_view(), name='logout'),
+    path('auth/password/reset/', views.PasswordResetView.as_view(), name='password-reset'),
+    path('auth/verify-email/resend/', views.ResendVerificationView.as_view(), name='verify-email-resend'),
+    path('me/', views.MeView.as_view(), name='me'),
+    path('me/avatar/', views.AvatarView.as_view(), name='me-avatar'),
+]
+
+app_name = 'accounts'
+urlpatterns = [
+    path('verify-email/<str:token>/', views.verify_email_page, name='verify-email'),
+    path('reset/<uidb64>/<token>/', views.PasswordResetConfirmPage.as_view(), name='password-reset-confirm'),
+    path('reset/done/', views.PasswordResetCompletePage.as_view(), name='password-reset-complete'),
+]

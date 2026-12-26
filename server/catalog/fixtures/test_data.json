@@ -1,0 +1,165 @@
+[
+  {
+    "model": "accounts.user",
+    "pk": 900001,
+    "fields": {
+      "email": "gatling@example.org",
+      "password": "pbkdf2_sha256$1500000$vulubutestdata$pKR8iQ0geU+FqtvNQx4/Ag2Zsr0B+tWFQu10PIy6Ftc=",
+      "email_verified_at": "2026-12-26T00:00:00Z",
+      "is_active": true,
+      "date_joined": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "accounts.profile",
+    "pk": 900001,
+    "fields": {
+      "pseudo": "gatling",
+      "bio": "Load-test account (test_data fixture).",
+      "default_visibility": "private",
+      "language": "fr",
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.work",
+    "pk": "01940000-0000-7000-8000-000000000001",
+    "fields": {
+      "type": "book",
+      "title": "Le Petit Prince",
+      "title_normalized": "le petit prince",
+      "year": 1943,
+      "original_language": "fr",
+      "genres": [],
+      "synopsis": "",
+      "source": "openlibrary",
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.bookdetails",
+    "pk": "01940000-0000-7000-8000-000000000001",
+    "fields": {
+      "work_type": "book",
+      "isbn13": "9782070612758",
+      "isbn10": "2070612759",
+      "authors": [
+        "Antoine de Saint-Exupéry"
+      ],
+      "publisher": "Gallimard",
+      "page_count": 97,
+      "openlibrary_id": "OL82563W"
+    }
+  },
+  {
+    "model": "catalog.artwork",
+    "pk": "01940000-0000-7000-8000-000000000001",
+    "fields": {
+      "kind": "cover",
+      "status": "none",
+      "attempts": 0,
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.work",
+    "pk": "01940000-0000-7000-8000-000000000002",
+    "fields": {
+      "type": "film",
+      "title": "Dune",
+      "title_normalized": "dune",
+      "year": 2021,
+      "original_language": "en",
+      "genres": [],
+      "synopsis": "",
+      "source": "tmdb",
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.filmdetails",
+    "pk": "01940000-0000-7000-8000-000000000002",
+    "fields": {
+      "work_type": "film",
+      "tmdb_id": 438631,
+      "imdb_id": "tt1160419",
+      "directors": [
+        "Denis Villeneuve"
+      ],
+      "cast_members": [
+        "Timothée Chalamet",
+        "Zendaya"
+      ],
+      "countries": [
+        "US",
+        "CA"
+      ],
+      "runtime_minutes": 156
+    }
+  },
+  {
+    "model": "catalog.artwork",
+    "pk": "01940000-0000-7000-8000-000000000002",
+    "fields": {
+      "kind": "poster",
+      "status": "none",
+      "attempts": 0,
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.work",
+    "pk": "01940000-0000-7000-8000-000000000003",
+    "fields": {
+      "type": "series",
+      "title": "Le Trône de fer",
+      "title_normalized": "le trone de fer",
+      "year": 2011,
+      "original_language": "en",
+      "genres": [],
+      "synopsis": "",
+      "source": "tmdb",
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  },
+  {
+    "model": "catalog.seriesdetails",
+    "pk": "01940000-0000-7000-8000-000000000003",
+    "fields": {
+      "work_type": "series",
+      "tmdb_id": 1399,
+      "imdb_id": "tt0944947",
+      "creators": [
+        "David Benioff",
+        "D. B. Weiss"
+      ],
+      "network": "HBO",
+      "countries": [
+        "US"
+      ],
+      "first_year": 2011,
+      "last_year": 2019,
+      "season_count": 8,
+      "episode_count": 73,
+      "episode_runtime_minutes": 60,
+      "source_status": "ended"
+    }
+  },
+  {
+    "model": "catalog.artwork",
+    "pk": "01940000-0000-7000-8000-000000000003",
+    "fields": {
+      "kind": "poster",
+      "status": "none",
+      "attempts": 0,
+      "created_at": "2026-12-26T00:00:00Z",
+      "updated_at": "2026-12-26T00:00:00Z"
+    }
+  }
+]

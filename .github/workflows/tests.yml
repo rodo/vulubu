@@ -78,6 +78,9 @@ jobs:
       - name: Check migrations are up to date
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Check the OpenAPI schema
+        run: python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yml
+
       - name: Run migrations
         run: python manage.py migrate
 

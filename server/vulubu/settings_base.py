@@ -20,9 +20,12 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.postgres',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
+    'drf_spectacular',
     'corsheaders',
     'procrastinate.contrib.django',
     'accounts',
+    'catalog',
 ]
 
 MIDDLEWARE = [
@@ -94,13 +97,83 @@ REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_THROTTLE_RATES': {
+        # specifications.md § 5: authentication per IP, lookup per user
+        'auth': '10/min',
+        'lookup': '30/min',
+    },
+    'EXCEPTION_HANDLER': 'vulubu.exceptions.api_exception_handler',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'vulubu API',
+    'DESCRIPTION': 'Rate and share the books, films and series you finished.',
+    'VERSION': '1',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SCHEMA_PATH_PREFIX': '/api/v1',
 }
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
     'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
 }
+
+# E-mail verification link lifetime (CPT-1).
+EMAIL_VERIFICATION_MAX_AGE = timedelta(days=3)
+
+# Catalogue providers (specifications.md § 3.4). Keys are empty here and set
+# from the environment in settings.dist.py: a provider without key is skipped.
+GOOGLE_BOOKS_API_KEY = ''
+TMDB_API_TOKEN = ''
+OMDB_API_KEY = ''
+CATALOG_PROVIDER_URLS = {
+    'openlibrary': 'https://openlibrary.org',
+    'openlibrary_covers': 'https://covers.openlibrary.org',
+    'googlebooks': 'https://www.googleapis.com/books/v1',
+    'tmdb': 'https://api.themoviedb.org/3',
+    'tmdb_images': 'https://image.tmdb.org/t/p/w780',
+    'omdb': 'https://www.omdbapi.com',
+    'tvmaze': 'https://api.tvmaze.com',
+}
+# Provider chains per work type: the first is the main one, the next ones
+# are fallbacks.
+CATALOG_PROVIDERS = {
+    'book': ['openlibrary', 'googlebooks'],
+    'film': ['tmdb_movie', 'omdb'],
+    'series': ['tmdb_tv', 'tvmaze'],
+}
+CATALOG_HTTP_TIMEOUT = 10  # seconds
+CATALOG_USER_AGENT = 'vulubu/0.1 (+https://github.com/rodo/vulubu)'
+CATALOG_LOOKUP_CACHE_DAYS = 30
+CATALOG_LOOKUP_MAX_RESULTS = 10
+# Artwork processing (VIS-1): largest side kept, thumbnail width, minimal
+# size of a real image (smaller files are placeholder pixels).
+ARTWORK_MAX_WIDTH = 600
+ARTWORK_THUMBNAIL_WIDTH = 200
+ARTWORK_MIN_BYTES = 1024
+ARTWORK_MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024
+ARTWORK_MAX_ATTEMPTS = 3
+# 429, 5xx and timeouts are retried later, more times than other errors.
+ARTWORK_MAX_TRANSIENT_ATTEMPTS = 10
+ARTWORK_RETRY_DELAY = 60  # seconds, when the provider gives no Retry-After
+# Artwork is only downloaded from these hosts (and their subdomains),
+# redirects included: the URLs come from provider answers.
+ARTWORK_ALLOWED_HOSTS = [
+    'openlibrary.org',
+    'archive.org',
+    'books.google.com',
+    'books.googleusercontent.com',
+    'image.tmdb.org',
+    'media-amazon.com',
+    'tvmaze.com',
+]
+# Uploaded images (avatars, artwork): size limit before re-encoding.
+UPLOAD_MAX_BYTES = 5 * 1024 * 1024
+AVATAR_SIZE = 256
 
 # Public URL of the site, used to build absolute URLs (artwork, e-mails).
 # Always set from the environment in settings.dist.py, never hard-coded.

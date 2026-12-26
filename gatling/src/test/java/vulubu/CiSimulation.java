@@ -5,6 +5,12 @@ import static io.gatling.javaapi.http.HttpDsl.*;
 
 import io.gatling.javaapi.core.*;
 import io.gatling.javaapi.http.*;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Simulation run by the CI on every pull request (.github/workflows/gatling.yml).
@@ -14,6 +20,21 @@ import io.gatling.javaapi.http.*;
 public class CiSimulation extends Simulation {
 
     String baseUrl = System.getProperty("baseUrl", "http://localhost:8000");
+
+    // Account of the test_data fixture (server/catalog/fixtures/test_data.json).
+    String email = System.getProperty("email", "gatling@example.org");
+    String password = System.getProperty("password", "gatling-load-test");
+
+    // Works of the test_data fixture, one per type.
+    String[] workIds = {
+        "01940000-0000-7000-8000-000000000001",
+        "01940000-0000-7000-8000-000000000002",
+        "01940000-0000-7000-8000-000000000003",
+    };
+
+    // One login before the load: password hashing is slow on purpose, and the
+    // read routes are what the p95 objective is about (specifications.md § 7).
+    static volatile String accessToken;
 
     HttpProtocolBuilder httpProtocol = http
         .baseUrl(baseUrl)
@@ -37,9 +58,48 @@ public class CiSimulation extends Simulation {
                 )
         );
 
+    ScenarioBuilder browseCatalogue = scenario("Browse catalogue")
+        .exec(session -> session.set("token", accessToken))
+        .exec(
+            http("GET /api/v1/me/")
+                .get("/api/v1/me/")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.pseudo").exists())
+        )
+        .foreach(java.util.Arrays.asList(workIds), "workId").on(
+            exec(
+                http("GET /api/v1/works/{id}/")
+                    .get("/api/v1/works/#{workId}/")
+                    .header("Authorization", "Bearer #{token}")
+                    .check(status().is(200), jsonPath("$.details").exists())
+            )
+        );
+
+    @Override
+    public void before() {
+        String body = "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}";
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/api/v1/auth/token/"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
+        try {
+            HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(request, HttpResponse.BodyHandlers.ofString());
+            Matcher matcher = Pattern.compile("\"access\"\\s*:\\s*\"([^\"]+)\"").matcher(response.body());
+            if (response.statusCode() != 200 || !matcher.find()) {
+                throw new IllegalStateException(
+                    "Login failed (" + response.statusCode() + "): is the test_data fixture loaded?");
+            }
+            accessToken = matcher.group(1);
+        } catch (java.io.IOException | InterruptedException e) {
+            throw new IllegalStateException("Login failed: " + e, e);
+        }
+    }
+
     {
         setUp(
-            appStart.injectOpen(rampUsers(100).during(10))
+            appStart.injectOpen(rampUsers(100).during(10)),
+            browseCatalogue.injectOpen(rampUsers(100).during(10))
         ).protocols(httpProtocol)
          .slos(
              slo.requests().errorRatio().is(0),

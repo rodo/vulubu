@@ -33,7 +33,20 @@ Scénario **App start** : ce que fait l'app au démarrage, sans compte.
 | `GET /api/v1/health/` | 200, `status = ok` |
 | `GET /api/v1/app/version/` | 200, champs `latest_build` et `latest_version` présents |
 
-Charge : 100 utilisateurs arrivés en 10 secondes.
+Scénario **Browse catalogue** : un utilisateur connecté consulte son profil, puis une œuvre de chaque type.
+
+| Requête | Vérification |
+|---|---|
+| `GET /api/v1/me/` | 200, champ `pseudo` présent |
+| `GET /api/v1/works/{id}/` (livre, film, série de la fixture) | 200, champ `details` présent |
+
+Le jeton est obtenu **une seule fois**, avant la charge (`before()`), avec le compte de la fixture `test_data` (`server/catalog/fixtures/test_data.json`). Le hachage des mots de passe est volontairement lent, et l'objectif de p95 porte sur les routes de lecture (specifications.md § 7). Compte et mot de passe se changent avec `-Demail=…` et `-Dpassword=…`. Sans la fixture, la simulation s'arrête avant la charge avec « Login failed ».
+
+`works/lookup` n'est pas testé ici : il appellerait les vrais fournisseurs (Open Library, TVmaze…).
+
+Charge : 100 utilisateurs arrivés en 10 secondes, pour chacun des deux scénarios.
+
+En local, sans toucher à sa base de développement : `uv run python manage.py testserver test_data --addrport 127.0.0.1:8011` (base de test jetable avec la fixture), puis `mvn gatling:test -DbaseUrl=http://127.0.0.1:8011`.
 
 Seuils (la simulation échoue au-delà) : **0 % d'échecs**, **p95 < 300 ms** (specifications.md § 7).
 
