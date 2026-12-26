@@ -104,6 +104,12 @@ android {
 //   -Ppartition=nav   only org.quiedeville.vulubu.ui.navigation.*
 //   -Ppartition=other everything else
 tasks.withType<Test>().configureEach {
+    // Robolectric loads the app classes through its own class loader:
+    // without this, JaCoCo records no coverage for them.
+    extensions.configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
     val partition = providers.gradleProperty("partition").orNull
     when (partition) {
         "nav" -> filter { includeTestsMatching("org.quiedeville.vulubu.ui.navigation.*") }
