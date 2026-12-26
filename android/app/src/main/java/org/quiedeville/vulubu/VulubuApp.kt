@@ -1,7 +1,7 @@
 package org.quiedeville.vulubu
 
 import android.app.Application
-import org.quiedeville.vulubu.data.auth.SecureTokenStore
+import org.quiedeville.vulubu.core.auth.SecureTokenStore
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 
 class VulubuApp : Application() {

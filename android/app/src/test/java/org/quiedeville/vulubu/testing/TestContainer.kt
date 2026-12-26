@@ -5,7 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import org.quiedeville.vulubu.AppContainer
 import org.quiedeville.vulubu.VulubuApp
-import org.quiedeville.vulubu.data.auth.SecureTokenStore
+import org.quiedeville.vulubu.core.auth.SecureTokenStore
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 
 /** Counts the sync requests instead of using WorkManager. */

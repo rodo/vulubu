@@ -2,10 +2,14 @@ package org.quiedeville.vulubu.testing
 
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.AppVersion
+import org.quiedeville.vulubu.core.api.AuthorDto
 import org.quiedeville.vulubu.core.api.CandidateDto
 import org.quiedeville.vulubu.core.api.EmailRequest
+import org.quiedeville.vulubu.core.api.EntryCounts
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
 import org.quiedeville.vulubu.core.api.ExternalWorkRequest
@@ -13,10 +17,16 @@ import org.quiedeville.vulubu.core.api.LoginRequest
 import org.quiedeville.vulubu.core.api.LookupResult
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.Me
+import org.quiedeville.vulubu.core.api.MePatch
+import org.quiedeville.vulubu.core.api.PasswordRequest
+import org.quiedeville.vulubu.core.api.PublicProfile
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
+import org.quiedeville.vulubu.core.api.SharedEntryDto
+import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.SyncPage
 import org.quiedeville.vulubu.core.api.TokenPair
+import org.quiedeville.vulubu.core.api.UserSummary
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.WorkDto
 import retrofit2.HttpException
@@ -108,8 +118,7 @@ class FakeApi : VulubuApi {
         return Response.success(Unit)
     }
 
-    override suspend fun me() =
-        Me("reader@example.org", true, "reader", defaultVisibility = "followers")
+    override suspend fun me() = me
 
     override suspend fun lookup(
         type: String,
@@ -205,6 +214,163 @@ class FakeApi : VulubuApi {
     }
 
     override suspend fun appVersion() = AppVersion(1, "0.1.0")
+
+    // ── Social (SOC-1 to SOC-4) and account ──────────────────────────
+
+    var me = Me("reader@example.org", true, "reader", defaultVisibility = "followers")
+    val people = linkedMapOf<String, String>() // pseudo -> bio
+    val following = mutableSetOf<String>()
+    val followers = mutableSetOf<String>()
+    val shared = mutableListOf<SharedEntryDto>()
+    var deletePassword = "good"
+    var exportBody = "{}"
+
+    fun addPerson(pseudo: String, bio: String = "") = also { people[pseudo] = bio }
+
+    /** Someone else's entry; `followers` entries need a subscription. */
+    fun sharedEntry(
+        id: String,
+        author: String,
+        workId: String,
+        visibility: String = "public",
+        review: String = ""
+    ) = works.getValue(workId).let { work ->
+        SharedEntryDto(
+            id = id,
+            author = AuthorDto(
+                author
+            ),
+            work = work, workType = work.type, finishedOn = "2026-11-20",
+            ratingObjective = 4, ratingPersonal = 5, review = review, visibility = visibility,
+            createdAt = tick()
+        ).also { shared += it }
+    }
+
+    private fun visible(entry: SharedEntryDto) = entry.author.pseudo == me.pseudo ||
+        entry.visibility == "public" ||
+        (entry.visibility == "followers" && entry.author.pseudo in following)
+
+    private fun pageOf(rows: List<SharedEntryDto>, cursor: String?): SharedEntryPage {
+        val sorted = rows.sortedByDescending { it.createdAt }
+        val start = cursor?.toInt() ?: 0
+        val page = sorted.drop(start).take(pageSize)
+        return SharedEntryPage(
+            page,
+            if (start + page.size <
+                sorted.size
+            ) {
+                "${start + page.size}"
+            } else {
+                null
+            }
+        )
+    }
+
+    private fun summary(pseudo: String) = UserSummary(
+        pseudo,
+        people[pseudo].orEmpty(),
+        isFollowing =
+        pseudo in following
+    )
+
+    override suspend fun updateMe(body: MePatch): Me {
+        calls += "patch-me"
+        me = me.copy(defaultVisibility = body.defaultVisibility ?: me.defaultVisibility)
+        return me
+    }
+
+    override suspend fun deleteAccount(body: PasswordRequest): Response<Unit> {
+        calls += "delete-account"
+        if (body.password != deletePassword) {
+            httpError(
+                400,
+                """{"detail":"Invalid input.","code":"invalid","errors":{"password":["Wrong password."]}}"""
+            )
+        }
+        return Response.success(204, Unit)
+    }
+
+    override suspend fun export(): ResponseBody {
+        calls += "export"
+        return exportBody.toResponseBody()
+    }
+
+    override suspend fun following() = following.sorted().map(::summary)
+
+    override suspend fun followers() = followers.sorted().map(::summary)
+
+    override suspend fun feed(type: String?, cursor: String?): SharedEntryPage {
+        calls += "feed:${type ?: ""}:${cursor ?: ""}"
+        return pageOf(
+            shared.filter {
+                it.author.pseudo in following &&
+                    visible(it) &&
+                    (type == null || it.workType == type)
+            },
+            cursor
+        )
+    }
+
+    override suspend fun workEntries(id: String, cursor: String?) =
+        pageOf(shared.filter { it.work.id == id && visible(it) }, cursor)
+
+    override suspend fun searchUsers(query: String) = people.keys.filter {
+        it.startsWith(query, ignoreCase = true) && it != me.pseudo
+    }.sorted().map(::summary)
+
+    override suspend fun user(pseudo: String): PublicProfile {
+        if (pseudo != me.pseudo &&
+            pseudo !in people
+        ) {
+            httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+        }
+        val mine = shared.filter { it.author.pseudo == pseudo && visible(it) }
+        return PublicProfile(
+            pseudo = pseudo,
+            bio = people[pseudo].orEmpty(),
+            isFollowing = pseudo in following,
+            isMe =
+            pseudo == me.pseudo,
+            followersCount = if (pseudo ==
+                me.pseudo
+            ) {
+                followers.size
+            } else if (pseudo in following) {
+                1
+            } else {
+                0
+            },
+            followingCount = if (pseudo == me.pseudo) following.size else 0,
+            entryCounts = EntryCounts(
+                book = mine.count { it.workType == "book" },
+                film = mine.count { it.workType == "film" },
+                series = mine.count { it.workType == "series" }
+            )
+        )
+    }
+
+    override suspend fun userEntries(pseudo: String, type: String?, cursor: String?) = pageOf(
+        shared.filter {
+            it.author.pseudo == pseudo &&
+                visible(it) &&
+                (type == null || it.workType == type)
+        },
+        cursor
+    )
+
+    override suspend fun follow(pseudo: String): Response<Unit> {
+        calls += "follow:$pseudo"
+        return Response.success(if (following.add(pseudo)) 201 else 200, Unit)
+    }
+
+    override suspend fun unfollow(pseudo: String): Response<Unit> {
+        calls += "unfollow:$pseudo"
+        following.remove(pseudo)
+        return Response.success(204, Unit)
+    }
+
+    override suspend fun adminStats(period: String): AdminStats =
+        httpError(403, """{"detail":"Forbidden.","code":"permission_denied"}""")
 
     companion object {
         val EMPTY_DETAILS = JsonObject(emptyMap())

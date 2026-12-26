@@ -112,6 +112,35 @@ public class CiSimulation extends Simulation {
                 .check(status().is(200), jsonPath("$.cursor").exists())
         );
 
+    // Lot L3: the social reads, where the visibility rule (EXISTS on follows)
+    // runs: the feed, the reviews of a work, the user's own page.
+    ScenarioBuilder socialReads = scenario("Social reads")
+        .exec(session -> session.set("token", accessToken))
+        .exec(
+            http("GET /api/v1/me/ (pseudo)")
+                .get("/api/v1/me/")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.pseudo").saveAs("pseudo"))
+        )
+        .exec(
+            http("GET /api/v1/feed/")
+                .get("/api/v1/feed/")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.results").exists())
+        )
+        .exec(
+            http("GET /api/v1/works/{id}/entries/")
+                .get("/api/v1/works/" + workIds[0] + "/entries/")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.results").exists())
+        )
+        .exec(
+            http("GET /api/v1/users/{pseudo}/")
+                .get("/api/v1/users/#{pseudo}/")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.is_me").is("true"))
+        );
+
     @Override
     public void before() {
         String body = "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}";
@@ -138,7 +167,8 @@ public class CiSimulation extends Simulation {
             appStart.injectOpen(rampUsers(100).during(10)),
             browseCatalogue.injectOpen(rampUsers(100).during(10)),
             // Writes are much rarer than reads.
-            syncEntries.injectOpen(rampUsers(30).during(10))
+            syncEntries.injectOpen(rampUsers(30).during(10)),
+            socialReads.injectOpen(rampUsers(20).during(10))
         ).protocols(httpProtocol)
          .slos(
              slo.requests().errorRatio().is(0),

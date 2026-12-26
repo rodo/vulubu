@@ -254,10 +254,14 @@ class WorkDetailSerializer(WorkSerializer):
 
     @extend_schema_field(WorkStatsSerializer)
     def get_stats(self, work) -> dict:
-        from django.db.models import Avg, Count
+        from django.db.models import Avg, Count, Q
 
-        figures = work.entries.filter(deleted_at__isnull=True, visibility__in=['followers', 'public']).aggregate(
-            entry_count=Count('id'), rating_objective_avg=Avg('rating_objective'),
+        from social.visibility import shared_entries
+
+        # data-model.md § 6.1: shared entries only, whoever reads; readers are
+        # the finished entries; an average skips the missing ratings.
+        figures = shared_entries().filter(work=work).aggregate(
+            entry_count=Count('id', filter=Q(status='finished')), rating_objective_avg=Avg('rating_objective'),
             rating_personal_avg=Avg('rating_personal'),
         )
         for key in ('rating_objective_avg', 'rating_personal_avg'):

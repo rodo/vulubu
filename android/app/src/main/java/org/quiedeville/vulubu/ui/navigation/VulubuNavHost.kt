@@ -1,6 +1,8 @@
 package org.quiedeville.vulubu.ui.navigation
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -10,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -31,11 +34,23 @@ import org.quiedeville.vulubu.ui.auth.AuthViewModel
 import org.quiedeville.vulubu.ui.auth.ForgotPasswordScreen
 import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
+import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
 import org.quiedeville.vulubu.ui.entry.EntryDetailScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
+import org.quiedeville.vulubu.ui.feed.FeedScreen
+import org.quiedeville.vulubu.ui.feed.FeedViewModel
+import org.quiedeville.vulubu.ui.people.PeopleMode
+import org.quiedeville.vulubu.ui.people.PeopleScreen
+import org.quiedeville.vulubu.ui.people.PeopleViewModel
+import org.quiedeville.vulubu.ui.profile.ProfileScreen
+import org.quiedeville.vulubu.ui.profile.ProfileViewModel
+import org.quiedeville.vulubu.ui.user.UserScreen
+import org.quiedeville.vulubu.ui.user.UserViewModel
+import org.quiedeville.vulubu.ui.work.WorkScreen
+import org.quiedeville.vulubu.ui.work.WorkViewModel
 
 @Composable
 fun VulubuNavHost(
@@ -100,7 +115,119 @@ fun VulubuNavHost(
                 onAdd = { type -> navController.navigate(Routes.add(type?.apiValue)) },
                 onOpen = { id -> navController.navigate(Routes.entry(id)) },
                 onSync = vm::refresh,
-                onLogout = vm::logout
+                onLogout = vm::logout,
+                onNavigate = { navController.goTop(it) }
+            )
+        }
+        composable(Routes.FEED) {
+            val vm = viewModel { FeedViewModel(container.social) }
+            val state by vm.pager.state.collectAsState()
+            val type by vm.type.collectAsState()
+            FeedScreen(
+                state,
+                type,
+                onType = vm::setType,
+                onLoadMore = vm.pager::loadMore,
+                onRefresh = vm.pager::refresh,
+                onAuthor = { navController.navigate(Routes.user(it)) },
+                onWork = { navController.navigate(Routes.work(it)) },
+                onSearchPeople = { navController.navigate(Routes.people(PeopleMode.SEARCH.name)) },
+                onNavigate = { navController.goTop(it) }
+            )
+        }
+        composable(Routes.PROFILE) {
+            val vm =
+                viewModel { ProfileViewModel(container.social, container.tokens.defaultVisibility) }
+            val state by vm.state.collectAsState()
+            val context = LocalContext.current
+            val exportLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json")
+            ) { uri -> if (uri != null) vm.export(context.contentResolver, uri) }
+            val scope = rememberCoroutineScope()
+            ProfileScreen(
+                state,
+                versionName,
+                onVisibility = vm::setDefaultVisibility,
+                onExport = { exportLauncher.launch("vulubu-export.json") },
+                onDelete = vm::deleteAccount,
+                onFollowing = { navController.navigate(Routes.people(PeopleMode.FOLLOWING.name)) },
+                onFollowers = { navController.navigate(Routes.people(PeopleMode.FOLLOWERS.name)) },
+                onLogout = { scope.launch { container.auth.logout() } },
+                onNavigate = { navController.goTop(it) }
+            )
+        }
+        composable(
+            Routes.WORK,
+            arguments = listOf(
+                navArgument("id") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val vm = viewModel { WorkViewModel(container.social, id) }
+            val work by vm.work.collectAsState()
+            val error by vm.error.collectAsState()
+            val reviews by vm.pager.state.collectAsState()
+            WorkScreen(
+                work,
+                error,
+                reviews,
+                LocalLocale.current.platformLocale,
+                onLoadMore = vm.pager::loadMore,
+                onRetry = vm::refresh,
+                onAuthor = { navController.navigate(Routes.user(it)) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            Routes.USER,
+            arguments = listOf(
+                navArgument("pseudo") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+            val pseudo = entry.arguments?.getString("pseudo").orEmpty()
+            val vm = viewModel { UserViewModel(container.social, pseudo) }
+            val profile by vm.profile.collectAsState()
+            val error by vm.error.collectAsState()
+            val type by vm.type.collectAsState()
+            val entries by vm.pager.state.collectAsState()
+            UserScreen(
+                pseudo,
+                profile,
+                error,
+                type,
+                entries,
+                onType = vm::setType,
+                onToggleFollow = vm::toggleFollow,
+                onLoadMore = vm.pager::loadMore,
+                onRetry = vm::refresh,
+                onWork = { navController.navigate(Routes.work(it)) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            Routes.PEOPLE,
+            arguments = listOf(
+                navArgument("mode") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+            val mode = PeopleMode.valueOf(
+                entry.arguments?.getString("mode") ?: PeopleMode.SEARCH.name
+            )
+            val vm = viewModel { PeopleViewModel(container.social, mode) }
+            val state by vm.state.collectAsState()
+            PeopleScreen(
+                mode,
+                state,
+                onSearch = vm::search,
+                onToggle = vm::toggleFollow,
+                onOpen = { navController.navigate(Routes.user(it)) },
+                onBack = { navController.popBackStack() }
             )
         }
         composable(
@@ -241,8 +368,23 @@ fun VulubuNavHost(
                         navController.popBackStack(Routes.ENTRIES, inclusive = false)
                     }
                 },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onWork = { navController.navigate(Routes.work(it)) }
             )
         }
+    }
+}
+
+/** Switch between the three tabs of the bottom bar, keeping a single copy of each. */
+private fun NavHostController.goTop(target: TopLevel) {
+    val route = when (target) {
+        TopLevel.ENTRIES -> Routes.ENTRIES
+        TopLevel.FEED -> Routes.FEED
+        TopLevel.PROFILE -> Routes.PROFILE
+    }
+    navigate(route) {
+        popUpTo(Routes.ENTRIES) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

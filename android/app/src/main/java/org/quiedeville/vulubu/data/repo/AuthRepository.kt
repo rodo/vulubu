@@ -5,7 +5,7 @@ import org.quiedeville.vulubu.core.api.LoginRequest
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
 import org.quiedeville.vulubu.core.api.VulubuApi
-import org.quiedeville.vulubu.data.auth.SecureTokenStore
+import org.quiedeville.vulubu.core.auth.SecureTokenStore
 
 /** CPT-1 to CPT-3: register, log in and out, forgotten password. */
 class AuthRepository(

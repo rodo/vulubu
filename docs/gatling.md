@@ -50,11 +50,20 @@ Scénario **Sync entries** : un utilisateur connecté crée une fiche (identifia
 
 Les utilisateurs virtuels partagent le compte de la fixture : la synchronisation de chacun renvoie aussi les fiches écrites par les autres dans la minute de recouvrement (`since` moins une minute), ce qui charge la route plus qu'un vrai utilisateur. Sur une base réelle, ce scénario laisse des fiches du compte de test (tag `gatling`).
 
+Scénario **Social reads** (lot L3) : les lectures où s'applique la règle de visibilité (`EXISTS` sur les abonnements).
+
+| Requête | Vérification |
+|---|---|
+| `GET /api/v1/me/` | 200, `pseudo` gardé pour la suite |
+| `GET /api/v1/feed/` | 200, champ `results` présent |
+| `GET /api/v1/works/{id}/entries/` (livre de la fixture) | 200, champ `results` présent |
+| `GET /api/v1/users/{pseudo}/` (le compte de la fixture) | 200, `is_me = true` |
+
 Le jeton est obtenu **une seule fois**, avant la charge (`before()`), avec le compte de la fixture `test_data` (`server/catalog/fixtures/test_data.json`). Le hachage des mots de passe est volontairement lent, et l'objectif de p95 porte sur les routes de lecture (specifications.md § 7). Compte et mot de passe se changent avec `-Demail=…` et `-Dpassword=…`. Sans la fixture, la simulation s'arrête avant la charge avec « Login failed ».
 
 `works/lookup` n'est pas testé ici : il appellerait les vrais fournisseurs (Open Library, TVmaze…).
 
-Charge : 100 utilisateurs arrivés en 10 secondes pour *App start* et *Browse catalogue*, 30 pour *Sync entries* (les écritures sont bien plus rares que les lectures). Le serveur de la CI est `runserver`, un thread et une connexion PostgreSQL par requête en cours : au-delà, la limite de connexions de PostgreSQL (100 par défaut) est atteinte.
+Charge : 100 utilisateurs arrivés en 10 secondes pour *App start* et *Browse catalogue*, 30 pour *Sync entries* et 20 pour *Social reads* (les écritures sont bien plus rares que les lectures). Le serveur de la CI est `runserver`, un thread et une connexion PostgreSQL par requête en cours : au-delà, la limite de connexions de PostgreSQL (100 par défaut) est atteinte.
 
 En local, sans toucher à sa base de développement : `uv run python manage.py testserver test_data --addrport 127.0.0.1:8011` (base de test jetable avec la fixture), puis `mvn gatling:test -DbaseUrl=http://127.0.0.1:8011`.
 

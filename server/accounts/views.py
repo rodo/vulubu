@@ -3,6 +3,8 @@ from django.contrib.auth import views as auth_views
 from django.core import signing
 from django.shortcuts import render
 from django.urls import reverse_lazy
+from django.utils.translation import gettext as _
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -20,7 +22,7 @@ from vulubu import images
 from . import services
 from .models import User
 from .serializers import (
-    AvatarSerializer, EmailSerializer, EmailTokenObtainPairSerializer, LogoutSerializer, MeSerializer,
+    AvatarSerializer, DeleteAccountSerializer, EmailSerializer, EmailTokenObtainPairSerializer, LogoutSerializer, MeSerializer,
     RegisterSerializer,
 )
 
@@ -109,6 +111,26 @@ class MeView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+    @extend_schema(request=DeleteAccountSerializer, responses={204: None})
+    def delete(self, request):
+        """CPT-6: delete my account; the password is asked again."""
+        serializer = DeleteAccountSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not request.user.check_password(serializer.validated_data['password']):
+            raise ValidationError({'password': [_('Wrong password.')]}, code='wrong_password')
+        services.delete_account(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ExportView(APIView):
+    """CPT-6: GET me/export/ — all my data, as a JSON file."""
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        response = Response(services.export_data(request.user))
+        response['Content-Disposition'] = 'attachment; filename="vulubu-export.json"'
+        return response
 
 
 class AvatarView(APIView):

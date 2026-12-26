@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 19:44+0100\n"
+"POT-Creation-Date: 2026-12-26 21:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,11 +58,11 @@ msgstr "abonnés"
 msgid "public"
 msgstr "publique"
 
-#: accounts/models.py:83 vulubu/settings_base.py:79
+#: accounts/models.py:83 vulubu/settings_base.py:81
 msgid "French"
 msgstr "Français"
 
-#: accounts/models.py:84 vulubu/settings_base.py:78
+#: accounts/models.py:84 vulubu/settings_base.py:80
 msgid "English"
 msgstr "Anglais"
 
@@ -204,6 +204,11 @@ msgid "This link is invalid or has expired. Ask for a new one from the app."
 msgstr ""
 "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis "
 "l'application."
+
+#: accounts/views.py:121
+#
+msgid "Wrong password."
+msgstr "Mot de passe incorrect."
 
 #: catalog/apps.py:8
 msgid "Catalogue"
@@ -527,10 +532,46 @@ msgstr "Seuls les films se voient au cinéma."
 msgid "This series has %(count)d seasons."
 msgstr "Cette série a %(count)d saisons."
 
-#: entries/views.py:30
+#: entries/views.py:30 vulubu/pagination.py:27
 msgid "Invalid cursor."
-msgstr "Curseur non valide."
+msgstr "Curseur invalide."
 
 #: entries/views.py:55
 msgid "Invalid date and time."
 msgstr "Date et heure non valides."
+
+#: social/apps.py:8
+msgid "Social"
+msgstr "Social"
+
+#: social/models.py:18
+#
+msgid "follow"
+msgstr "abonnement"
+
+#: social/models.py:19
+#
+msgid "follows"
+msgstr "abonnements"
+
+#: social/views.py:27
+#
+msgid "Unknown type."
+msgstr "Type inconnu."
+
+#: social/views.py:67
+msgid "Type at least 2 characters."
+msgstr "Saisissez au moins 2 caractères."
+
+#: social/views.py:103
+msgid "You cannot follow yourself."
+msgstr "Vous ne pouvez pas vous suivre vous-même."
+
+#: stats/apps.py:8
+msgid "Statistics"
+msgstr "Statistiques"
+
+#: stats/views.py:24
+#
+msgid "Unknown period."
+msgstr "Période inconnue."

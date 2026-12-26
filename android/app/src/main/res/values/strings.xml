@@ -139,4 +139,50 @@
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
     </plurals>
+
+    <!-- Lot 3: social, profile, settings -->
+    <string name="nav_entries">My entries</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_profile">Profile</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_follow">Follow</string>
+    <string name="action_unfollow">Following</string>
+    <string name="action_find_people">Find people</string>
+    <string name="action_work_page">Work page</string>
+    <string name="feed_title">Feed</string>
+    <string name="feed_empty">Nothing yet. Follow people to see what they read and watch.</string>
+    <string name="people_search_title">Find people</string>
+    <string name="people_none">Nobody yet.</string>
+    <string name="profile_following">Following</string>
+    <string name="profile_followers">Followers</string>
+    <string name="user_no_entries">No entry to show.</string>
+    <string name="work_no_reviews">No shared entry yet.</string>
+    <string name="work_avg_objective">Objective rating: %1$s / 5</string>
+    <string name="work_avg_personal">Personal rating: %1$s / 5</string>
+    <string name="settings_default_visibility">Visibility of new entries</string>
+    <string name="settings_data">My data</string>
+    <string name="settings_export">Export my data (JSON)</string>
+    <string name="settings_exported">Export saved.</string>
+    <string name="settings_delete_account">Delete my account</string>
+    <string name="settings_delete_warning">Your account, entries, tags and subscriptions will be deleted for good. Type your password to confirm.</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_sources_title">Data sources</string>
+    <string name="about_tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="about_tvmaze">Series data from TVmaze, licensed under CC BY-SA.</string>
+    <string name="about_openlibrary">Book data and covers from Open Library.</string>
+    <string name="about_googlebooks">Book data from Google Books.</string>
+    <string name="about_omdb">Film data from OMDb.</string>
+    <plurals name="user_followers">
+        <item quantity="one">%d follower</item>
+        <item quantity="other">%d followers</item>
+    </plurals>
+    <plurals name="user_following">
+        <item quantity="one">%d following</item>
+        <item quantity="other">%d following</item>
+    </plurals>
+    <plurals name="work_readers">
+        <item quantity="one">%d shared entry</item>
+        <item quantity="other">%d shared entries</item>
+    </plurals>
 </resources>

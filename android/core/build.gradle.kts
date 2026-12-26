@@ -35,7 +35,10 @@ android {
 }
 
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // Tokens encrypted at rest, shared by :app and :admin
+    api("androidx.security:security-crypto:1.1.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     // API client (specifications.md § 6.1)

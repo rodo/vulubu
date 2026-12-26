@@ -1,0 +1,250 @@
+package org.quiedeville.vulubu.ui.navigation
+
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
+import androidx.navigation.compose.ComposeNavigator
+import androidx.navigation.testing.TestNavHostController
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.quiedeville.vulubu.core.api.WorkStatsDto
+import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.repo.toEntity
+import org.quiedeville.vulubu.testing.TestEnv
+import org.quiedeville.vulubu.ui.add.BarcodeScanner
+import org.robolectric.annotation.Config
+
+/** Feed, people, user and work pages, profile settings (lot 3). */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h1400dp")
+class SocialNavTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var env: TestEnv
+    private lateinit var navController: TestNavHostController
+    private val dune = "01940000-0000-7000-8000-000000000001"
+    private val alien = "01940000-0000-7000-8000-000000000002"
+
+    @After
+    fun tearDown() = env.close()
+
+    private fun start() {
+        env = TestEnv(loggedIn = true)
+        env.api.addWork(dune)
+        env.api.addWork(alien, type = "film", title = "Alien", people = listOf("Ridley Scott"))
+        env.api.addPerson("alice", "Reads at night").addPerson("alix").addPerson("bob")
+        composeRule.setContent {
+            navController = TestNavHostController(LocalContext.current).apply {
+                navigatorProvider.addNavigator(ComposeNavigator())
+            }
+            VulubuNavHost(env.container, "0.3.0+3", navController, BarcodeScanner { _, _, _ -> })
+        }
+    }
+
+    private fun route() = navController.currentDestination?.route
+
+    private fun waitForText(text: String) {
+        try {
+            composeRule.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
+        } catch (e: Throwable) {
+            System.err.println("DEBUG route=" + route() + " calls=" + env.api.calls)
+            System.err.println(composeRule.onRoot(useUnmergedTree = true).printToString())
+            throw e
+        }
+    }
+
+    private fun waitForRoute(expected: String) = composeRule.waitUntil(5_000) {
+        route() == expected
+    }
+
+    private fun waitForTag(tag: String) =
+        composeRule.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
+
+    @Test
+    fun theFeedShowsWhatFollowedPeopleShareAndFiltersByType() {
+        start()
+        env.api.following += "alice"
+        env.api.sharedEntry("s1", "alice", dune, review = "A desert classic")
+        env.api.sharedEntry("s2", "alice", alien, visibility = "followers", review = "Still scary")
+        env.api.sharedEntry("s3", "bob", dune, review = "Not followed")
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        waitForRoute(Routes.FEED)
+        waitForText("A desert classic")
+        waitForText("Still scary")
+        composeRule.onNodeWithText("Not followed").assertDoesNotExist()
+        composeRule.onNodeWithText("Films").performClick()
+        composeRule.waitUntil(5_000) { "feed:film:" in env.api.calls }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTextCount("A desert classic") == 0
+        }
+        waitForText("Still scary")
+    }
+
+    @Test
+    fun anEmptyFeedLeadsToThePeopleSearchAndFollowing() {
+        start()
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        waitForText("Follow people")
+        composeRule.onNodeWithTag("search-people").performClick()
+        waitForRoute(Routes.PEOPLE)
+        composeRule.onNodeWithTag("people-query").performTextInput("al")
+        composeRule.onNodeWithTag("people-search").performClick()
+        waitForText("alix")
+        waitForText("Reads at night")
+        composeRule.onNodeWithTag("follow-alice").performClick()
+        composeRule.waitUntil(5_000) { "follow:alice" in env.api.calls }
+        assertTrue("alice" in env.api.following)
+        composeRule.onNodeWithText("Following").assertExists()
+    }
+
+    @Test
+    fun followingSomeoneRevealsTheirFollowersOnlyEntries() {
+        start()
+        env.api.sharedEntry("s1", "alice", dune, review = "Public review")
+        env.api.sharedEntry(
+            "s2",
+            "alice",
+            alien,
+            visibility = "followers",
+            review = "For my followers"
+        )
+        runBlocking { navController.navigate(Routes.user("alice")) }
+        waitForText("Public review")
+        composeRule.onNodeWithText("For my followers").assertDoesNotExist()
+        composeRule.onNodeWithTag("follow-button").performClick()
+        composeRule.waitUntil(5_000) { "follow:alice" in env.api.calls }
+        waitForText("For my followers")
+        waitForText("1 follower")
+        // A work of the list opens its page.
+        composeRule.onAllNodes(hasText("Alien")).onLast().performClick()
+        waitForRoute(Routes.WORK)
+    }
+
+    @Test
+    fun theWorkPageShowsAveragesAndReviewsFromMyEntry() {
+        start()
+        env.api.works[dune] = env.api.works.getValue(dune).copy(
+            stats = WorkStatsDto(
+                entryCount = 3,
+                ratingObjectiveAvg = 4.333,
+                ratingPersonalAvg = 3.0
+            )
+        )
+        env.api.sharedEntry("s1", "alice", dune, review = "A desert classic")
+        env.api.sharedEntry("s2", "bob", dune, visibility = "followers", review = "Hidden")
+        runBlocking {
+            env.db.works().upsert(env.api.works.getValue(dune).toEntity())
+            env.db.entries().upsert(
+                EntryEntity(
+                    "e1",
+                    dune,
+                    "book",
+                    "2026-12-01",
+                    ratingObjective = 4,
+                    ratingPersonal = 2,
+                    syncState = "synced",
+                    updatedAt = "x"
+                )
+            )
+        }
+        waitForText("Dune")
+        composeRule.onNodeWithText("Dune").performClick()
+        waitForRoute(Routes.ENTRY)
+        composeRule.onNodeWithTag("work-page").performClick()
+        waitForRoute(Routes.WORK)
+        waitForText("Objective rating: 4.3 / 5")
+        waitForText("Personal rating: 3.0 / 5")
+        waitForText("3 shared entries")
+        waitForText("A desert classic")
+        composeRule.onNodeWithText("Hidden").assertDoesNotExist()
+        composeRule.onNodeWithTag("author-alice").performClick()
+        waitForRoute(Routes.USER)
+    }
+
+    @Test
+    fun profileSettingsAndAttributions() {
+        start()
+        env.api.followers += "bob"
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForRoute(Routes.PROFILE)
+        waitForText("reader")
+        waitForText("1 follower · 0 following")
+        composeRule.onNodeWithTag("default-public").performClick()
+        composeRule.waitUntil(5_000) { "patch-me" in env.api.calls }
+        composeRule.waitUntil(5_000) { env.tokens.defaultVisibility == "public" }
+        composeRule.onRoot().performScrollToNodeIfAny("about-version")
+        waitForText("not endorsed or certified by TMDB")
+        waitForText("CC BY-SA")
+        waitForText("Version 0.3.0+3")
+        composeRule.onNodeWithTag("my-followers").performClick()
+        waitForRoute(Routes.PEOPLE)
+        waitForText("bob")
+    }
+
+    @Test
+    fun deletingTheAccountAsksThePasswordThenLogsOut() {
+        start()
+        runBlocking {
+            env.db.works().upsert(env.api.works.getValue(dune).toEntity())
+            env.db.entries().upsert(
+                EntryEntity(
+                    "e1",
+                    dune,
+                    "book",
+                    "2026-12-01",
+                    ratingObjective = 4,
+                    ratingPersonal = 2,
+                    syncState = "synced",
+                    updatedAt = "x"
+                )
+            )
+        }
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForTag("delete-account")
+        composeRule.onNodeWithTag("delete-account").performClick()
+        composeRule.onNodeWithTag("delete-password").performTextInput("wrong")
+        composeRule.onNodeWithTag("delete-confirm").performClick()
+        waitForText("Wrong password.")
+        assertEquals(Routes.PROFILE, route())
+        composeRule.onNodeWithTag("delete-password").performTextClearance()
+        composeRule.onNodeWithTag("delete-password").performTextInput("good")
+        composeRule.onNodeWithTag("delete-confirm").performClick()
+        waitForRoute(Routes.LOGIN)
+        assertNull(env.tokens.refresh)
+        composeRule.waitUntil(5_000) { runBlocking { env.db.entries().get("e1") } == null }
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(
+        text: String
+    ) = onAllNodes(hasText(text)).fetchSemanticsNodes().size
+
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.performScrollToNodeIfAny(
+        tag: String
+    ) {
+        try {
+            performScrollToNode(hasTestTag(tag))
+        } catch (_: AssertionError) {
+            // Not scrollable, or already visible.
+        }
+    }
+}

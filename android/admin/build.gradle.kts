@@ -133,6 +133,14 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+
+    // Charts of the dashboard (ADM-1)
+    implementation("com.patrykandpatrick.vico:compose-m3:3.4.0")
+    implementation("com.patrykandpatrick.vico:compose:3.4.0")
 
     // Testing
     testImplementation("junit:junit:4.13.2")
@@ -140,5 +148,7 @@ dependencies {
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test.ext:junit:1.3.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
