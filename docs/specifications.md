@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.15**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.16**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -30,7 +30,7 @@ Vocabulaire du document :
 - Autres types d'œuvres (jeux vidéo, BD en tant que type distinct, albums de musique, podcasts). Le modèle doit permettre d'en ajouter un sans refonte.
 - Fiche par épisode ou par saison d'une série : une série a une seule œuvre et une fiche par visionnage, avec les saisons vues (FIC-7).
 - Publicité, abonnement payant ou toute autre exploitation commerciale : vulubu est **gratuit et sans publicité** (condition d'usage de TMDB, § 7).
-- Vente, liens d'affiliation, « où regarder » (plateformes de streaming).
+- Vente par vulubu, liens d'affiliation, « où regarder » (plateformes de streaming). Les liens vers les librairies indépendantes (OEU-9) sont de simples liens, sans commission ni suivi.
 - Messagerie entre utilisateurs (une recommandation, SOC-10, porte un court message mais n'ouvre pas de conversation).
 - Import Goodreads / Babelio / Letterboxd / TV Time (envisagé en v2).
 
@@ -115,6 +115,7 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 | OEU-6 | Film et série : les résultats affichent l'année et le réalisateur ou le créateur, pour distinguer les homonymes et les remakes | M |
 | OEU-7 | Livre : scan en série (plusieurs livres à la suite sans quitter la caméra) | C |
 | OEU-8 | Film : scan du code-barres d'un DVD ou Blu-ray | C |
+| OEU-9 | Livre : « Acheter en librairie indépendante », un bouton par plateforme (Librairies indépendantes, Place des Libraires) qui ouvre la page du livre dans un onglet personnalisé du navigateur (Custom Tab, sinon le navigateur), jamais dans une WebView. URL construite à partir de l'ISBN-13, ou de l'ISBN-10 converti s'il est seul connu ; sans ISBN valide, rien n'est affiché ; jamais pour un film ou une série. Sur le détail de mes fiches (juste au-dessus de « Recommander »), la page de l'œuvre (sous l'ajout rapide) et la fiche partagée. Les plateformes sont une liste de données dans `:core` (nom, modèle d'URL avec `{isbn13}`) : en ajouter une est une ligne (décision 29, issue #42) | S |
 
 Règles du scan (OEU-3) :
 
@@ -326,13 +327,13 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ». La barre du haut ne garde que synchroniser, trier et filtrer.
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
-5. **Détail d'une fiche** : lecture seule ; dans la barre du haut, la page de l'œuvre, modifier et supprimer ; en bas de l'écran, un bouton « Recommander » (SOC-10, écran 12), sauf pour une œuvre saisie hors ligne que le serveur ne connaît pas encore.
-6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12).
+5. **Détail d'une fiche** : lecture seule ; dans la barre du haut, la page de l'œuvre, modifier et supprimer ; en bas de l'écran, pour un livre, les liens « Acheter en librairie indépendante » (OEU-9), puis un bouton « Recommander » (SOC-10, écran 12), sauf pour une œuvre saisie hors ligne que le serveur ne connaît pas encore.
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), liens vers les librairies indépendantes pour un livre (OEU-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12).
 7. **Fil** : fiches des comptes suivis, filtre par type ; dans la barre du haut, la boîte de réception des recommandations avec son badge (écran 13), qu'on retrouve aussi sur l'onglet *Fil* ; sur chaque fiche, le bouton divisé « + à lire / à voir ▾ » pour ajouter l'œuvre à ma liste (SOC-9). Toucher une fiche ouvre l'écran 11 ; le visuel et le titre ouvrent l'œuvre, l'auteur ouvre son profil.
 8. **Classements** : mon top et top communautaire, par type.
 9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches (avec le bouton divisé de SOC-9). Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
 10. **Réglages** (dans mon profil) : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) ; la déconnexion et la version sont en bas de page.
-11. **Fiche partagée** (ouverte depuis le fil, une page utilisateur ou la page d'une œuvre) : lecture seule ; auteur, œuvre, ajout rapide (SOC-9), statut et date, notes, format, support, version, saisons vues, visibilité, note partagée et citation ; « Signaler » dans la barre du haut, sauf sur mes propres fiches.
+11. **Fiche partagée** (ouverte depuis le fil, une page utilisateur ou la page d'une œuvre) : lecture seule ; auteur, œuvre, ajout rapide (SOC-9), liens vers les librairies indépendantes pour un livre (OEU-9), statut et date, notes, format, support, version, saisons vues, visibilité, note partagée et citation ; « Signaler » dans la barre du haut, sauf sur mes propres fiches.
 12. **Recommander** (depuis la page d'une œuvre ou le détail d'une de mes fiches) : abonnements mutuels à cocher, message facultatif (compteur sur 280), « Envoyer » ; sans abonnement mutuel, un texte explique qu'il en faut un (SOC-10).
 13. **Recommandations reçues** (depuis le fil) : expéditeur, date, œuvre (visuel, type, auteur ou réalisateur, année), message ; « Refuser » et « Accepter » (ou « Dans votre liste : &lt;statut&gt; » et « OK ») ; menu « Signaler » et « Bloquer &lt;pseudo&gt; ». Après le formulaire d'« Accepter », retour à cet écran.
 
@@ -489,6 +490,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 26 | 2026-12-27 | Bouton d'ajout rapide des fiches | Sur les fiches des listes, le « + » seul (peu lisible) devient un **bouton divisé** Material 3 (`SplitButtonLayout`, taille très petite, contour) : « + à lire / à voir » ajoute en un geste, la flèche ouvre *lu / vu*. Composant marqué expérimental (`ExperimentalMaterial3ExpressiveApi`) : à surveiller lors des mises à jour de Compose |
 | 27 | 2026-12-27 | Versions à la connexion (issue #37) | Pour choisir le minSdk et voir la vitesse des mises à jour, chaque connexion réussie de l'**app publiée** (mot de passe ou Google) enregistre le jour, la version de l'app et le niveau d'API Android, **sans aucun lien avec le compte** (ni utilisateur, ni IP, ni appareil, ni heure). Une ligne par connexion ; le rafraîchissement du jeton n'est pas compté, au prix de chiffres en retard sur les mises à jour (un utilisateur fidèle se reconnecte rarement). L'app d'admin et les versions debug n'envoient rien. En-têtes dédiés plutôt que le `User-Agent`, que nginx journalise avec l'IP. Lecture : ADM-7, admin Django, Munin ([data-model.md](data-model.md) § 11) |
 | 28 | 2026-12-27 | Recommander une œuvre (issue #33) | Entre **abonnements mutuels** seulement, jamais en cas de blocage, pour ne pas ouvrir un canal de spam. Boîte de réception **dans l'app** (badge sur l'onglet *Fil* et icône dans sa barre), sans notification push. L'acceptation est **déduite côté serveur** : toute fiche du destinataire pour l'œuvre qui arrive au serveur accepte ses recommandations en attente ; cela marche hors ligne (la fiche est synchronisée plus tard) et quel que soit le chemin d'ajout ; en attendant, l'app masque la recommandation acceptée. Envoi à plusieurs : les doublons en attente sont ignorés, mais un pseudo non mutuel ou le plafond quotidien (20 destinataires sur 24 h glissantes) refusent tout l'envoi. Le message (280 caractères) peut être signalé, et l'expéditeur bloqué, depuis la boîte de réception. Les recommandations répondues sont gardées (traces pour la modération). Le choix des destinataires est un écran et non une boîte de dialogue : place pour le clavier et une longue liste, et Robolectric ne sait pas tester un champ de saisie dans une boîte de dialogue. Ajouté ensuite au détail de mes propres fiches (écran 5) : on recommande surtout ce qu'on a lu ou vu, et la page de l'œuvre n'était qu'à un geste de plus, peu visible |
+| 29 | 2026-12-27 | Acheter en librairie indépendante (issue #42) | Deux plateformes au départ, Librairies indépendantes (Syndicat de la librairie française) et Place des Libraires, dont les pages produit se construisent avec l'ISBN-13. La liste est une donnée de `:core` et pas de l'interface : ajouter une plateforme est une entrée ; la faire venir du serveur (sans nouvelle version de l'app) reste pour plus tard. Les noms des plateformes sont des marques, non traduits ; seul le titre de la section l'est (anglais et français : l'app n'a pas encore d'espagnol). Ouverture dans un Custom Tab (`androidx.browser`) : l'utilisateur garde ses cookies et son panier du navigateur, sans WebView |
 
 ### 11.2 Questions ouvertes
 
@@ -510,4 +512,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.12 | 2026-12-27 | Ajout rapide des fiches par un bouton divisé au lieu du « + » (SOC-9, écrans 7 et 9, décision 26) | [specifications-v0.12.md](specifications-history/specifications-v0.12.md) |
 | v0.13 | 2026-12-27 | Versions de l'app et d'Android à la connexion, anonymes (ADM-7, § 5, décision 27, issue #37) | [specifications-v0.13.md](specifications-history/specifications-v0.13.md) |
 | v0.14 | 2026-12-27 | Recommander une œuvre à un abonnement mutuel ; boîte de réception et badge (SOC-10, SOC-8, § 5, écrans 6, 7, 12 et 13, décision 28, issue #33) | [specifications-v0.14.md](specifications-history/specifications-v0.14.md) |
-| v0.15 | 2026-12-27 | « Recommander » aussi depuis le détail de mes fiches (SOC-10, écrans 5 et 12, décision 28) | version actuelle |
+| v0.15 | 2026-12-27 | « Recommander » aussi depuis le détail de mes fiches (SOC-10, écrans 5 et 12, décision 28) | [specifications-v0.15.md](specifications-history/specifications-v0.15.md) |
+| v0.16 | 2026-12-27 | Liens d'achat en librairie indépendante pour les livres (OEU-9, écrans 5, 6 et 11, hors périmètre précisé, décision 29, issue #42) | version actuelle |

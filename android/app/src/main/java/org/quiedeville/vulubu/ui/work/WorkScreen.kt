@@ -37,6 +37,7 @@ import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
 import org.quiedeville.vulubu.ui.common.QuickAdd
@@ -44,6 +45,7 @@ import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.WorkQuickAdd
+import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 
 /** SOC-3: a work, its averages and the reviews I may read. */
@@ -197,6 +199,7 @@ private fun WorkHeader(work: WorkDto, locale: Locale, quickAdd: QuickAdd?) {
     }
     // SOC-9: the header carries the quick-add; the reviews below are all about this work.
     if (quickAdd != null) WorkQuickAdd(work, quickAdd, Modifier.padding(horizontal = 16.dp))
+    BookshopLinks(work.bookshopLinks(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     if (work.synopsis.isNotBlank()) {
         Text(
             work.synopsis,
