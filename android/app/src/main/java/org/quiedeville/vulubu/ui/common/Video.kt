@@ -4,10 +4,15 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -15,10 +20,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.WorkDto
@@ -73,5 +87,53 @@ fun openVideo(context: Context, url: String) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: ActivityNotFoundException) {
         openInBrowser(context, url)
+    }
+}
+
+/**
+ * A small mark of the video's platform, drawn rather than shipped as an image: YouTube's play
+ * button, Vimeo's "v" and Dailymotion's "d" on their brand colours.
+ */
+@Composable
+fun PlatformBadge(platform: String?, modifier: Modifier = Modifier, height: Dp = 14.dp) {
+    val name = when (platform) {
+        "youtube" -> "YouTube"
+        "vimeo" -> "Vimeo"
+        "dailymotion" -> "Dailymotion"
+        else -> return
+    }
+    val (background, width) = when (platform) {
+        "youtube" -> Color(0xFFFF0000) to height * 1.4f
+        "vimeo" -> Color(0xFF1AB7EA) to height
+        else -> Color(0xFF0A0A0A) to height
+    }
+    Box(
+        modifier
+            .size(width, height)
+            .clip(RoundedCornerShape(height / 4))
+            .background(background)
+            .semantics { contentDescription = name }
+            .testTag("platform-$platform"),
+        contentAlignment = Alignment.Center
+    ) {
+        if (platform == "youtube") {
+            Canvas(Modifier.size(height * 0.5f)) {
+                val triangle = Path().apply {
+                    moveTo(size.width * 0.15f, 0f)
+                    lineTo(size.width, size.height / 2)
+                    lineTo(size.width * 0.15f, size.height)
+                    close()
+                }
+                drawPath(triangle, Color.White)
+            }
+        } else {
+            Text(
+                if (platform == "vimeo") "v" else "d",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = with(LocalDensity.current) { (height * 0.8f).toSp() },
+                lineHeight = with(LocalDensity.current) { (height * 0.8f).toSp() }
+            )
+        }
     }
 }

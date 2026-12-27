@@ -54,17 +54,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.Rating
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.ui.common.PlatformBadge
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.TopLevel
@@ -212,15 +218,22 @@ private fun EntryRow(item: EntryWithWork, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        WorkArtwork(
-            type,
-            work.title,
-            work.people.firstOrNull(),
-            work.localArtwork,
-            work.thumbnailUrl ?: work.artworkUrl,
-            Modifier.width(56.dp),
-            width = 56.dp
-        )
+        Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            WorkArtwork(
+                type,
+                work.title,
+                work.people.firstOrNull(),
+                work.localArtwork,
+                work.thumbnailUrl ?: work.artworkUrl,
+                Modifier.width(56.dp),
+                width = 56.dp
+            )
+            if (type == WorkType.VIDEO) {
+                val platform = remember(work.detailsJson) { platformOf(work.detailsJson) }
+                // Below the thumbnail, never taller than the row: it takes no height of its own.
+                PlatformBadge(platform, Modifier.withoutHeight().padding(top = 6.dp))
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 work.title,
@@ -426,4 +439,15 @@ private fun MinRating(kind: RatingKind, value: Int, onChange: (Int) -> Unit) {
             })
         }
     }
+}
+
+/** The platform of a video, read from its stored details. */
+private fun platformOf(detailsJson: String): String? = runCatching {
+    VulubuJson.parseToJsonElement(detailsJson).jsonObject["platform"]?.jsonPrimitive?.contentOrNull
+}.getOrNull()
+
+/** Lays the content out normally, but tells the parent it is 0 high (it draws below). */
+private fun Modifier.withoutHeight(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    layout(placeable.width, 0) { placeable.place(0, 0) }
 }
