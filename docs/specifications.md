@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.8**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.9**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -315,15 +315,15 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 ### 6.2 Écrans
 
 1. **Accueil / connexion** : « Continuer avec Google » (choix du pseudo au premier passage), inscription, connexion par e-mail, mot de passe oublié.
-2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ».
+2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ». La barre du haut ne garde que synchroniser, trier et filtrer.
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
 6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, notes partagées des autres utilisateurs.
 7. **Fil** : fiches des comptes suivis, filtre par type.
 8. **Classements** : mon top et top communautaire, par type.
-9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches.
-10. **Réglages** : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) et version.
+9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches. Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
+10. **Réglages** (dans mon profil) : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) ; la déconnexion et la version sont en bas de page.
 
 ### 6.3 Hors ligne et synchronisation
 
@@ -486,4 +486,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.5 | 2026-12-26 | Livres, films et séries ; deux notes obligatoires ; date de fin pré-remplie ; statut *fini* par défaut | [specifications-v0.5.md](specifications-history/specifications-v0.5.md) |
 | v0.6 | 2026-12-26 | Notes et date de fin facultatives ; statut *à lire / à voir* par défaut ; périmètre élargi aux œuvres à lire / à voir et en cours (décisions 15 à 18) | [specifications-v0.6.md](specifications-history/specifications-v0.6.md) |
 | v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | [specifications-v0.7.md](specifications-history/specifications-v0.7.md) |
-| v0.8 | 2026-12-27 | Connexion Google (CPT-5, décision 21) ; paquet de la version debug (décision 22) ; publication sur le Play Store et pages publiques (décision 23) | version actuelle |
+| v0.8 | 2026-12-27 | Connexion Google (CPT-5, décision 21) ; paquet de la version debug (décision 22) ; publication sur le Play Store et pages publiques (décision 23) | [specifications-v0.8.md](specifications-history/specifications-v0.8.md) |
+| v0.9 | 2026-12-27 | Déconnexion et version déplacées de la barre de « Mes fiches » vers le bas du profil (écrans 2, 9 et 10, issue #16) | version actuelle |
