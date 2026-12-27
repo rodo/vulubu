@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.18**, 2026-12-27. Livres, films, séries et vidéos. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.19**, 2026-12-27. Livres, films, séries et vidéos ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -245,6 +245,26 @@ Règles de visibilité, appliquées **par le serveur** et jamais seulement par l
 - Une nouvelle fiche est **privée par défaut**. Pour que le partage vive malgré tout, l'écran d'édition affiche la visibilité bien en vue, avec un sélecteur en un geste. Au premier lancement, l'app propose aussi de changer la visibilité par défaut dans le profil, sans rien imposer.
 - Les classements ne mélangent jamais les types : un livre n'est pas comparé à un film.
 
+### 3.8 Bibliographies (issue #59)
+
+Une **bibliographie** est une liste d'œuvres choisie et ordonnée par ses auteurs : « Les grands space operas », « Pour découvrir le cinéma coréen ». Elle mélange tous les types (livres, films, séries, vidéos) et n'exige pas d'avoir une fiche pour chaque œuvre.
+
+| ID | Fonction | Prio |
+|---|---|---|
+| BIB-1 | Onglet **Bibliographies** dans la barre du bas, à la place de *Classements* : liste de mes bibliographies (celles dont je suis auteur), la plus récemment modifiée en premier. Les écrans de classement (CLA-3, SOC-5) restent dans le code mais ne sont plus accessibles ; leur sort sera décidé plus tard | S |
+| BIB-2 | Créer une bibliographie : un **titre** (200 caractères au plus), une **note publique** et une **note privée** (5 000 caractères au plus chacune), des **tags** et une **visibilité** *privée* (défaut) ou *publique* | S |
+| BIB-3 | Y ajouter des œuvres du catalogue, **50 au plus**, chacune une seule fois, avec un **commentaire** facultatif (1 000 caractères au plus) ; les retirer, les réordonner ; ajouter une œuvre depuis sa page (« Ajouter à une bibliographie ») | S |
+| BIB-4 | **Co-auteurs** : d'autres utilisateurs peuvent être ajoutés comme auteurs ; tous les auteurs modifient la bibliographie. Une bibliographie disparaît avec son dernier auteur | S |
+| BIB-5 | **Recherche** en haut de la liste : dans mes bibliographies (titre, tags, notes) et dans les bibliographies publiques des autres (titre, note publique) | S |
+| BIB-6 | Bibliographies publiques d'un utilisateur sur sa page (SOC-4) | C |
+
+Règles :
+
+- La **note privée** et les **tags** appartiennent à la bibliographie : ses auteurs les voient et les modifient, un lecteur ne les voit jamais. Ces tags sont **distincts** des tags des fiches.
+- *Privée* : visible de ses seuls auteurs. *Publique* : visible de tout utilisateur connecté, sauf en cas de blocage avec l'un de ses auteurs (SOC-8). Il n'y a pas de niveau *abonnés*.
+- En ligne seulement en v1 : pas de copie locale ni de synchronisation (§ 6.3).
+- Modèle de données : [data-model.md](data-model.md) § 12. Les règles des co-auteurs (qui ajoute, qui retire, invitation) seront précisées par l'issue #63.
+
 ## 4. Modèle de données (serveur)
 
 Le modèle de données détaillé (tables PostgreSQL, colonnes, contraintes, index, cycle de vie, modèle local Room) est dans un document à part : **[data-model.md](data-model.md)**.
@@ -255,6 +275,7 @@ En résumé :
 - `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours).
 - `entries_entry` porte les fiches : identifiant UUID généré par l'app, deux notes `smallint` de 0 à 5 facultatives (`NULL` = non notée), date de fin facultative, champs spécifiques au type contrôlés par des contraintes `CHECK`, suppression logique (`deleted_at`) et `updated_at` comme curseur de synchronisation.
 - `accounts_user` est un modèle utilisateur Django personnalisé (connexion par e-mail), `accounts_profile` porte le pseudo et la visibilité par défaut. Les tables `social_*` portent les abonnements, les blocages et les signalements.
+- Les tables `bibliographies_*` portent les bibliographies, leurs auteurs, leurs œuvres ordonnées et leurs tags (§ 3.8).
 
 ## 5. API REST
 
@@ -349,6 +370,7 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 ### 6.3 Hors ligne et synchronisation
 
 - Toute écriture se fait d'abord dans Room, avec un indicateur `syncState` (`synced`, `pending`, `deleting`).
+- Exception : les bibliographies (§ 3.8) passent directement par l'API, sans copie dans Room, en v1.
 - Le worker de synchronisation envoie d'abord les œuvres saisies à la main hors ligne (`POST works/` avec l'identifiant choisi par l'app ; si le serveur répond avec une œuvre déjà cataloguée, les fiches sont rattachées à celle-ci), puis les fiches `pending` (`PUT`, idempotent) et les suppressions (`DELETE`), puis tire `entries/?since=`.
 - Le curseur `since` est le `updated_at` de la dernière fiche reçue ; le serveur le recule d'une minute (les écritures concurrentes ne sont jamais perdues, l'app fusionne les doublons). Une page pleine renvoie `next`, à passer en `after` : la pagination se fait sur `(updated_at, id)`, sans recouvrement.
 - Une fiche locale `pending` ou `deleting` n'est pas écrasée par la version tirée : elle est plus récente et sera envoyée au prochain passage. Une fiche refusée par le serveur (400) reste locale, avec la raison affichée sur la fiche.
@@ -394,8 +416,8 @@ Comme dans batosurlo : la langue source est l'**anglais** (`res/values/strings.x
 ## 8. Serveur
 
 - Code dans `server/` : `manage.py`, projet `server/vulubu/` (settings, urls, `android_version.py`), apps Django à côté. Les commandes se lancent depuis `server/` (`uv run python manage.py …`).
-- Python 3.12+, Django, Django REST Framework, simplejwt, django-cors-headers, procrastinate (tâches de fond : visuels, e-mails, purges), Pillow, **PostgreSQL 18** (extension `pg_trgm`). Dépendances gérées par uv, avec un `requirements.txt` épinglé pour la CI.
-- Apps Django : `accounts`, `catalog` (œuvres, détails par type, visuels, lookup), `entries` (fiches), `social` (follow, feed, rankings), `stats` (API de l'app d'admin).
+- Python 3.12+, Django, Django REST Framework, simplejwt, django-cors-headers, procrastinate (tâches de fond : visuels, e-mails, purges), Pillow, **PostgreSQL 18** (extensions `pg_trgm` et `unaccent`, à installer avant la première migration : voir le README). Dépendances gérées par uv, avec un `requirements.txt` épinglé pour la CI.
+- Apps Django : `accounts`, `catalog` (œuvres, détails par type, visuels, lookup), `entries` (fiches), `bibliographies` (bibliographies, § 3.8), `social` (follow, feed, rankings), `stats` (API de l'app d'admin).
 - Dans `catalog`, un **fournisseur** par source (`OpenLibraryProvider`, `GoogleBooksProvider`, `TmdbMovieProvider`, `TmdbTvProvider`, `OmdbProvider`, `TvmazeProvider`) derrière une interface commune (`search`, `details`, `artwork_url`). Une chaîne de fournisseurs par type, définie dans les settings.
 - Visuels sur le **disque local** du serveur (`MEDIA_ROOT/artwork/`, nom de fichier = hash du contenu), servis directement par nginx avec un cache long (`Cache-Control: immutable`). Ils sont inclus dans la sauvegarde du serveur, avec la base.
 - `settings.dist.py` commité, `settings.py` local non commité ; variables `.env.example` (`DJANGO_SECRET_KEY`, `DB_*`, `SITE_URL`, `ALLOWED_HOSTS`, `GOOGLE_BOOKS_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`).
@@ -504,6 +526,8 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 30 | 2026-12-27 | Éditeur et collection d'un livre (issue #39) | Première correction du catalogue partagé par les utilisateurs, volontairement étroite : seulement l'éditeur et la collection d'un livre, seulement pour combler un vide, seulement par quelqu'un qui a le livre dans sa liste. Remplacer une valeur (qui peut être juste pour une autre édition) reste aux modérateurs, sur signalement (nouvelle cible : l'œuvre, nouveau motif `wrong_info`). La collection vient de `series_name` d'Open Library, qui désigne souvent une série d'histoires (« Dune Chronicles ») plutôt qu'une collection d'éditeur : accepté, un modérateur corrige au besoin. Saisie dans un écran et pas une boîte de dialogue (comme la décision 28). Libellés en anglais et en français seulement : l'app n'a pas encore d'espagnol |
 | 31 | 2026-12-27 | Vidéos (issue #17) | Trois plateformes aux liens stables (YouTube, Vimeo, Dailymotion), reconnues par motif d'URL ; une vidéo n'existe que par son lien, sans saisie manuelle. YouTube Data API facultative (1 unité de quota par vidéo) : sans clé ou hors quota, oEmbed suffit pour créer l'œuvre, la durée et la date viennent à la vérification de nuit. Miniature en lien, jamais stockée. Une tâche de nuit (3 h 30, 200 vidéos, les moins récemment vérifiées d'abord) marque les vidéos supprimées ou privées sans les retirer : les fiches restent. Les anciennes apps plantent sur un type inconnu : le serveur filtre selon l'en-tête `X-Vulubu-Types` plutôt que d'imposer une mise à jour. Les fiches d'une vidéo ont les quatre statuts et aucun champ propre |
 
+| 32 | 2026-12-27 | Bibliographies (issue #59) | Listes d'œuvres du catalogue, **co-éditées** par des utilisateurs (pas des noms libres), ordonnées, avec un commentaire par œuvre et **50 œuvres au plus**, plafond tenu par la base (positions de 0 à 49, uniques). Visibilité à **deux niveaux** seulement (*privée*, *publique*). La note privée et les tags appartiennent à la bibliographie et sont partagés par ses auteurs ; les tags sont séparés de ceux des fiches. En ligne seulement en v1, pour éviter les conflits de synchronisation entre co-auteurs. Nouvelle app Django `bibliographies`. L'onglet remplace *Classements* dans la barre du bas |
+
 ### 11.2 Questions ouvertes
 
 Aucune pour l'instant.
@@ -527,4 +551,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.15 | 2026-12-27 | « Recommander » aussi depuis le détail de mes fiches (SOC-10, écrans 5 et 12, décision 28) | [specifications-v0.15.md](specifications-history/specifications-v0.15.md) |
 | v0.16 | 2026-12-27 | Liens d'achat en librairie indépendante pour les livres (OEU-9, écrans 5, 6 et 11, hors périmètre précisé, décision 29, issue #42) | [specifications-v0.16.md](specifications-history/specifications-v0.16.md) |
 | v0.17 | 2026-12-27 | Éditeur et collection d'un livre : saisie, affichage, complément d'un champ vide, signalement d'une information erronée (OEU-10, SOC-8, § 5, écrans 5, 6, 11 et 14, décision 30, issue #39) | [specifications-v0.17.md](specifications-history/specifications-v0.17.md) |
-| v0.18 | 2026-12-27 | Type vidéo : YouTube, Vimeo, Dailymotion, ajout par lien ou par partage, bouton « Regarder sur… », vérification de nuit, filtrage des anciennes apps (§ 3.2, OEU-11 à 13, VIS-6, § 5, § 6.3, écrans 2, 3, 5, 6 et 11, décision 31, issue #17) | version actuelle |
+| v0.18 | 2026-12-27 | Type vidéo : YouTube, Vimeo, Dailymotion, ajout par lien ou par partage, bouton « Regarder sur… », vérification de nuit, filtrage des anciennes apps (§ 3.2, OEU-11 à 13, VIS-6, § 5, § 6.3, écrans 2, 3, 5, 6 et 11, décision 31, issue #17) | [specifications-v0.18.md](specifications-history/specifications-v0.18.md) |
+| v0.19 | 2026-12-27 | Bibliographies : liste d'œuvres co-éditée, ordonnée et commentée, notes publique et privée, tags, recherche ; onglet à la place de *Classements* (§ 3.8, § 4, § 8, décision 32, issues #59 et #60) | version actuelle |

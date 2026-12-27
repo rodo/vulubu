@@ -30,7 +30,7 @@ Prérequis : Python 3.12, [uv](https://docs.astral.sh/uv/), PostgreSQL (18 en pr
 cd server
 uv sync
 cp vulubu/settings.dist.py vulubu/settings.py   # non commité
-createdb vulubu
+createdb vulubu                                 # voir « Prérequis de la base de données » ci-dessous
 export DJANGO_SECRET_KEY=... DB_USER=... DB_PASSWORD=...   # voir deploy/.env.example
 uv run python manage.py migrate
 uv run python manage.py runserver
@@ -38,6 +38,32 @@ uv run python manage.py runserver
 
 Toutes les valeurs propres à une machine (secret, base, domaine, clés des fournisseurs) viennent de
 l'environnement : la liste est dans [deploy/.env.example](deploy/.env.example).
+
+### Prérequis de la base de données
+
+À faire une fois, **avant le premier `migrate`**, en développement comme en production.
+
+| Prérequis | Pourquoi |
+|---|---|
+| PostgreSQL **18** | `uuidv7()` sert de valeur par défaut aux identifiants des œuvres |
+| modules *contrib* de PostgreSQL | fournissent les extensions ci-dessous (inclus dans le paquet `postgresql-18` de Debian et d'Ubuntu, et dans l'image Docker officielle) |
+| extension **`pg_trgm`** | recherche approchée sur les titres du catalogue |
+| extension **`unaccent`** | recherche sans tenir compte des accents (recherche des bibliographies, issue #64) |
+| un rôle propriétaire de la base, avec `CREATEDB` | `manage.py test` crée et détruit la base `test_<nom>` |
+
+Les deux extensions sont *trusted* (PostgreSQL 13 et plus) : le propriétaire de la base peut les créer
+lui-même, et la migration du catalogue crée `pg_trgm` si elle manque. Pour ne dépendre d'aucun droit au
+moment des migrations, un superutilisateur les installe dans la base et dans `template1`. Les bases créées
+ensuite, dont celle des tests, en héritent :
+
+```bash
+sudo -u postgres createuser --createdb vulubu
+sudo -u postgres createdb --owner vulubu vulubu
+for db in vulubu template1; do
+  sudo -u postgres psql -d "$db" -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm' -c 'CREATE EXTENSION IF NOT EXISTS unaccent'
+done
+psql -d vulubu -c '\dx'   # vérifier : pg_trgm et unaccent sont listées
+```
 
 | Commande | Rôle |
 |---|---|

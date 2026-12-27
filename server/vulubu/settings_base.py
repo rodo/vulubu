@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     'accounts',
     'catalog',
     'entries',
+    'bibliographies',
     'social',
     'stats',
 ]

@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.9**, 2026-12-27 (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.10**, 2026-12-27 (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -19,7 +19,7 @@ Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Dj
 | Clés étrangères | toujours indexées | PostgreSQL ne le fait pas tout seul |
 | Nommage | `snake_case`, tables préfixées par l'app Django (`catalog_work`, `entries_entry`…) | convention Django |
 
-Extensions : **`pg_trgm`** (recherche approchée sur les titres dans le catalogue local).
+Extensions : **`pg_trgm`** (recherche approchée sur les titres dans le catalogue local) et **`unaccent`** (recherche sans tenir compte des accents, à partir de la recherche des bibliographies, issue #64). Elles sont un prérequis de la base : voir « Prérequis de la base de données » dans le [README](../README.md).
 
 ## 2. Vue d'ensemble
 
@@ -48,6 +48,12 @@ erDiagram
 
     entries_entry ||--o{ entries_entry_tags : ""
     entries_tag ||--o{ entries_entry_tags : ""
+
+    accounts_user ||--o{ bibliographies_author : "co-édite"
+    bibliographies_bibliography ||--|{ bibliographies_author : "auteurs"
+    bibliographies_bibliography ||--o{ bibliographies_item : "œuvres"
+    bibliographies_bibliography ||--o{ bibliographies_tag : "tags"
+    catalog_work ||--o{ bibliographies_item : "dans une bibliographie"
 ```
 
 | App Django | Tables |
@@ -56,6 +62,7 @@ erDiagram
 | `social` | `social_follow`, `social_block`, `social_report`, `social_recommendation` |
 | `catalog` | `catalog_work`, `catalog_book_details`, `catalog_film_details`, `catalog_series_details`, `catalog_video_details`, `catalog_artwork`, `catalog_lookup_cache` |
 | `entries` | `entries_entry`, `entries_tag`, `entries_entry_tags` |
+| `bibliographies` | `bibliographies_bibliography`, `bibliographies_author`, `bibliographies_item`, `bibliographies_tag` (§ 12) |
 | `stats` | `stats_login_version` (§ 11) ; le reste en requêtes d'agrégation sur les tables ci-dessus |
 | procrastinate | tables `procrastinate_*`, gérées par la bibliothèque |
 
@@ -529,7 +536,7 @@ CREATE INDEX entries_entry_tags_tag_idx ON entries_entry_tags (tag_id);   -- fil
 
 | Événement | Effet |
 |---|---|
-| Suppression d'un compte (CPT-6) | `accounts_user` supprimé : profil, identité Google, abonnements, blocages, fiches et tags supprimés en cascade ; œuvres et visuels conservés avec `created_by_id` / `uploaded_by_id` à `NULL` ; signalements faits conservés avec `reporter_id` à `NULL` ; recommandations envoyées et reçues supprimées en cascade |
+| Suppression d'un compte (CPT-6) | `accounts_user` supprimé : profil, identité Google, abonnements, blocages, fiches et tags supprimés en cascade ; œuvres et visuels conservés avec `created_by_id` / `uploaded_by_id` à `NULL` ; signalements faits conservés avec `reporter_id` à `NULL` ; recommandations envoyées et reçues supprimées en cascade ; lignes d'auteur de bibliographie supprimées, chaque bibliographie restée **sans auteur** supprimée avec ses œuvres et ses tags, les autres gardées avec `created_by_id` / `added_by_id` à `NULL` (§ 12) |
 | Suppression d'une fiche | `deleted_at = now()`, `updated_at = now()` ; purge physique après 90 jours |
 | Fusion de deux œuvres en double | fiches déplacées vers l'œuvre conservée, puis suppression de l'autre (dans une transaction, depuis l'admin Django) |
 | Cache des fournisseurs | purge des entrées de plus de 30 jours |
@@ -538,6 +545,7 @@ CREATE INDEX entries_entry_tags_tag_idx ON entries_entry_tags (tag_id);   -- fil
 | Vidéos (issue #17) | chaque nuit à 3 h 30 (queue `artwork`), les 200 vidéos les moins récemment vérifiées (`checked_at` nul d'abord) : `unavailable_at` posé si la plateforme répond 401, 403, 404 ou 410, effacé si la vidéo revient ; une plateforme injoignable laisse `checked_at` inchangé ; une vidéo YouTube créée par oEmbed est complétée (durée, date, chaîne) quand la clé `YOUTUBE_API_KEY` est configurée. Rien n'est supprimé : les fiches restent |
 | Jobs procrastinate | suppression des jobs terminés depuis plus de 3 mois (comme dans batosurlo) |
 | Recommandations (§ 4.4) | conservées sans purge une fois répondues ; supprimées avec le compte de l'expéditeur ou du destinataire, ou avec l'œuvre |
+| Bibliographies (§ 12) | une bibliographie disparaît avec son dernier auteur (départ ou suppression de compte) ; une œuvre supprimée sort des bibliographies qui la contenaient. Fusion de deux œuvres en double : déplacer aussi les lignes de `bibliographies_item` (en gardant une seule ligne par bibliographie) |
 | Versions à la connexion (§ 11) | conservées sans purge : anonymes, sans lien avec un compte, donc rien à supprimer avec un compte |
 
 Les purges sont des tâches périodiques procrastinate (queue `default`), lancées la nuit.
@@ -552,6 +560,7 @@ Estimation à un an, pour fixer les ordres de grandeur :
 | `catalog_work` (et détails) | quelques dizaines de milliers |
 | `entries_entry` | quelques centaines de milliers |
 | `catalog_lookup_cache` | quelques dizaines de milliers |
+| `bibliographies_item` | quelques dizaines de milliers (50 œuvres au plus par bibliographie) |
 
 Rien qui demande du partitionnement. Les classements et les moyennes se calculent à la volée grâce aux index partiels de § 6.1. Si une requête dépasse l'objectif de p95 (300 ms), une **vue matérialisée** des agrégats par œuvre, rafraîchie toutes les 15 minutes, sera la première optimisation, à mesurer avec Gatling avant d'être ajoutée.
 
@@ -567,6 +576,7 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 | `sync_meta` | le curseur de synchronisation (`cursor`), les types connus quand il a été posé (`types`, ex. `book,film,series,video` : un curseur posé avec moins de types est ignoré, issue #17), la date de la dernière synchronisation (`last_sync`) et le compte propriétaire des données locales (`account`) |
 
 - Les fiches des autres utilisateurs (fil, page d'une œuvre) ne sont pas stockées dans Room : elles passent par le cache HTTP.
+- Les bibliographies ne sont pas stockées dans Room en v1 : elles ne marchent qu'en ligne (§ 12).
 - Les visuels de mes fiches sont copiés dans le stockage interne de l'app ; le chemin local est une colonne de `work`.
 - Le schéma Room est exporté dans `android/app/schemas/` (versionné) ; chaque nouvelle version ajoute une migration et son test sous Robolectric (§ 9.3 de la spec).
 
@@ -596,3 +606,60 @@ Une ligne par connexion réussie (`auth/token/` ou `auth/google/`) de l'**app pu
 **Anonyme par construction** : ni utilisateur, ni adresse IP, ni identifiant d'appareil, et le **jour** seulement. Avec peu d'utilisateurs, une heure précise pourrait être rapprochée de `last_login` ou de `last_seen_at`. Les versions passent par des en-têtes dédiés et pas par le `User-Agent`, que les journaux de nginx gardent à côté de l'adresse IP.
 
 Lu dans l'app d'admin (`admin/stats/`, par version d'Android et par version de l'app), dans l'admin Django (lecture seule) et dans Munin (`vulubu_versions`, par tranches de niveau d'API ; le rôle `vulubu_munin` ne lit que `day` et `android_sdk`).
+
+## 12. Bibliographies (`bibliographies`, issue #60)
+
+Une bibliographie est une liste ordonnée d'œuvres du catalogue, tous types confondus, co-éditée par un ou plusieurs utilisateurs (specifications.md § 3.8). En ligne seulement en v1 : pas de table Room, identifiants `bigint` générés par le serveur.
+
+```sql
+CREATE TABLE bibliographies_bibliography (
+    id             bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    title          text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 200),
+    public_note    text NOT NULL DEFAULT '' CHECK (char_length(public_note) <= 5000),    -- visible de qui voit la bibliographie
+    private_note   text NOT NULL DEFAULT '' CHECK (char_length(private_note) <= 5000),   -- visible de ses seuls auteurs
+    visibility     text NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'public')),   -- pas de niveau « abonnés »
+    created_by_id  bigint REFERENCES accounts_user (id) ON DELETE SET NULL,              -- NULL = créateur parti, d'autres auteurs restent
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    updated_at     timestamptz NOT NULL DEFAULT now()                                    -- mis à jour par l'API à chaque modification
+);
+CREATE INDEX biblio_public_idx ON bibliographies_bibliography (updated_at DESC) WHERE visibility = 'public';
+CREATE INDEX biblio_created_by_idx ON bibliographies_bibliography (created_by_id);
+
+-- Les auteurs : chacun peut modifier la bibliographie ; le créateur est le premier
+CREATE TABLE bibliographies_author (
+    bibliography_id  bigint NOT NULL REFERENCES bibliographies_bibliography (id) ON DELETE CASCADE,
+    user_id          bigint NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
+    added_at         timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (bibliography_id, user_id)
+);
+CREATE INDEX biblio_author_user_idx ON bibliographies_author (user_id);   -- « mes bibliographies »
+
+-- Les œuvres, dans l'ordre choisi par les auteurs, chacune avec un commentaire facultatif
+CREATE TABLE bibliographies_item (
+    bibliography_id  bigint NOT NULL REFERENCES bibliographies_bibliography (id) ON DELETE CASCADE,
+    work_id          uuid NOT NULL REFERENCES catalog_work (id) ON DELETE CASCADE,
+    position         smallint NOT NULL CHECK (position >= 0 AND position < 50),   -- 50 œuvres au plus (BIB-3)
+    comment          text NOT NULL DEFAULT '' CHECK (char_length(comment) <= 1000),
+    added_by_id      bigint REFERENCES accounts_user (id) ON DELETE SET NULL,
+    added_at         timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (bibliography_id, work_id),                                       -- une œuvre une seule fois
+    CONSTRAINT bibliographies_item_position_uniq UNIQUE (bibliography_id, position) DEFERRABLE INITIALLY DEFERRED
+);
+CREATE INDEX biblio_item_work_idx ON bibliographies_item (work_id);
+CREATE INDEX biblio_item_added_by_idx ON bibliographies_item (added_by_id);
+
+-- Les tags d'une bibliographie, partagés par ses auteurs ; distincts des tags des fiches (entries_tag)
+CREATE TABLE bibliographies_tag (
+    id               bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    bibliography_id  bigint NOT NULL REFERENCES bibliographies_bibliography (id) ON DELETE CASCADE,
+    label            text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 50),
+    created_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX bibliographies_tag_label_uniq ON bibliographies_tag (bibliography_id, lower(label));   -- sert aussi d'index sur bibliography_id
+```
+
+- **Taille plafonnée par la base** : `position` va de 0 à 49 et est unique par bibliographie, donc une bibliographie a au plus 50 œuvres, même avec des ajouts concurrents. L'API garde les positions contiguës (0, 1, 2…) en les recompactant après un retrait.
+- **Contrainte d'unicité différée** sur `(bibliography_id, position)` : un réordonnancement réécrit toutes les positions dans une transaction et n'est vérifié qu'à la fin. Elle est déclarée dans `Meta.constraints` (`deferrable=Deferrable.DEFERRED`).
+- **Dernier auteur** : quand une ligne de `bibliographies_author` disparaît (départ, retrait ou suppression de compte) et qu'il ne reste aucun auteur, la bibliographie est supprimée avec ses œuvres et ses tags. C'est un signal Django (`post_delete` sur `BibliographyAuthor`) et pas un déclencheur : les cascades de Django sont faites par l'ORM, en Python.
+- **Lecture** : la note privée et les tags ne sont jamais renvoyés à un lecteur qui n'est pas auteur. Une bibliographie `public` est visible de tout utilisateur connecté, sauf en cas de blocage avec l'un de ses auteurs (SOC-8). Ces règles sont appliquées par l'API (issue #61).
+- **Recherche** (issue #64) : sur le titre, les tags et les deux notes pour mes bibliographies, sur le titre et la note publique pour les autres. Ses index (trigrammes, `unaccent`) seront ajoutés avec elle.
