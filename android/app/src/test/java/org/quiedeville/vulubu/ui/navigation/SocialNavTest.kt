@@ -219,7 +219,8 @@ class SocialNavTest {
         env.api.sharedEntry("s1", "alice", alien, note = "Still scary")
         composeRule.onNodeWithTag("nav-feed").performClick()
         waitForTag("quick-add-s1")
-        composeRule.onNodeWithTag("quick-add-s1").performClick()
+        // The arrow of the split button opens the other choice.
+        composeRule.onNodeWithTag("quick-add-more-s1").performClick()
         composeRule.onNodeWithTag("quick-add-finished").performClick()
         composeRule.waitUntil(5_000) { pendingEntries().size == 1 }
         val entry = pendingEntries().single()
@@ -265,6 +266,21 @@ class SocialNavTest {
         runBlocking { navController.navigate(Routes.sharedEntry("gone")) }
         waitForText("Not found.")
         waitForText("Retry")
+    }
+
+    @Test
+    fun theMainPartOfTheCardSplitButtonAddsToWatchInOneTap() {
+        start()
+        env.api.following += "alice"
+        env.api.sharedEntry("s1", "alice", alien, note = "Still scary")
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        waitForTag("quick-add-s1")
+        composeRule.onNodeWithTag("quick-add-s1").assert(hasText("To watch"))
+        composeRule.onNodeWithTag("quick-add-s1").performClick()
+        composeRule.waitUntil(5_000) { pendingEntries().size == 1 }
+        assertEquals("planned", pendingEntries().single().status)
+        waitForTag("my-entry-s1")
+        composeRule.onNodeWithTag("my-entry-s1").assert(hasText("In your list: To watch"))
     }
 
     @Test

@@ -1,21 +1,28 @@
 package org.quiedeville.vulubu.ui.common
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -26,9 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.R
@@ -119,7 +129,12 @@ fun WorkQuickAdd(work: WorkDto, quickAdd: QuickAdd, modifier: Modifier = Modifie
     }
 }
 
-/** On a shared entry card: a "+" opening the two statuses, or my status once I have one. */
+/**
+ * On a shared entry card: a split button. Its main part adds the work as
+ * "to read / to watch" in one tap; its arrow opens the other choice ("read / watched").
+ * Once I have an entry, my status takes its place.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CardQuickAdd(work: WorkDto, cardId: String, quickAdd: QuickAdd) {
     val type = WorkType.fromApiValue(work.type)
@@ -129,18 +144,55 @@ fun CardQuickAdd(work: WorkDto, cardId: String, quickAdd: QuickAdd) {
         return
     }
     var open by remember { mutableStateOf(false) }
+    val height = SplitButtonDefaults.ExtraSmallContainerHeight
+    val more = stringResource(R.string.quick_add_more)
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag("quick-add-$cardId")) {
-            Icon(Icons.Filled.Add, stringResource(R.string.quick_add))
-        }
+        SplitButtonLayout(
+            leadingButton = {
+                SplitButtonDefaults.OutlinedLeadingButton(
+                    onClick = { quickAdd.onAdd(work, EntryStatus.PLANNED) },
+                    modifier = Modifier.heightIn(min = height).testTag("quick-add-$cardId"),
+                    shapes = SplitButtonDefaults.leadingButtonShapesFor(height),
+                    contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(height)
+                ) {
+                    Icon(
+                        Icons.Filled.Add,
+                        null,
+                        Modifier.size(SplitButtonDefaults.leadingButtonIconSizeFor(height))
+                    )
+                    Spacer(Modifier.size(4.dp))
+                    Text(stringResource(EntryStatus.PLANNED.label(type)))
+                }
+            },
+            trailingButton = {
+                SplitButtonDefaults.OutlinedTrailingButton(
+                    checked = open,
+                    onCheckedChange = { open = it },
+                    modifier = Modifier.heightIn(min = height)
+                        .semantics { contentDescription = more }
+                        .testTag("quick-add-more-$cardId"),
+                    shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
+                    contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height)
+                ) {
+                    val rotation by animateFloatAsState(if (open) 180f else 0f)
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        null,
+                        Modifier.size(SplitButtonDefaults.trailingButtonIconSizeFor(height))
+                            .graphicsLayer { rotationZ = rotation }
+                    )
+                }
+            }
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            QuickAddStatuses.forEach { status ->
+            QuickAddStatuses.filter { it != EntryStatus.PLANNED }.forEach { status ->
                 DropdownMenuItem(
                     text = { Text(stringResource(status.label(type))) },
                     onClick = {
                         open = false
                         quickAdd.onAdd(work, status)
                     },
+                    leadingIcon = { Icon(Icons.Filled.Check, null) },
                     modifier = Modifier.testTag("quick-add-${status.apiValue}")
                 )
             }
