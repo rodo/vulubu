@@ -102,6 +102,13 @@ data class EntryTagEntity(
 @Entity(tableName = "sync_meta")
 data class SyncMetaEntity(@PrimaryKey val key: String, val value: String)
 
+/** One of my entries, reduced to what tells whether a work is already in my list. */
+data class MyEntry(
+    val id: String,
+    @ColumnInfo(name = "work_id") val workId: String,
+    val status: String
+)
+
 /** An entry with its work and tags, as the screens show it. */
 data class EntryWithWork(
     @Embedded val entry: EntryEntity,

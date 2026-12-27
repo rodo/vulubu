@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Avatar
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
+import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.pluralLabel
@@ -143,9 +145,11 @@ fun UserScreen(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onWork: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    quickAdd: QuickAdd? = null
 ) {
     Scaffold(
+        snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
         topBar = {
             TopAppBar(
                 title = { Text(pseudo) },
@@ -188,6 +192,7 @@ fun UserScreen(
             onLoadMore = onLoadMore,
             onRetry = onRetry,
             onReport = onReportEntry.takeIf { profile?.isMe == false },
+            quickAdd = quickAdd,
             modifier = Modifier.padding(padding),
             header = {
                 item {
