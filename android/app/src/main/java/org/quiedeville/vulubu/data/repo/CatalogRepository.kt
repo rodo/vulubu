@@ -71,6 +71,17 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
         api.lookup(type = WorkType.VIDEO.apiValue, url = url.trim())
 
     /** A catalogued work picked in the results: saved locally, returns its id. */
+    /**
+     * Refreshes the local copy of a work from the server: the server completes works after they
+     * were saved on the phone (a video's duration, a book's publisher), and the sync only brings
+     * a work again when one of my entries changes. A work written offline, not yet sent, is left.
+     */
+    suspend fun refresh(id: String) {
+        val local = works.get(id) ?: return
+        if (local.syncState != SyncState.SYNCED.value) return
+        keep(api.work(id))
+    }
+
     suspend fun keep(work: WorkDto): String {
         val existing = works.get(work.id)
         works.upsert(work.toEntity(localArtwork = existing?.localArtwork))
