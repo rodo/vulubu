@@ -7,13 +7,12 @@ from django.db.models.functions import Now
 from django.utils import timezone
 
 from accounts.models import Profile
-from catalog.models import Work, WorkType
+from catalog.models import Work, WorkType, work_prefetch, work_related
 
 from .models import Block, Follow, Recommendation, Report
 from .visibility import blocks_between, visible_entries
 
-ENTRY_RELATED = ('work__artwork', 'work__book_details', 'work__film_details', 'work__series_details',
-                 'work__video_details', 'user__profile')
+ENTRY_RELATED = (*work_related('work__'), 'user__profile')
 
 
 class CannotFollowSelf(Exception):
@@ -129,24 +128,24 @@ def feed(viewer, work_type=None):
           .exclude(user=viewer))
     if work_type:
         qs = qs.filter(work_type=work_type)
-    return qs.select_related(*ENTRY_RELATED)
+    return qs.select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
 
 
 def user_entries(viewer, author, work_type=None):
     qs = visible_entries(viewer).filter(user=author)
     if work_type:
         qs = qs.filter(work_type=work_type)
-    return qs.select_related(*ENTRY_RELATED)
+    return qs.select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
 
 
 def work_entries(viewer, work):
     """SOC-3: the entries of a work that I may read (others show their shared note)."""
-    return visible_entries(viewer).filter(work=work).select_related(*ENTRY_RELATED)
+    return visible_entries(viewer).filter(work=work).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
 
 
 def shared_entry(viewer, entry_id):
     """One entry I may read, as on a list (#34); None when it is hidden from me or does not exist."""
-    return visible_entries(viewer).filter(pk=entry_id).select_related(*ENTRY_RELATED).first()
+    return visible_entries(viewer).filter(pk=entry_id).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__')).first()
 
 
 def profile_figures(viewer, profile) -> dict:
@@ -218,8 +217,8 @@ def inbox(viewer):
     return (Recommendation.objects
             .filter(recipient=viewer, status=Recommendation.State.PENDING, sender__is_active=True)
             .exclude(Exists(blocked))
-            .select_related('sender__profile', 'work__artwork', 'work__book_details', 'work__film_details',
-                            'work__series_details', 'work__video_details')
+            .select_related('sender__profile', *work_related('work__'))
+            .prefetch_related(work_prefetch('work__'))
             .order_by('-created_at', '-id'))
 
 

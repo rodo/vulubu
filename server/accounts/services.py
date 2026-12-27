@@ -198,7 +198,7 @@ def export_data(user: User) -> dict:
                           Prefetch('bibliographyauthor_set', BibliographyAuthor.objects.select_related(
                               'user__profile').order_by('added_at'))))
     entries = (Entry.objects.filter(user=user, deleted_at__isnull=True)
-               .select_related('work', 'work__video_details').prefetch_related('tags')
+               .select_related('work', 'work__video_details', 'performance__venue').prefetch_related('tags')
                .order_by(F('finished_on').asc(nulls_last=True), 'created_at'))
     return {
         'exported_at': timezone.now().isoformat(),
@@ -229,6 +229,10 @@ def export_data(user: User) -> dict:
                 'medium': e.medium,
                 'language_version': e.language_version,
                 'seasons_watched': e.seasons_watched,
+                # Decision 33: the performance of a show, readable without the catalogue.
+                'performance': ({'id': str(e.performance_id), 'venue': e.performance.venue.name,
+                                 'starts_on': e.performance.starts_on.isoformat() if e.performance.starts_on else None}
+                                if e.performance_id else None),
                 'top_rank': e.top_rank,
                 'tags': sorted((t.label for t in e.tags.all()), key=str.lower),
                 'created_at': e.created_at.isoformat(),

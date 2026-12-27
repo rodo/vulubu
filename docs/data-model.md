@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.11**, 2026-12-27 (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.12**, 2026-12-27 (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -487,15 +487,18 @@ CREATE TABLE catalog_show_performance (
     CONSTRAINT catalog_show_performance_end_needs_start CHECK (ends_at IS NULL OR starts_at IS NOT NULL),
     CONSTRAINT catalog_show_performance_uniq UNIQUE NULLS NOT DISTINCT (work_id, venue_id, starts_on, starts_at)
 );
-CREATE INDEX catalog_show_performance_work_idx    ON catalog_show_performance (work_id, starts_on);    -- page du spectacle
-CREATE INDEX catalog_show_performance_venue_idx   ON catalog_show_performance (venue_id, starts_on);   -- recherche par commune (OEU-14)
-CREATE INDEX catalog_show_performance_creator_idx ON catalog_show_performance (created_by_id);
+CREATE INDEX catalog_perf_work_idx    ON catalog_show_performance (work_id, starts_on);    -- page du spectacle
+CREATE INDEX catalog_perf_venue_idx   ON catalog_show_performance (venue_id, starts_on);   -- recherche par commune (OEU-14)
+CREATE INDEX catalog_perf_creator_idx ON catalog_show_performance (created_by_id);
 ```
+
+- Les index s'appellent `catalog_perf_*` et non `catalog_show_performance_*` : Django limite le nom d'un index à 30 caractères.
 
 - Pas de `timestamptz` pour l'heure : une représentation se vit à l'heure locale, et son heure est souvent inconnue (16 % des fiches `TheaterEvent` de DATAtourisme n'en ont pas). D'où une `date`, des `time` facultatives et le fuseau du lieu. `ends_at` peut être plus petit que `starts_at` (spectacle qui finit après minuit) : pas de contrainte d'ordre.
 - `NULLS NOT DISTINCT` : deux représentations du même spectacle dans le même lieu, sans date, sont un doublon. L'API renvoie alors l'existante (`already_exists`).
 - La validité du fuseau (`zoneinfo`) est vérifiée par le sérialiseur, pas par la base.
 - Un spectacle a **au moins une représentation** : règle de l'API à la création (`POST works/`) et à la suppression d'une représentation (la dernière ne se supprime pas), pas une contrainte de la base.
+- `created_by_id` dit qui peut modifier ou supprimer la représentation : son créateur, ou l'équipe (`is_staff`). Après la suppression de son compte, seule l'équipe le peut.
 - Fusion de deux spectacles en double : les représentations passent à l'œuvre conservée (en sautant celles qui y existent déjà, et en déplaçant d'abord les fiches qui les citent).
 
 ### 5.7 `catalog_name_suggestion` : saisie prédictive des personnes

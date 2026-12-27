@@ -5,16 +5,17 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serial
 from rest_framework import serializers, status
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from vulubu.client import knows
 
 from . import services
-from .models import DETAILS_RELATED_NAME, Work, WorkType
+from .models import DETAILS_RELATED_NAME, Performance, Work, WorkType, work_prefetch
 from .serializers import (
     BookDetailsFillSerializer, ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer,
-    ManualWorkSerializer, WorkDetailSerializer, WorkSerializer,
+    ManualWorkSerializer, PerformanceSerializer, PerformanceWriteSerializer, ShowDetailsFillSerializer,
+    VenueSerializer, VenueWriteSerializer, WorkDetailSerializer, WorkSerializer,
 )
 
 
@@ -24,7 +25,22 @@ def user_language(user) -> str:
 
 
 # Issue #39: the names of the fields a reader may fill, as the app shows them.
-FILL_LABELS = {'publisher': gettext_lazy('publisher'), 'collection': gettext_lazy('collection')}
+FILL_LABELS = {
+    'publisher': gettext_lazy('publisher'), 'collection': gettext_lazy('collection'),
+    # OEU-18: the credits of a show.
+    'playwrights': gettext_lazy('playwrights'), 'directors': gettext_lazy('directors'),
+    'cast_members': gettext_lazy('cast'), 'performers': gettext_lazy('performers'),
+    'opening_acts': gettext_lazy('opening acts'), 'company': gettext_lazy('company'),
+}
+
+
+def _work(pk) -> Work:
+    """A work loaded for the API, with its details (and a show's performances)."""
+    work = get_object_or_404(Work, pk=pk)
+    queryset = Work.objects.select_related(DETAILS_RELATED_NAME[work.type], 'artwork')
+    if work.type == WorkType.SHOW:
+        queryset = queryset.prefetch_related(work_prefetch())
+    return queryset.get(pk=pk)
 
 
 class ProviderUnavailableError(APIException):
@@ -77,8 +93,8 @@ class WorkListView(APIView):
             work, created = self._create_external(request)
         else:
             work, created = self._create_manual(request)
-        work = Work.objects.select_related(DETAILS_RELATED_NAME[work.type], 'artwork').get(pk=work.pk)
-        return Response(WorkSerializer(work).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        return Response(WorkSerializer(_work(work.pk)).data,
+                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def _create_external(self, request):
         serializer = ExternalWorkSerializer(data=request.data)
@@ -101,11 +117,17 @@ class WorkListView(APIView):
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
         work_type, details, work_id = data.pop('type'), data.pop('details'), data.pop('id', None)
+        performances = data.pop('performances')
         try:
-            return services.create_work(work_type, data, details, request.user, work_id=work_id)
+            return services.create_work(work_type, data, details, request.user, work_id=work_id,
+                                        performances=performances)
         except services.WorkConflict:
             raise serializers.ValidationError(
                 {'id': [_('This id is already used by another work.')]}, code='conflict',
+            ) from None
+        except services.PerformanceConflict:
+            raise serializers.ValidationError(
+                {'performances': [_('A performance id is already used by another show.')]}, code='conflict',
             ) from None
 
 
@@ -114,15 +136,18 @@ class WorkDetailView(APIView):
 
     @extend_schema(responses=WorkDetailSerializer)
     def get(self, request, pk):
-        work = get_object_or_404(Work.objects.select_related('artwork'), pk=pk)
+        work = _work(pk)
         if not knows(request, work.type):
             raise NotFound()
         return Response(WorkDetailSerializer(work).data)
 
     @extend_schema(request=BookDetailsFillSerializer, responses=WorkDetailSerializer)
     def patch(self, request, pk):
-        """Issue #39: fill the missing publisher or collection of a book in my list (staff: replace)."""
+        """Issue #39: fill the missing publisher or collection of a book in my list (staff: replace).
+        OEU-18: the same for the credits of a show."""
         work = get_object_or_404(Work, pk=pk)
+        if work.type == WorkType.SHOW:
+            return self._patch_show(request, work)
         serializer = BookDetailsFillSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -138,3 +163,120 @@ class WorkDetailView(APIView):
                                       % {'fields': ', '.join(str(FILL_LABELS[name]) for name in e.fields)}]},
                 code='already_set') from None
         return Response(WorkDetailSerializer(work).data)
+
+    def _patch_show(self, request, work):
+        if not knows(request, work.type):
+            raise NotFound()
+        serializer = ShowDetailsFillSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            work = services.fill_show_details(request.user, work, serializer.validated_data['details'])
+        except services.NotAllowed:
+            raise PermissionDenied(_('Add this show to your list to complete it.')) from None
+        except services.AlreadySet as e:
+            raise ValidationError(
+                {'non_field_errors': [_('Already filled in: %(fields)s. Report it if it is wrong.')
+                                      % {'fields': ', '.join(str(FILL_LABELS[name]) for name in e.fields)}]},
+                code='already_set') from None
+        except services.NotForKind as e:
+            raise ValidationError({name: [_('This field does not exist for this kind of show.')] for name in e.fields},
+                                  code='not_for_kind') from None
+        return Response(WorkDetailSerializer(work).data)
+
+
+class VenueThrottle(UserRateThrottle):
+    """specifications.md § 5: 60 requests per minute and per user. The rate is set here and
+    not in DEFAULT_THROTTLE_RATES, which a deployed settings.py may replace without it."""
+
+    scope = 'venues'
+    rate = '60/min'
+
+
+def _show_or_404(request, pk) -> Work:
+    work = get_object_or_404(Work, pk=pk)
+    if not knows(request, work.type):
+        raise NotFound()
+    if work.type != WorkType.SHOW:
+        raise ValidationError({'non_field_errors': [_('Only a show has performances.')]}, code='not_a_show')
+    return work
+
+
+class WorkPerformancesView(APIView):
+    """OEU-18: add a performance to a show already in the catalogue."""
+
+    @extend_schema(request=PerformanceWriteSerializer, responses={200: PerformanceSerializer, 201: PerformanceSerializer})
+    def post(self, request, pk):
+        work = _show_or_404(request, pk)
+        serializer = PerformanceWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            performance, outcome = services.add_performance(work, serializer.validated_data, request.user)
+        except services.PerformanceConflict:
+            raise ValidationError({'id': [_('This id is already used by another show.')]}, code='conflict') from None
+        performance = Performance.objects.select_related('venue').get(pk=performance.pk)
+        data = PerformanceSerializer(performance).data
+        if outcome == services.DUPLICATE:
+            # The same venue, date and time: the existing performance, said so.
+            data = {**data, 'code': 'already_exists'}
+        return Response(data, status=status.HTTP_201_CREATED if outcome == services.CREATED else status.HTTP_200_OK)
+
+
+class PerformanceDetailView(APIView):
+    """Change or delete one of my performances; staff: any of them."""
+
+    def _performance(self, request, pk, performance_id) -> Performance:
+        work = _show_or_404(request, pk)
+        return get_object_or_404(Performance.objects.select_related('venue'), pk=performance_id, work=work)
+
+    @extend_schema(request=PerformanceWriteSerializer, responses=PerformanceSerializer)
+    def patch(self, request, pk, performance_id):
+        performance = self._performance(request, pk, performance_id)
+        serializer = PerformanceWriteSerializer(data=request.data, partial=True, editing=performance)
+        serializer.is_valid(raise_exception=True)
+        try:
+            performance = services.update_performance(request.user, performance, serializer.validated_data)
+        except services.NotAllowed:
+            raise PermissionDenied(_('Only who added this performance may change it.')) from None
+        except services.PerformanceConflict:
+            raise ValidationError({'non_field_errors': [_('This show already has this performance.')]},
+                                  code='already_exists') from None
+        performance = Performance.objects.select_related('venue').get(pk=performance.pk)
+        return Response(PerformanceSerializer(performance).data)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk, performance_id):
+        performance = self._performance(request, pk, performance_id)
+        try:
+            services.delete_performance(request.user, performance)
+        except services.NotAllowed:
+            raise PermissionDenied(_('Only who added this performance may delete it.')) from None
+        except services.LastPerformance:
+            raise ValidationError({'non_field_errors': [_('A show keeps at least one performance.')]},
+                                  code='last_performance') from None
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class VenueListView(APIView):
+    """OEU-17: known venues by name (and town), or a new venue."""
+
+    throttle_classes = [VenueThrottle]
+
+    @extend_schema(
+        parameters=[OpenApiParameter('q', str, required=True, description='part of the name, 2 characters or more'),
+                    OpenApiParameter('city', str, description='a town name or its INSEE code')],
+        responses=VenueSerializer(many=True),
+    )
+    def get(self, request):
+        query = (request.query_params.get('q') or '').strip()
+        if len(query) < 2:
+            raise ValidationError({'q': [_('Type at least 2 characters.')]}, code='too_short')
+        city = (request.query_params.get('city') or '').strip()[:200] or None
+        return Response(VenueSerializer(services.search_venues(query[:200], city), many=True).data)
+
+    @extend_schema(request=VenueWriteSerializer, responses={200: VenueSerializer, 201: VenueSerializer})
+    def post(self, request):
+        serializer = VenueWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        venue, created = services.create_venue(data, request.user, venue_id=data.pop('id', None))
+        return Response(VenueSerializer(venue).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)

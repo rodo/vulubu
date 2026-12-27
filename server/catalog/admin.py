@@ -1,6 +1,8 @@
 from django.contrib import admin
 
-from .models import Artwork, BookDetails, FilmDetails, LookupCache, SeriesDetails, VideoDetails, Work
+from .models import (
+    Artwork, BookDetails, FilmDetails, LookupCache, Performance, SeriesDetails, ShowDetails, Venue, VideoDetails, Work,
+)
 
 
 class BookDetailsInline(admin.StackedInline):
@@ -24,6 +26,22 @@ class VideoDetailsInline(admin.StackedInline):
     readonly_fields = ['platform', 'video_id', 'url', 'unavailable_at', 'checked_at']
 
 
+class ShowDetailsInline(admin.StackedInline):
+    model = ShowDetails
+    can_delete = False
+    readonly_fields = ['datatourisme_uuid', 'datatourisme_producer']
+
+
+class PerformanceInline(admin.TabularInline):
+    """The performances of a show (decision 33); a show keeps at least one."""
+
+    model = Performance
+    extra = 0
+    fields = ['id', 'venue', 'hall', 'starts_on', 'starts_at', 'ends_at', 'timezone', 'canceled', 'created_by']
+    readonly_fields = ['created_by']
+    raw_id_fields = ['venue']
+
+
 class ArtworkInline(admin.StackedInline):
     model = Artwork
     can_delete = False
@@ -31,7 +49,7 @@ class ArtworkInline(admin.StackedInline):
 
 
 INLINES = {'book': BookDetailsInline, 'film': FilmDetailsInline, 'series': SeriesDetailsInline,
-           'video': VideoDetailsInline}
+           'video': VideoDetailsInline, 'show': ShowDetailsInline}
 
 
 @admin.register(Work)
@@ -46,7 +64,11 @@ class WorkAdmin(admin.ModelAdmin):
         if obj is None:
             return []
         # A video's thumbnail is a link of its details, not a stored artwork (issue #17).
-        return [INLINES[obj.type]] if obj.type == 'video' else [INLINES[obj.type], ArtworkInline]
+        if obj.type == 'video':
+            return [INLINES[obj.type]]
+        if obj.type == 'show':
+            return [INLINES[obj.type], PerformanceInline, ArtworkInline]
+        return [INLINES[obj.type], ArtworkInline]
 
 
 @admin.register(Artwork)
@@ -62,3 +84,22 @@ class LookupCacheAdmin(admin.ModelAdmin):
     list_display = ['work_type', 'provider', 'query_key', 'fetched_at']
     list_filter = ['work_type', 'provider']
     search_fields = ['query_key']
+
+
+@admin.register(Venue)
+class VenueAdmin(admin.ModelAdmin):
+    list_display = ['name', 'city', 'postal_code', 'country', 'created_at']
+    list_filter = ['country']
+    search_fields = ['name', 'name_normalized', 'city', 'insee']
+    readonly_fields = ['id', 'name_normalized', 'datatourisme_uuid', 'created_by', 'created_at', 'updated_at']
+    ordering = ['name_normalized']
+
+
+@admin.register(Performance)
+class PerformanceAdmin(admin.ModelAdmin):
+    list_display = ['work', 'venue', 'starts_on', 'starts_at', 'canceled', 'created_by']
+    list_filter = ['canceled']
+    search_fields = ['work__title', 'venue__name', 'venue__city']
+    raw_id_fields = ['work', 'venue']
+    readonly_fields = ['created_by', 'created_at']
+    list_select_related = ['work', 'venue', 'created_by']

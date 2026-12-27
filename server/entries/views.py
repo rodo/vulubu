@@ -9,6 +9,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from catalog.models import work_prefetch, work_related
 from vulubu.client import knows, known_types
 
 from . import services
@@ -69,9 +70,8 @@ class EntryDetailView(APIView):
 
     def _mine(self, request, pk):
         entry = (Entry.objects.filter(pk=pk, user=request.user)
-                 .select_related('work__artwork', 'work__book_details', 'work__film_details',
-                                 'work__series_details', 'work__video_details')
-                 .prefetch_related('tags').first())
+                 .select_related(*work_related('work__'))
+                 .prefetch_related('tags', work_prefetch('work__')).first())
         if entry is None or not knows(request, entry.work_type):
             raise NotFound()
         return entry

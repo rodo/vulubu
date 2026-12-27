@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.db.models.functions import Now
 from django.utils.translation import gettext_lazy as _
 
@@ -23,6 +23,7 @@ class WorkType(models.TextChoices):
     FILM = 'film', _('film')
     SERIES = 'series', _('series')
     VIDEO = 'video', _('video')
+    SHOW = 'show', _('show')
 
 
 class Source(models.TextChoices):
@@ -34,11 +35,15 @@ class Source(models.TextChoices):
     YOUTUBE = 'youtube', 'YouTube'
     VIMEO = 'vimeo', 'Vimeo'
     DAILYMOTION = 'dailymotion', 'Dailymotion'
+    DATATOURISME = 'datatourisme', 'DATAtourisme'
     MANUAL = 'manual', _('manual')
 
 
 EXTERNAL_SOURCES = [s for s in Source.values if s != Source.MANUAL]
 IMDB_REGEX = r'^tt[0-9]{7,10}$'
+VENUE_POSTAL_CODE_REGEX = r'^[0-9A-Z][0-9A-Z -]{1,8}[0-9A-Z]$'
+VENUE_INSEE_REGEX = r'^([0-9]{2}|2A|2B)[0-9]{3}$'
+DEFAULT_TIMEZONE = 'Europe/Paris'
 
 
 def _text_array():
@@ -97,6 +102,15 @@ class Work(models.Model):
         if kwargs.get('update_fields') is not None and 'title' in kwargs['update_fields']:
             kwargs['update_fields'] = {*kwargs['update_fields'], 'title_normalized'}
         super().save(*args, **kwargs)
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        work = super().from_db(db, field_names, values)
+        if work.__dict__.get('type', WorkType.SHOW) != WorkType.SHOW:
+            # Only a show has performances (decision 33): mark them as already loaded, so
+            # that `work_prefetch` costs no query on a list without any show.
+            work._prefetched_objects_cache = {'performances': Performance.objects.none()}
+        return work
 
     @property
     def details(self):
@@ -294,18 +308,209 @@ class VideoDetails(BaseDetails):
         ]
 
 
+class ShowKind(models.TextChoices):
+    """Decision 33: the kind of a show; the list may grow."""
+
+    THEATRE = 'theatre', _('theatre')
+    CONCERT = 'concert', _('concert')
+    DANCE = 'dance', _('dance')
+    OPERA = 'opera', _('opera')
+    MUSICAL = 'musical', _('musical')
+    COMEDY = 'comedy', _('comedy')
+    CIRCUS = 'circus', _('circus')
+    PUPPETRY = 'puppetry', _('puppetry')
+    OTHER = 'other', _('other')
+
+
+# The kinds that have playwrights and directors, and those that have opening acts
+# (specifications.md § 3.2). A show without kind accepts every field.
+STAGE_KINDS = (ShowKind.THEATRE, ShowKind.OPERA, ShowKind.MUSICAL)
+OPENING_ACT_KINDS = (ShowKind.CONCERT,)
+STAGE_FIELDS = ('playwrights', 'directors')
+OPENING_ACT_FIELDS = ('opening_acts',)
+SHOW_PEOPLE_FIELDS = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts')
+SHOW_PEOPLE_MAX = 20
+
+
+class ShowDetails(BaseDetails):
+    """A show (decision 33): one work for all its performances, tour included.
+    Everything here is optional; the venue lives on each performance."""
+
+    WORK_TYPE = WorkType.SHOW
+
+    work = models.OneToOneField(Work, primary_key=True, on_delete=models.CASCADE, related_name='show_details')
+    work_type = models.TextField(default=WorkType.SHOW, db_default=WorkType.SHOW, editable=False)
+    kind = models.TextField(_('kind'), choices=ShowKind.choices, null=True, blank=True)
+    playwrights = _text_array()
+    directors = _text_array()
+    cast_members = _text_array()
+    performers = _text_array()
+    opening_acts = _text_array()
+    company = models.TextField(_('company'), null=True, blank=True)
+    duration_minutes = models.IntegerField(_('duration (minutes)'), null=True, blank=True)
+    # Set by the server only (#77), never by the app: a client could otherwise claim
+    # a DATAtourisme event and hijack its deduplication.
+    datatourisme_uuid = models.UUIDField(null=True, blank=True, editable=False)
+    datatourisme_producer = models.TextField(null=True, blank=True, editable=False)
+
+    class Meta:
+        db_table = 'catalog_show_details'
+        verbose_name = _('show details')
+        constraints = [
+            models.CheckConstraint(condition=Q(work_type=WorkType.SHOW), name='catalog_show_details_work_type'),
+            models.CheckConstraint(condition=Q(kind__in=ShowKind.values), name='catalog_show_kind_valid'),
+            models.CheckConstraint(condition=Q(company__length__lte=200), name='catalog_show_company_length'),
+            models.CheckConstraint(condition=Q(duration_minutes__gt=0), name='catalog_show_duration_positive'),
+            models.CheckConstraint(
+                condition=Q(datatourisme_producer__length__lte=200), name='catalog_show_producer_length',
+            ),
+            models.CheckConstraint(
+                condition=(Q(kind__isnull=True) | Q(kind__in=STAGE_KINDS)
+                           | Q(playwrights__len=0, directors__len=0)),
+                name='catalog_show_stage_fields',
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__isnull=True) | Q(kind__in=OPENING_ACT_KINDS) | Q(opening_acts__len=0),
+                name='catalog_show_concert_fields',
+            ),
+            models.CheckConstraint(
+                condition=Q(**{f'{name}__len__lte': SHOW_PEOPLE_MAX for name in SHOW_PEOPLE_FIELDS}),
+                name='catalog_show_people_max',
+            ),
+            models.UniqueConstraint(fields=['datatourisme_uuid'], name='catalog_show_datatourisme_uniq'),
+        ]
+
+
 DETAILS_MODELS = {
     WorkType.BOOK: BookDetails,
     WorkType.FILM: FilmDetails,
     WorkType.SERIES: SeriesDetails,
     WorkType.VIDEO: VideoDetails,
+    WorkType.SHOW: ShowDetails,
 }
 DETAILS_RELATED_NAME = {
     WorkType.BOOK: 'book_details',
     WorkType.FILM: 'film_details',
     WorkType.SERIES: 'series_details',
     WorkType.VIDEO: 'video_details',
+    WorkType.SHOW: 'show_details',
 }
+
+
+class Venue(models.Model):
+    """Where a performance takes place (docs/data-model.md § 5.5), shared between shows.
+    Only the name is required."""
+
+    id = models.UUIDField(primary_key=True, db_default=models.Func(function='uuidv7', output_field=models.UUIDField()))
+    name = models.TextField(_('name'))
+    name_normalized = models.TextField(editable=False)
+    street_address = models.TextField(_('street address'), null=True, blank=True)
+    postal_code = models.TextField(_('postal code'), null=True, blank=True)
+    city = models.TextField(_('city'), null=True, blank=True)
+    insee = models.TextField(_('INSEE code'), null=True, blank=True)
+    country = models.TextField(_('country'), null=True, blank=True)
+    latitude = models.FloatField(_('latitude'), null=True, blank=True)
+    longitude = models.FloatField(_('longitude'), null=True, blank=True)
+    website = models.TextField(_('website'), null=True, blank=True)
+    datatourisme_uuid = models.UUIDField(null=True, blank=True, editable=False)  # server only, as for a show
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+', db_index=False,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+    updated_at = models.DateTimeField(auto_now=True, db_default=Now())
+
+    class Meta:
+        db_table = 'catalog_venue'
+        verbose_name = _('venue')
+        verbose_name_plural = _('venues')
+        constraints = [
+            models.CheckConstraint(condition=Q(name__length__gte=1, name__length__lte=200),
+                                   name='catalog_venue_name_length'),
+            models.CheckConstraint(condition=Q(street_address__length__lte=300),
+                                   name='catalog_venue_street_address_length'),
+            models.CheckConstraint(condition=Q(postal_code__regex=VENUE_POSTAL_CODE_REGEX),
+                                   name='catalog_venue_postal_code_format'),
+            models.CheckConstraint(condition=Q(city__length__lte=200), name='catalog_venue_city_length'),
+            models.CheckConstraint(condition=Q(insee__regex=VENUE_INSEE_REGEX), name='catalog_venue_insee_format'),
+            models.CheckConstraint(condition=Q(country__regex=r'^[A-Z]{2}$'), name='catalog_venue_country_format'),
+            models.CheckConstraint(condition=Q(latitude__gte=-90, latitude__lte=90), name='catalog_venue_latitude_range'),
+            models.CheckConstraint(condition=Q(longitude__gte=-180, longitude__lte=180),
+                                   name='catalog_venue_longitude_range'),
+            models.CheckConstraint(condition=Q(website__regex=r'^https://') & Q(website__length__lte=500),
+                                   name='catalog_venue_website_format'),
+            models.CheckConstraint(
+                condition=Q(latitude__isnull=True, longitude__isnull=True)
+                | Q(latitude__isnull=False, longitude__isnull=False),
+                name='catalog_venue_geo_pair',
+            ),
+            models.UniqueConstraint(fields=['datatourisme_uuid'], name='catalog_venue_datatourisme_uniq'),
+        ]
+        indexes = [
+            models.Index(fields=['insee', 'name_normalized'], name='catalog_venue_dedup_idx'),
+            GinIndex(fields=['name_normalized'], opclasses=['gin_trgm_ops'], name='catalog_venue_name_trgm'),
+            models.Index(fields=['created_by'], name='catalog_venue_created_by_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.name} ({self.city})' if self.city else self.name
+
+    def save(self, *args, **kwargs):
+        self.name_normalized = normalize_title(self.name)
+        if kwargs.get('update_fields') is not None and 'name' in kwargs['update_fields']:
+            kwargs['update_fields'] = {*kwargs['update_fields'], 'name_normalized'}
+        super().save(*args, **kwargs)
+
+
+class Performance(models.Model):
+    """One performance of a show, in a venue (docs/data-model.md § 5.6). The date and the
+    times are optional and local to the venue; the id comes from the app (offline).
+    The composite foreign key `(work_id, work_type) → catalog_work (id, type)` is added
+    by `RunSQL` in the migration."""
+
+    id = models.UUIDField(primary_key=True)
+    work = models.ForeignKey(Work, on_delete=models.CASCADE, related_name='performances', db_index=False)
+    work_type = models.TextField(default=WorkType.SHOW, db_default=WorkType.SHOW, editable=False)
+    venue = models.ForeignKey(Venue, on_delete=models.RESTRICT, related_name='performances', db_index=False)
+    hall = models.TextField(_('hall'), null=True, blank=True)
+    starts_on = models.DateField(_('date'), null=True, blank=True)
+    starts_at = models.TimeField(_('start time'), null=True, blank=True)
+    ends_at = models.TimeField(_('end time'), null=True, blank=True)
+    timezone = models.TextField(_('time zone'), default=DEFAULT_TIMEZONE, db_default=DEFAULT_TIMEZONE)
+    canceled = models.BooleanField(_('canceled'), default=False, db_default=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+', db_index=False,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+
+    class Meta:
+        db_table = 'catalog_show_performance'
+        verbose_name = _('performance')
+        verbose_name_plural = _('performances')
+        ordering = [models.F('starts_on').asc(nulls_last=True), models.F('starts_at').asc(nulls_last=True), 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(work_type=WorkType.SHOW), name='catalog_show_performance_work_type'),
+            models.CheckConstraint(condition=Q(hall__length__lte=200), name='catalog_show_performance_hall_length'),
+            models.CheckConstraint(condition=Q(timezone__length__lte=64), name='catalog_show_performance_tz_length'),
+            models.CheckConstraint(condition=Q(starts_at__isnull=True) | Q(starts_on__isnull=False),
+                                   name='catalog_show_performance_time_needs_date'),
+            models.CheckConstraint(condition=Q(ends_at__isnull=True) | Q(starts_at__isnull=False),
+                                   name='catalog_show_performance_end_needs_start'),
+            # Target of the composite foreign key of the entries (§ 6.1).
+            models.UniqueConstraint(fields=['id', 'work'], name='catalog_show_performance_id_work_uniq'),
+            models.UniqueConstraint(fields=['work', 'venue', 'starts_on', 'starts_at'], nulls_distinct=False,
+                                    name='catalog_show_performance_uniq'),
+        ]
+        indexes = [
+            models.Index(fields=['work', 'starts_on'], name='catalog_perf_work_idx'),
+            models.Index(fields=['venue', 'starts_on'], name='catalog_perf_venue_idx'),
+            models.Index(fields=['created_by'], name='catalog_perf_creator_idx'),
+        ]
+
+    def __str__(self):
+        when = self.starts_on.isoformat() if self.starts_on else '?'
+        return f'{self.work_id} @ {self.venue_id} on {when}'
 
 
 class ArtworkKind(models.TextChoices):
@@ -320,7 +525,8 @@ class ArtworkStatus(models.TextChoices):
     ERROR = 'error', _('error')
 
 
-ARTWORK_PROVIDERS = [*EXTERNAL_SOURCES, 'upload']
+# DATAtourisme gives no artwork in v1 (OEU-19): a show's poster is uploaded.
+ARTWORK_PROVIDERS = [*(s for s in EXTERNAL_SOURCES if s != Source.DATATOURISME), 'upload']
 
 
 def artwork_kind(work_type: str) -> str:
@@ -406,3 +612,14 @@ class LookupCache(models.Model):
         indexes = [
             models.Index(fields=['fetched_at'], name='catalog_lookup_fetched_idx'),
         ]
+
+
+def work_related(prefix: str = '') -> tuple[str, ...]:
+    """`select_related` names that load a work with its artwork and the details of every
+    type; `prefix` is the path to the work (`'work__'` from an entry)."""
+    return tuple(f'{prefix}{name}' for name in ('artwork', *DETAILS_RELATED_NAME.values()))
+
+
+def work_prefetch(prefix: str = '') -> Prefetch:
+    """`prefetch_related` of a show's performances with their venues (decision 33)."""
+    return Prefetch(f'{prefix}performances', queryset=Performance.objects.select_related('venue'))

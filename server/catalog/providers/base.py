@@ -9,12 +9,22 @@ from .http import NOT_FOUND, cached_get_json
 
 # Person fields of each type's details: authors, directors, creators.
 PEOPLE_FIELD = {'book': 'authors', 'film': 'directors', 'series': 'creators', 'video': 'channel'}
+# A show's persons: the first of these fields that is filled (a concert's artists,
+# a play's playwrights…), then its company.
+SHOW_PEOPLE_ORDER = ('performers', 'playwrights', 'directors', 'cast_members')
 
 
 def people_of(details, work_type: str) -> list[str]:
     """The persons of a details row or dict: a list, or a video's channel (a single string)."""
-    name = PEOPLE_FIELD[work_type]
-    value = details.get(name) if isinstance(details, dict) else getattr(details, name, None)
+    def get(name):
+        return details.get(name) if isinstance(details, dict) else getattr(details, name, None)
+
+    if work_type == 'show':
+        for name in SHOW_PEOPLE_ORDER:
+            if get(name):
+                return list(get(name))
+        return [get('company')] if get('company') else []
+    value = get(PEOPLE_FIELD[work_type])
     if isinstance(value, str):
         return [value] if value else []
     return list(value or [])
