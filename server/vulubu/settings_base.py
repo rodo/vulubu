@@ -145,6 +145,10 @@ OMDB_API_KEY = ''
 # Issue #17: optional, like TMDB. Without it (or over the daily quota of 10,000
 # units) a YouTube video is created from oEmbed, without duration or date.
 YOUTUBE_API_KEY = ''
+# Decision 33 (issue #77): the shows of DATAtourisme, sent by the server only (header
+# X-API-Key), never by the app. Without a key, a show is searched in the local catalogue only.
+DATATOURISME_API_KEY = ''
+DATATOURISME_API_BASE_URL = 'https://api.datatourisme.fr/v1'
 CATALOG_PROVIDER_URLS = {
     'openlibrary': 'https://openlibrary.org',
     'openlibrary_covers': 'https://covers.openlibrary.org',
@@ -166,14 +170,16 @@ CATALOG_PROVIDERS = {
     'series': ['tmdb_tv', 'tvmaze'],
     # Issue #17: not a chain: the platform of the pasted URL answers alone.
     'video': ['youtube', 'vimeo', 'dailymotion'],
-    # Decision 33: the local catalogue only, until the DATAtourisme provider (#77).
-    'show': [],
+    # Decision 33: searched by a part of the title and a town (OEU-14).
+    'show': ['datatourisme'],
 }
 # Issue #17: the nightly check of the videos (deleted or private on the platform).
 VIDEO_CHECK_BATCH = 200
 CATALOG_HTTP_TIMEOUT = 10  # seconds
 CATALOG_USER_AGENT = 'vulubu/0.1 (+https://github.com/rodo/vulubu)'
 CATALOG_LOOKUP_CACHE_DAYS = 30
+# Providers whose answers age faster: an agenda changes every day (OEU-14, rule 4).
+CATALOG_LOOKUP_CACHE_HOURS = {'datatourisme': 24}
 CATALOG_LOOKUP_MAX_RESULTS = 10
 # Artwork processing (VIS-1): largest side kept, thumbnail width, minimal
 # size of a real image (smaller files are placeholder pixels).

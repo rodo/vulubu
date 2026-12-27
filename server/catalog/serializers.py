@@ -159,6 +159,23 @@ class ArtworkField(serializers.Field):
         }
 
 
+ATTRIBUTION = {'datatourisme': {'source': 'DATAtourisme', 'license': 'Licence Ouverte Etalab 2.0'}}
+
+
+def attribution(source: str, producer: str | None) -> dict | None:
+    """§ 7: the credit due for data reused under an open licence (« Source : DATAtourisme »
+    and the producer of the record), or None."""
+    if source not in ATTRIBUTION:
+        return None
+    return {**ATTRIBUTION[source], 'producer': producer}
+
+
+class AttributionSerializer(serializers.Serializer):
+    source = serializers.CharField()
+    license = serializers.CharField()
+    producer = serializers.CharField(allow_null=True)
+
+
 VENUE_FIELDS = ['id', 'name', 'street_address', 'postal_code', 'city', 'insee', 'country', 'latitude', 'longitude',
                 'website', 'datatourisme_uuid']
 
@@ -288,14 +305,23 @@ class WorkSerializer(serializers.ModelSerializer):
     details = serializers.SerializerMethodField()
     people = serializers.SerializerMethodField()
     performances = serializers.SerializerMethodField()
+    attribution = serializers.SerializerMethodField()
     artwork = ArtworkField(source='*', read_only=True)
 
     class Meta:
         model = Work
         fields = [
             'id', 'type', 'title', 'original_title', 'year', 'original_language', 'genres', 'synopsis',
-            'source', 'people', 'details', 'performances', 'artwork', 'created_at', 'updated_at',
+            'source', 'people', 'details', 'performances', 'attribution', 'artwork', 'created_at', 'updated_at',
         ]
+
+    @extend_schema_field(AttributionSerializer(allow_null=True))
+    def get_attribution(self, work) -> dict | None:
+        # § 7: a show taken from DATAtourisme credits it, and the producer of its record.
+        if work.type != WorkType.SHOW or work.source != Source.DATATOURISME:
+            return None
+        details = work.details
+        return attribution(work.source, details.datatourisme_producer if details else None)
 
     @extend_schema_field(PerformanceSerializer(many=True))
     def get_performances(self, work) -> list:
@@ -322,11 +348,14 @@ class ManualWorkSerializer(StrictSerializerMixin, serializers.ModelSerializer):
     # Decision 33: a show has at least one performance, each with its venue.
     performances = serializers.ListField(child=serializers.DictField(), required=False,
                                          max_length=MAX_PERFORMANCES_PER_REQUEST)
+    # Issue #77: the DATAtourisme record the form was filled from. Only a claim: the server
+    # reads the record again before keeping it (see services.claim_datatourisme).
+    datatourisme_uuid = serializers.UUIDField(required=False)
 
     class Meta:
         model = Work
         fields = ['id', 'type', 'title', 'original_title', 'year', 'original_language', 'genres', 'synopsis', 'details',
-                  'performances']
+                  'performances', 'datatourisme_uuid']
         validators = []  # an existing id is handled by create_work, not refused here
 
     def get_fields(self):
@@ -366,6 +395,9 @@ class ManualWorkSerializer(StrictSerializerMixin, serializers.ModelSerializer):
         attrs['details'] = details.validated_data
         attrs['source'] = Source.MANUAL
         attrs['performances'] = self._performances(attrs['type'], attrs.get('performances'))
+        if attrs.get('datatourisme_uuid') and attrs['type'] != WorkType.SHOW:
+            raise serializers.ValidationError(
+                {'datatourisme_uuid': [_('Only a show comes from DATAtourisme.')]}, code='not_a_show')
         return attrs
 
     @staticmethod
@@ -402,6 +434,13 @@ class ExternalWorkSerializer(serializers.Serializer):
     external_id = serializers.CharField(max_length=100)
     isbn = serializers.CharField(required=False, allow_null=True, max_length=20)
 
+    def validate_type(self, value):
+        if value == WorkType.SHOW:
+            # Issue #77: a DATAtourisme result only fills the form, which the user completes
+            # (credits, venue name) and sends as a manual show with its `datatourisme_uuid`.
+            raise serializers.ValidationError(_('A show is sent with its form.'), code='show_needs_form')
+        return value
+
     def validate_isbn(self, value):
         if value is None:
             return None
@@ -418,8 +457,19 @@ class LookupQuerySerializer(serializers.Serializer):
     isbn = serializers.CharField(required=False, max_length=20)
     # Issue #17: the URL of a video, or a shared text that contains it.
     url = serializers.CharField(required=False, max_length=2 * URL_MAX_LENGTH)
+    # OEU-14: a show is searched by a part of its title and a town, both required.
+    city = serializers.CharField(required=False, max_length=200)
 
     def validate(self, attrs):
+        if attrs['type'] == WorkType.SHOW:
+            if not attrs.get('q'):
+                raise serializers.ValidationError({'q': [_('Give a part of the title.')]}, code='required')
+            if not (attrs.get('city') or '').strip():
+                raise serializers.ValidationError({'city': [_('Give the town.')]}, code='city_required')
+            attrs['city'] = attrs['city'].strip()
+            return attrs
+        if 'city' in attrs:
+            raise serializers.ValidationError({'city': [_('Only shows are searched by town.')]}, code='invalid')
         if attrs['type'] == WorkType.VIDEO:
             if 'url' not in attrs:
                 raise serializers.ValidationError({'url': [_('Give the URL of the video.')]}, code='required')
@@ -444,6 +494,27 @@ class LookupQuerySerializer(serializers.Serializer):
         return attrs
 
 
+class PlaceSerializer(serializers.Serializer):
+    """The place of a DATAtourisme performance: an address, never a name (OEU-17)."""
+
+    street_address = serializers.CharField(allow_null=True)
+    postal_code = serializers.CharField(allow_null=True)
+    city = serializers.CharField(allow_null=True)
+    insee = serializers.CharField(allow_null=True)
+    country = serializers.CharField(allow_null=True)
+    latitude = serializers.FloatField(allow_null=True)
+    longitude = serializers.FloatField(allow_null=True)
+
+
+class CandidatePerformanceSerializer(serializers.Serializer):
+    starts_on = serializers.DateField(allow_null=True)
+    starts_at = serializers.TimeField(allow_null=True)
+    ends_at = serializers.TimeField(allow_null=True)
+    timezone = serializers.CharField()
+    place = PlaceSerializer(allow_null=True)
+    venue_id = serializers.UUIDField(allow_null=True, help_text='the known venue at this place (100 m at most)')
+
+
 class CandidateSerializer(serializers.Serializer):
     type = serializers.CharField()
     provider = serializers.CharField(source='source')
@@ -455,6 +526,15 @@ class CandidateSerializer(serializers.Serializer):
     details = serializers.DictField()
     artwork_url = serializers.CharField(allow_null=True)
     work_id = serializers.UUIDField(allow_null=True)
+    # A show (issue #77): what prefills its form.
+    synopsis = serializers.CharField()
+    performances = CandidatePerformanceSerializer(many=True)
+    contact_name = serializers.CharField(allow_null=True)
+    attribution = serializers.SerializerMethodField()
+
+    @extend_schema_field(AttributionSerializer(allow_null=True))
+    def get_attribution(self, candidate):
+        return attribution(candidate.source, candidate.details.get('datatourisme_producer'))
 
 
 class LookupResultSerializer(serializers.Serializer):

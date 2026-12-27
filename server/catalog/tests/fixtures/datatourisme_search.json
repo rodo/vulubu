@@ -1,0 +1,222 @@
+{
+ "objects": [
+  {
+   "uuid": "e3c9210b-98ee-3109-ae16-4dd518b0eb98",
+   "label": {
+    "@fr": "Pièce de théâtre \"Feu!\" de la compagnie La Levée"
+   },
+   "type": [
+    "Event",
+    "TheaterEvent",
+    "EntertainmentAndEvent",
+    "CulturalEvent",
+    "PointOfInterest"
+   ],
+   "hasTheme": [
+    {
+     "label": {
+      "@en": "Theatre",
+      "@fr": "Théâtre"
+     },
+     "key": "Theatre"
+    }
+   ],
+   "hasDescription": [
+    {
+     "description": {
+      "@en": "FEU is the story of a mega-fire.",
+      "@fr": "FEU, c'est l'histoire d'un <b>méga incendie</b>.\nTout public, durée 1h."
+     }
+    }
+   ],
+   "takesPlaceAt": [
+    {
+     "endDate": "2027-05-19",
+     "startTime": "19:30",
+     "startDate": "2027-05-19"
+    }
+   ],
+   "isLocatedAt": [
+    {
+     "geo": {
+      "latitude": 48.0600152,
+      "longitude": -1.1581527
+     },
+     "address": [
+      {
+       "hasAddressCity": {
+        "insee": "35006",
+        "label": {
+         "@fr": "Argentré-du-Plessis"
+        }
+       },
+       "streetAddress": [
+        "Boulevard Sévigné"
+       ],
+       "postalCode": "35370",
+       "addressLocality": "Argentré-du-Plessis"
+      }
+     ]
+    }
+   ],
+   "hasContact": [
+    {
+     "telephone": [
+      "+33 6 00 00 00 00"
+     ],
+     "legalName": "Centre culturel d'Argentré-du-Plessis"
+    }
+   ],
+   "hasBeenCreatedBy": {
+    "legalName": "OT - VITRE",
+    "uri": "https://data.datatourisme.fr/cd1ce89b-911b-3ef6-861f-28060a9c5e0c"
+   }
+  },
+  {
+   "uuid": "6f1d2c3b-1111-3222-8333-944455556666",
+   "label": {
+    "@fr": "Concert de Pomme",
+    "@en": "Pomme in concert"
+   },
+   "type": [
+    "Event",
+    "Concert",
+    "MusicEvent",
+    "ShowEvent",
+    "CulturalEvent",
+    "EntertainmentAndEvent",
+    "PointOfInterest"
+   ],
+   "hasDescription": [
+    {
+     "shortDescription": {
+      "@fr": "Pomme en tournée.",
+      "@en": "Pomme on tour."
+     },
+     "description": {
+      "@fr": "Une longue description."
+     }
+    }
+   ],
+   "takesPlaceAt": [
+    {
+     "startDate": "2027-01-10",
+     "endDate": "2027-01-10",
+     "startTime": "20:30",
+     "endTime": "22:30"
+    },
+    {
+     "startDate": "2027-03-02",
+     "endDate": "2027-03-02",
+     "startTime": "20:30:00"
+    },
+    {
+     "startDate": "2026-12-30",
+     "endDate": "2026-12-30"
+    },
+    {
+     "startDate": "2027-01-10",
+     "endDate": "2027-01-10",
+     "startTime": "20:30",
+     "endTime": "22:30"
+    }
+   ],
+   "isLocatedAt": [
+    {
+     "geo": {
+      "latitude": 48.38868,
+      "longitude": -4.48707
+     },
+     "address": [
+      {
+       "hasAddressCity": {
+        "insee": "29019",
+        "label": {
+         "@fr": "Brest"
+        }
+       },
+       "streetAddress": [
+        "60 rue du Château"
+       ],
+       "postalCode": "29200",
+       "addressLocality": "Brest"
+      }
+     ]
+    }
+   ],
+   "hasContact": [
+    {
+     "homepage": [
+      "https://example.org/pomme"
+     ]
+    }
+   ],
+   "hasBeenCreatedBy": {
+    "legalName": "Brest Métropole Tourisme"
+   }
+  },
+  {
+   "uuid": "0a0b0c0d-2222-3333-8444-555566667777",
+   "label": {
+    "@fr": "Seul en scène"
+   },
+   "type": [
+    "Event",
+    "ShowEvent",
+    "CulturalEvent",
+    "EntertainmentAndEvent",
+    "PointOfInterest"
+   ],
+   "hasTheme": [
+    {
+     "key": "Humour",
+     "label": {
+      "@fr": "Humour"
+     }
+    }
+   ],
+   "hasDescription": [],
+   "takesPlaceAt": [
+    {
+     "startDate": "2027-02-14",
+     "endDate": "2027-02-14"
+    }
+   ],
+   "isLocatedAt": [
+    {
+     "address": [
+      {
+       "addressLocality": "Brest",
+       "postalCode": "29200",
+       "hasAddressCity": {
+        "insee": "29019"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "uuid": "99999999-0000-3000-8000-000000000000",
+   "label": {
+    "@fr": "Exposition qui n'est pas un spectacle"
+   },
+   "type": [
+    "Event",
+    "ExhibitionEvent",
+    "CulturalEvent"
+   ],
+   "takesPlaceAt": [
+    {
+     "startDate": "2027-01-01"
+    }
+   ]
+  }
+ ],
+ "meta": {
+  "total": 4,
+  "page": 1,
+  "page_size": 20,
+  "total_pages": 1
+ }
+}

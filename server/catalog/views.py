@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from vulubu.client import knows
 
 from . import services
-from .models import DETAILS_RELATED_NAME, NameRole, Performance, Work, WorkType, work_prefetch
+from .models import DETAILS_RELATED_NAME, NameRole, Performance, Source, Work, WorkType, work_prefetch
 from .normalize import normalize_title
 from .serializers import (
     BookDetailsFillSerializer, ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer,
@@ -49,10 +49,23 @@ class ProviderUnavailableError(APIException):
     default_code = 'provider_unavailable'
 
 
+class ShowLookupThrottle(UserRateThrottle):
+    """specifications.md § 5: of the 30 lookups a minute, 10 for shows, because of the
+    quota of the DATAtourisme key."""
+
+    scope = 'lookup_show'
+    rate = '10/min'
+
+    def allow_request(self, request, view):
+        if request.query_params.get('type') != WorkType.SHOW:
+            return True
+        return super().allow_request(request, view)
+
+
 class WorkLookupView(APIView):
     """Search the shared catalogue, then the providers of the type (OEU-1, OEU-2)."""
 
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ScopedRateThrottle, ShowLookupThrottle]
     throttle_scope = 'lookup'
 
     @extend_schema(
@@ -60,6 +73,7 @@ class WorkLookupView(APIView):
             OpenApiParameter('type', str, required=True, enum=WorkType.values),
             OpenApiParameter('q', str), OpenApiParameter('author', str), OpenApiParameter('isbn', str),
             OpenApiParameter('url', str, description='a video: its URL, or a shared text that contains it'),
+            OpenApiParameter('city', str, description='a show: the town, required with q (OEU-14)'),
         ],
         responses=LookupResultSerializer,
     )
@@ -69,6 +83,9 @@ class WorkLookupView(APIView):
         data = query.validated_data
         if data['type'] == WorkType.VIDEO:
             result = services.lookup_video(data['platform'], data['video_id'], user_language(request.user))
+            return Response(LookupResultSerializer(result).data)
+        if data['type'] == WorkType.SHOW:
+            result = services.lookup_show(data['q'], data['city'], user_language(request.user))
             return Response(LookupResultSerializer(result).data)
         result = services.lookup(
             data['type'], query=data.get('q'), author=data.get('author'), isbn13=data.get('isbn'),
@@ -119,9 +136,18 @@ class WorkListView(APIView):
         data = dict(serializer.validated_data)
         work_type, details, work_id = data.pop('type'), data.pop('details'), data.pop('id', None)
         performances = data.pop('performances')
+        record = None
+        if data.get('datatourisme_uuid'):
+            record = services.claim_datatourisme(str(data['datatourisme_uuid']), details)
+            if record is not None:
+                data['source'] = Source.DATATOURISME  # credited on the show's page (§ 7)
+        data.pop('datatourisme_uuid', None)
         try:
-            return services.create_work(work_type, data, details, request.user, work_id=work_id,
-                                        performances=performances)
+            work, created = services.create_work(work_type, data, details, request.user, work_id=work_id,
+                                                 performances=performances)
+            if record is not None:
+                services.link_venues(work, record)
+            return work, created
         except services.WorkConflict:
             raise serializers.ValidationError(
                 {'id': [_('This id is already used by another work.')]}, code='conflict',

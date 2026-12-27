@@ -1,0 +1,72 @@
+{
+ "uuid": "e3c9210b-98ee-3109-ae16-4dd518b0eb98",
+ "label": {
+  "@fr": "Pièce de théâtre \"Feu!\" de la compagnie La Levée"
+ },
+ "type": [
+  "Event",
+  "TheaterEvent",
+  "EntertainmentAndEvent",
+  "CulturalEvent",
+  "PointOfInterest"
+ ],
+ "hasTheme": [
+  {
+   "label": {
+    "@en": "Theatre",
+    "@fr": "Théâtre"
+   },
+   "key": "Theatre"
+  }
+ ],
+ "hasDescription": [
+  {
+   "description": {
+    "@en": "FEU is the story of a mega-fire.",
+    "@fr": "FEU, c'est l'histoire d'un <b>méga incendie</b>.\nTout public, durée 1h."
+   }
+  }
+ ],
+ "takesPlaceAt": [
+  {
+   "endDate": "2027-05-19",
+   "startTime": "19:30",
+   "startDate": "2027-05-19"
+  }
+ ],
+ "isLocatedAt": [
+  {
+   "geo": {
+    "latitude": 48.0600152,
+    "longitude": -1.1581527
+   },
+   "address": [
+    {
+     "hasAddressCity": {
+      "insee": "35006",
+      "label": {
+       "@fr": "Argentré-du-Plessis"
+      }
+     },
+     "streetAddress": [
+      "Boulevard Sévigné"
+     ],
+     "postalCode": "35370",
+     "addressLocality": "Argentré-du-Plessis"
+    }
+   ]
+  }
+ ],
+ "hasContact": [
+  {
+   "telephone": [
+    "+33 6 00 00 00 00"
+   ],
+   "legalName": "Centre culturel d'Argentré-du-Plessis"
+  }
+ ],
+ "hasBeenCreatedBy": {
+  "legalName": "OT - VITRE",
+  "uri": "https://data.datatourisme.fr/cd1ce89b-911b-3ef6-861f-28060a9c5e0c"
+ }
+}

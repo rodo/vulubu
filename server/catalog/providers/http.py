@@ -82,21 +82,48 @@ def get_json(url: str, params: dict | None = None, headers: dict | None = None):
     return payload
 
 
-def cached_get_json(work_type: str, provider: str, query_key: str, url: str,
-                    params: dict | None = None, headers: dict | None = None):
-    """`get_json` behind `catalog_lookup_cache` (docs/data-model.md § 5.4)."""
-    fresh_after = timezone.now() - timedelta(days=settings.CATALOG_LOOKUP_CACHE_DAYS)
+def cache_ttl(provider: str) -> timedelta:
+    """How long a provider's answers stay in the lookup cache: 30 days, 24 hours for an
+    agenda such as DATAtourisme (specifications.md § 3.3, rule 4)."""
+    hours = settings.CATALOG_LOOKUP_CACHE_HOURS.get(provider)
+    return timedelta(hours=hours) if hours else timedelta(days=settings.CATALOG_LOOKUP_CACHE_DAYS)
+
+
+def cache_read(work_type: str, provider: str, query_key: str):
+    """The fresh cached payload, or None."""
     entry = LookupCache.objects.filter(
-        work_type=work_type, provider=provider, query_key=query_key, fetched_at__gte=fresh_after,
+        work_type=work_type, provider=provider, query_key=query_key,
+        fetched_at__gte=timezone.now() - cache_ttl(provider),
     ).first()
-    if entry is not None:
-        return entry.payload
-    payload = get_json(url, params=params, headers=headers)
+    return None if entry is None else entry.payload
+
+
+def cache_write(work_type: str, provider: str, query_key: str, payload) -> None:
     LookupCache.objects.update_or_create(
         work_type=work_type, provider=provider, query_key=query_key,
         defaults={'payload': payload, 'fetched_at': timezone.now()},
     )
+
+
+def cached_get_json(work_type: str, provider: str, query_key: str, url: str,
+                    params: dict | None = None, headers: dict | None = None):
+    """`get_json` behind `catalog_lookup_cache` (docs/data-model.md § 5.4)."""
+    payload = cache_read(work_type, provider, query_key)
+    if payload is not None:
+        return payload
+    payload = get_json(url, params=params, headers=headers)
+    cache_write(work_type, provider, query_key, payload)
     return payload
+
+
+def purge_lookup_cache() -> int:
+    """Every night: drop the cached answers past their provider's lifetime."""
+    deleted = 0
+    for provider in LookupCache.objects.values_list('provider', flat=True).distinct():
+        count, _ = LookupCache.objects.filter(
+            provider=provider, fetched_at__lt=timezone.now() - cache_ttl(provider)).delete()
+        deleted += count
+    return deleted
 
 
 def download(url: str, max_bytes: int) -> bytes:

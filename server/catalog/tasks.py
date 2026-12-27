@@ -24,3 +24,12 @@ def recount_names(timestamp: int) -> None:
     """OEU-16: every night, recount the names of the predictive input and drop the unused ones.
     On the `artwork` queue, as `check_videos`: the queue the worker is known to consume."""
     services.recount_names()
+
+
+@app.periodic(cron='45 4 * * *')
+@app.task(queue='artwork', queueing_lock='purge_lookup_cache')
+def purge_lookup_cache(timestamp: int) -> None:
+    """Every night, drop the provider answers past their lifetime (24 hours for DATAtourisme)."""
+    from .providers.http import purge_lookup_cache as purge
+
+    purge()
