@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -153,7 +154,13 @@ fun ProfileScreen(
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             ErrorText(state.error)
             state.profile?.let { profile ->
-                ProfileHeader(profile, type = null, onType = {}, onToggleFollow = null)
+                ProfileHeader(
+                    profile,
+                    type = null,
+                    onType = {},
+                    onToggleFollow = null,
+                    showFollowCounts = false
+                )
                 Row(
                     Modifier.padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -162,13 +169,25 @@ fun ProfileScreen(
                         onClick = onFollowing,
                         modifier = Modifier.testTag("my-following")
                     ) {
-                        Text(stringResource(R.string.profile_following))
+                        Text(
+                            pluralStringResource(
+                                R.plurals.user_following,
+                                profile.followingCount,
+                                profile.followingCount
+                            )
+                        )
                     }
                     OutlinedButton(
                         onClick = onFollowers,
                         modifier = Modifier.testTag("my-followers")
                     ) {
-                        Text(stringResource(R.string.profile_followers))
+                        Text(
+                            pluralStringResource(
+                                R.plurals.user_followers,
+                                profile.followersCount,
+                                profile.followersCount
+                            )
+                        )
                     }
                 }
                 OutlinedButton(

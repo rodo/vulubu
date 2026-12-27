@@ -2,6 +2,7 @@ package org.quiedeville.vulubu.ui.navigation
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -188,7 +189,10 @@ class SocialNavTest {
         composeRule.onNodeWithTag("nav-profile").performClick()
         waitForRoute(Routes.PROFILE)
         waitForText("reader")
-        waitForText("1 follower · 0 following")
+        // The counts are on the buttons, not repeated in the header (#30).
+        composeRule.onNodeWithTag("my-followers").assert(hasText("1 follower"))
+        composeRule.onNodeWithTag("my-following").assert(hasText("0 following"))
+        composeRule.onNodeWithTag("follow-counts").assertDoesNotExist()
         composeRule.onNodeWithTag("default-public").performClick()
         composeRule.waitUntil(5_000) { "patch-me" in env.api.calls }
         composeRule.waitUntil(5_000) { env.tokens.defaultVisibility == "public" }
