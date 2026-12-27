@@ -53,9 +53,11 @@ import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.WorkArtwork
+import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -103,15 +105,34 @@ fun EntryDetailScreen(
             )
         },
         bottomBar = {
-            // SOC-10: not for a work typed in offline that the server does not know yet.
-            if (item != null && onRecommend != null && item.work.syncState == "synced") {
-                Button(
-                    onClick = { onRecommend(item.work.id, item.work.title) },
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp).testTag("recommend")
+            if (item != null) {
+                // Issue #42: the bookshop links, just above Recommend.
+                val links = remember(item.work.detailsJson, item.work.type) {
+                    WorkDetails.parse(
+                        WorkType.fromApiValue(item.work.type),
+                        VulubuJson.decodeFromString(JsonObject.serializer(), item.work.detailsJson)
+                    ).bookshopLinks()
+                }
+                // SOC-10: not for a work typed in offline that the server does not know yet.
+                val recommend = onRecommend != null && item.work.syncState == "synced"
+                Column(
+                    Modifier.fillMaxWidth().navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Filled.Share, null)
-                    Text(stringResource(R.string.action_recommend), Modifier.padding(start = 8.dp))
+                    BookshopLinks(links)
+                    if (recommend) {
+                        Button(
+                            onClick = { onRecommend?.invoke(item.work.id, item.work.title) },
+                            modifier = Modifier.fillMaxWidth().testTag("recommend")
+                        ) {
+                            Icon(Icons.Filled.Share, null)
+                            Text(
+                                stringResource(R.string.action_recommend),
+                                Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

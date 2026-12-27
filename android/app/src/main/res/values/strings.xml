@@ -292,4 +292,6 @@
     <string name="inbox_title">Recommendations</string>
     <string name="inbox_empty">No recommendation for now. When a friend recommends you a work, it shows up here.</string>
     <string name="report_recommendation_title">Report this recommendation</string>
+    <!-- Issue #42: independent bookshops -->
+    <string name="bookshops_title">Buy from an independent bookshop</string>
 </resources>
