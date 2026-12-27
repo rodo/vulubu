@@ -648,8 +648,8 @@ def search_venues(query: str, city: str | None = None, limit: int = 10) -> list[
 VENUE_CANDIDATES = 200
 
 
-SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company', 'website')
-SHOW_TEXT_FIELDS = ('company', 'website')
+SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company', 'url')
+SHOW_TEXT_FIELDS = ('company', 'url')
 
 
 @transaction.atomic

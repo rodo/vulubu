@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:29+0100\n"
+"POT-Creation-Date: 2026-12-27 23:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -307,7 +307,7 @@ msgstr "libellé"
 msgid "bibliography tag"
 msgstr "tag de bibliographie"
 
-#: bibliographies/serializers.py:115 catalog/serializers.py:379
+#: bibliographies/serializers.py:115 catalog/serializers.py:380
 msgid "This field may not be blank."
 msgstr "Ce champ ne peut pas être vide."
 
@@ -485,7 +485,7 @@ msgstr "plateforme"
 msgid "video id"
 msgstr "identifiant de la vidéo"
 
-#: catalog/models.py:273
+#: catalog/models.py:273 catalog/models.py:352 catalog/views.py:35
 msgid "URL"
 msgstr "URL"
 
@@ -560,10 +560,6 @@ msgstr "compagnie"
 #: catalog/models.py:350
 msgid "duration (minutes)"
 msgstr "durée (minutes)"
-
-#: catalog/models.py:352 catalog/models.py:493 catalog/views.py:35
-msgid "website"
-msgstr "site web"
 
 #: catalog/models.py:360
 msgid "show details"
@@ -640,6 +636,10 @@ msgstr "latitude"
 #: catalog/models.py:492
 msgid "longitude"
 msgstr "longitude"
+
+#: catalog/models.py:493
+msgid "website"
+msgstr "site web"
 
 #: catalog/models.py:504
 msgid "venue"
@@ -730,114 +730,114 @@ msgid "Use ISO 3166-1 alpha-2 codes."
 msgstr "Utilisez des codes ISO 3166-1 alpha-2."
 
 #: catalog/serializers.py:40
-msgid "Give an https:// address."
-msgstr "Donnez une adresse en https://."
+msgid "Give an http:// or https:// address."
+msgstr "Donnez une adresse en http:// ou https://."
 
-#: catalog/serializers.py:102
+#: catalog/serializers.py:103
 msgid "Must not be before the first year."
 msgstr "Ne doit pas précéder l'année de début."
 
-#: catalog/serializers.py:110 catalog/serializers.py:451
-#: catalog/serializers.py:492
+#: catalog/serializers.py:111 catalog/serializers.py:452
+#: catalog/serializers.py:493
 msgid "Invalid ISBN."
 msgstr "ISBN non valide."
 
-#: catalog/serializers.py:129 catalog/views.py:210
+#: catalog/serializers.py:130 catalog/views.py:210
 msgid "This field does not exist for this kind of show."
 msgstr "Ce champ n'existe pas pour ce genre de spectacle."
 
-#: catalog/serializers.py:216
+#: catalog/serializers.py:217
 msgid "Give both the latitude and the longitude, or neither."
 msgstr "Donnez la latitude et la longitude, ou aucune des deux."
 
 #
-#: catalog/serializers.py:256
+#: catalog/serializers.py:257
 msgid "Unknown time zone."
 msgstr "Fuseau horaire inconnu."
 
 #
 #
-#: catalog/serializers.py:286
+#: catalog/serializers.py:287
 msgid "Unknown venue."
 msgstr "Lieu inconnu."
 
-#: catalog/serializers.py:297
+#: catalog/serializers.py:298
 msgid "A time needs a date."
 msgstr "Une heure demande une date."
 
-#: catalog/serializers.py:299
+#: catalog/serializers.py:300
 msgid "An end time needs a start time."
 msgstr "Une heure de fin demande une heure de début."
 
-#: catalog/serializers.py:370
+#: catalog/serializers.py:371
 msgid "Use an ISO 639 code."
 msgstr "Utilisez un code ISO 639."
 
-#: catalog/serializers.py:384
+#: catalog/serializers.py:385
 msgid "Invalid year."
 msgstr "Année non valide."
 
-#: catalog/serializers.py:390
+#: catalog/serializers.py:391
 msgid "A video is added from its URL."
 msgstr "Une vidéo s’ajoute à partir de son URL."
 
-#: catalog/serializers.py:402
+#: catalog/serializers.py:403
 msgid "Only a show comes from DATAtourisme."
 msgstr "Seul un spectacle vient de DATAtourisme."
 
-#: catalog/serializers.py:410 catalog/views.py:235
+#: catalog/serializers.py:411 catalog/views.py:235
 msgid "Only a show has performances."
 msgstr "Seul un spectacle a des représentations."
 
-#: catalog/serializers.py:414
+#: catalog/serializers.py:415
 msgid "A show needs at least one performance, with its venue."
 msgstr "Un spectacle demande au moins une représentation, avec son lieu."
 
-#: catalog/serializers.py:427
+#: catalog/serializers.py:428
 msgid "Two performances have the same id."
 msgstr "Deux représentations ont le même identifiant."
 
-#: catalog/serializers.py:443
+#: catalog/serializers.py:444
 msgid "A show is sent with its form."
 msgstr "Un spectacle s'envoie avec son formulaire."
 
-#: catalog/serializers.py:468
+#: catalog/serializers.py:469
 msgid "Give a part of the title."
 msgstr "Donnez une partie du titre."
 
-#: catalog/serializers.py:470
+#: catalog/serializers.py:471
 msgid "Give the town."
 msgstr "Donnez la ville."
 
-#: catalog/serializers.py:474
+#: catalog/serializers.py:475
 msgid "Only shows are searched by town."
 msgstr "Seuls les spectacles se cherchent par ville."
 
-#: catalog/serializers.py:477
+#: catalog/serializers.py:478
 msgid "Give the URL of the video."
 msgstr "Indiquez l’URL de la vidéo."
 
-#: catalog/serializers.py:481
+#: catalog/serializers.py:482
 msgid "Only YouTube, Vimeo and Dailymotion videos are supported."
 msgstr "Seules les vidéos YouTube, Vimeo et Dailymotion sont prises en charge."
 
-#: catalog/serializers.py:486
+#: catalog/serializers.py:487
 msgid "Only videos are found by URL."
 msgstr "Seules les vidéos se cherchent par URL."
 
-#: catalog/serializers.py:489
+#: catalog/serializers.py:490
 msgid "Only books have an ISBN."
 msgstr "Seuls les livres ont un ISBN."
 
-#: catalog/serializers.py:495
+#: catalog/serializers.py:496
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
-#: catalog/serializers.py:567
+#: catalog/serializers.py:568
 msgid "Give a publisher or a collection."
 msgstr "Indiquez un éditeur ou une collection."
 
-#: catalog/serializers.py:605
+#: catalog/serializers.py:606
 msgid "Give at least one credit."
 msgstr "Donnez au moins un nom."
 

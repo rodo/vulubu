@@ -84,7 +84,7 @@ class SearchTests(DatatourismeTestCase):
         feu = external[FEU]
         self.assertEqual(feu['title'], 'Pièce de théâtre "Feu!" de la compagnie La Levée')
         self.assertEqual(feu['synopsis'], "FEU, c'est l'histoire d'un méga incendie.\nTout public, durée 1h.")
-        self.assertEqual(feu['details'], {'kind': 'theatre', 'website': None, 'datatourisme_uuid': FEU,
+        self.assertEqual(feu['details'], {'kind': 'theatre', 'url': None, 'datatourisme_uuid': FEU,
                                           'datatourisme_producer': 'OT - VITRE'})
         self.assertEqual(feu['contact_name'], "Centre culturel d'Argentré-du-Plessis")
         self.assertEqual(feu['attribution'], {'source': 'DATAtourisme', 'license': 'Licence Ouverte Etalab 2.0',
@@ -102,7 +102,7 @@ class SearchTests(DatatourismeTestCase):
         self.mock_search()
         pomme = next(c for c in self.lookup().data['external'] if c['external_id'] == POMME)
         self.assertEqual(pomme['details']['kind'], 'concert')
-        self.assertEqual(pomme['details']['website'], 'https://example.org/pomme')
+        self.assertEqual(pomme['details']['url'], 'https://example.org/pomme')
         self.assertEqual(pomme['synopsis'], 'Pomme en tournée.')
         rows = [(p['starts_on'], p['starts_at'], p['ends_at']) for p in pomme['performances']]
         self.assertEqual(rows, [('2026-12-30', None, None), ('2027-01-10', '20:30:00', '22:30:00'),
@@ -305,12 +305,12 @@ class ProviderUnitTests(VulubuTestCase):
         self.assertEqual(purge_lookup_cache(), 1)
         self.assertEqual(list(LookupCache.objects.values_list('provider', flat=True)), ['tmdb'])
 
-    def test_website_is_the_first_https_homepage(self):
-        website = DatatourismeProvider.website
-        self.assertEqual(website({'hasContact': [{'homepage': ['http://a.fr']}, {'homepage': ['https://b.fr/x']}]}),
-                         'https://b.fr/x')
-        self.assertIsNone(website({'hasContact': [{'homepage': ['http://a.fr']}]}))
-        self.assertIsNone(website({}))
+    def test_url_is_the_first_homepage(self):
+        url = DatatourismeProvider.url
+        self.assertEqual(url({'hasContact': [{'homepage': ['ftp://a.fr']}, {'homepage': ['http://b.fr/x']}]}),
+                         'http://b.fr/x')
+        self.assertIsNone(url({'hasContact': [{'homepage': ['www.a.fr']}]}))
+        self.assertIsNone(url({}))
 
     def test_time_parsing(self):
         from catalog.providers.shows import _time
