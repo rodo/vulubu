@@ -555,19 +555,20 @@ private fun AppNavHost(
             val context = LocalContext.current
             val unavailable = stringResource(R.string.scan_unavailable)
             LaunchedEffect(state.picked) {
-                state.picked?.let { workId ->
-                    vm.consumePicked()
-                    // Issue #17: a video already in my list opens its entry.
-                    val mine = if (state.type == WorkType.VIDEO) {
-                        container.entries.observeMine().first()[workId]
-                    } else {
-                        null
-                    }
-                    if (mine != null) {
-                        navController.navigate(Routes.entry(mine.id)) { popUpTo(Routes.ENTRIES) }
-                    } else {
-                        navController.navigate(Routes.newEntry(workId)) { popUpTo(Routes.ENTRIES) }
-                    }
+                val workId = state.picked ?: return@LaunchedEffect
+                // Issue #17: a video already in my list opens its entry. Looked up before
+                // consumePicked(): clearing the key first restarts this effect, which cancels
+                // the lookup, and nothing opened.
+                val mine = if (state.type == WorkType.VIDEO) {
+                    container.entries.observeMine().first()[workId]
+                } else {
+                    null
+                }
+                vm.consumePicked()
+                if (mine != null) {
+                    navController.navigate(Routes.entry(mine.id)) { popUpTo(Routes.ENTRIES) }
+                } else {
+                    navController.navigate(Routes.newEntry(workId)) { popUpTo(Routes.ENTRIES) }
                 }
             }
             AddWorkScreen(
