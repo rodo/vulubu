@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 20:53+0100\n"
+"POT-Creation-Date: 2026-12-27 21:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -307,6 +307,22 @@ msgstr "libellé"
 msgid "bibliography tag"
 msgstr "tag de bibliographie"
 
+#: bibliographies/serializers.py:106 catalog/serializers.py:180
+msgid "This field may not be blank."
+msgstr "Ce champ ne peut pas être vide."
+
+#: bibliographies/views.py:36
+msgid "You have too many bibliographies: delete one to create another."
+msgstr "Vous avez trop de bibliographies : supprimez-en une pour en créer une autre."
+
+#: bibliographies/views.py:67
+msgid "Only its authors can change this bibliography."
+msgstr "Seuls ses auteurs peuvent modifier cette bibliographie."
+
+#: bibliographies/views.py:77
+msgid "Only its creator can delete this bibliography."
+msgstr "Seul son créateur peut supprimer cette bibliographie."
+
 #: catalog/apps.py:8
 msgid "Catalogue"
 msgstr "Catalogue"
@@ -527,10 +543,6 @@ msgstr "ISBN non valide."
 #: catalog/serializers.py:171
 msgid "Use an ISO 639 code."
 msgstr "Utilisez un code ISO 639."
-
-#: catalog/serializers.py:180
-msgid "This field may not be blank."
-msgstr "Ce champ ne peut pas être vide."
 
 #: catalog/serializers.py:185
 msgid "Invalid year."

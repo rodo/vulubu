@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from accounts.urls import api_urlpatterns as accounts_api
+from bibliographies.urls import api_urlpatterns as bibliographies_api
 from catalog.urls import api_urlpatterns as catalog_api
 from entries.urls import api_urlpatterns as entries_api
 from social.urls import api_urlpatterns as social_api
@@ -17,6 +18,7 @@ api_v1 = [
     *accounts_api,
     *catalog_api,
     *entries_api,
+    *bibliographies_api,
     *social_api,
     *stats_api,
 ]

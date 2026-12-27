@@ -119,6 +119,7 @@ SPECTACULAR_SETTINGS = {
     'SCHEMA_PATH_PREFIX': '/api/v1',
     'ENUM_NAME_OVERRIDES': {
         'VisibilityEnum': 'accounts.models.Visibility',
+        'BibliographyVisibilityEnum': 'bibliographies.models.BibliographyVisibility',
         'WorkTypeEnum': 'catalog.models.WorkType',
         'EntryStatusEnum': 'entries.models.Status',
         'ArtworkStatusEnum': ['pending', 'ok', 'none', 'error'],
@@ -215,6 +216,9 @@ RANKINGS_MIN_ENTRIES = 2
 
 # SOC-10: recipients a user may recommend works to in 24 hours (all works together).
 RECOMMENDATIONS_DAILY_LIMIT = 20
+
+# BIB-2: bibliographies a user may be an author of (issue #61).
+BIBLIOGRAPHIES_PER_USER_LIMIT = 100
 
 LOGGING = {
     'version': 1,

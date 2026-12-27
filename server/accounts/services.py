@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Prefetch
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
@@ -187,10 +187,16 @@ def set_avatar(profile: Profile, data: bytes) -> Profile:
 
 def export_data(user: User) -> dict:
     """Everything the user wrote, as JSON (deleted entries excluded)."""
+    from bibliographies.models import Bibliography, BibliographyAuthor, BibliographyItem
     from entries.models import Entry
     from social.models import Follow
 
     profile = ensure_profile(user)
+    bibliographies = (Bibliography.objects.filter(bibliographyauthor__user=user).order_by('created_at', 'pk')
+                      .prefetch_related('tags', Prefetch('items', BibliographyItem.objects.select_related(
+                          'work', 'work__video_details').order_by('position')),
+                          Prefetch('bibliographyauthor_set', BibliographyAuthor.objects.select_related(
+                              'user__profile').order_by('added_at'))))
     entries = (Entry.objects.filter(user=user, deleted_at__isnull=True)
                .select_related('work', 'work__video_details').prefetch_related('tags')
                .order_by(F('finished_on').asc(nulls_last=True), 'created_at'))
@@ -229,6 +235,27 @@ def export_data(user: User) -> dict:
                 'updated_at': e.updated_at.isoformat(),
             }
             for e in entries
+        ],
+        'bibliographies': [
+            {
+                'id': b.pk,
+                'title': b.title,
+                'public_note': b.public_note,
+                'private_note': b.private_note,
+                'visibility': b.visibility,
+                'tags': sorted((t.label for t in b.tags.all()), key=str.lower),
+                'authors': [a.user.profile.pseudo for a in b.bibliographyauthor_set.all()
+                            if getattr(a.user, 'profile', None)],
+                'works': [
+                    {'id': str(i.work_id), 'type': i.work.type, 'title': i.work.title, 'year': i.work.year,
+                     **({'url': i.work.video_details.url} if i.work.type == 'video' else {}),
+                     'comment': i.comment}
+                    for i in b.items.all()
+                ],
+                'created_at': b.created_at.isoformat(),
+                'updated_at': b.updated_at.isoformat(),
+            }
+            for b in bibliographies
         ],
         'following': sorted(Follow.objects.filter(follower=user).values_list('followed__profile__pseudo', flat=True)),
         'followers': sorted(Follow.objects.filter(followed=user).values_list('follower__profile__pseudo', flat=True)),
