@@ -166,6 +166,8 @@ CATALOG_PROVIDERS = {
     'series': ['tmdb_tv', 'tvmaze'],
     # Issue #17: not a chain: the platform of the pasted URL answers alone.
     'video': ['youtube', 'vimeo', 'dailymotion'],
+    # Decision 33: the local catalogue only, until the DATAtourisme provider (#77).
+    'show': [],
 }
 # Issue #17: the nightly check of the videos (deleted or private on the platform).
 VIDEO_CHECK_BATCH = 200

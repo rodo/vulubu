@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.db.models.functions import Now, Lower
 
 from accounts.services import ensure_profile
+from catalog.models import work_prefetch, work_related
 from social import services as social_services
 
 from .models import Entry, EntryTag, Tag
@@ -16,7 +17,7 @@ SYNC_OVERLAP = timedelta(minutes=1)
 SYNC_PAGE_SIZE = 200
 WRITE_FIELDS = [
     'finished_on', 'status', 'rating_objective', 'rating_personal', 'review', 'shared_note', 'quote', 'visibility',
-    'book_format', 'medium', 'language_version', 'seasons_watched', 'top_rank',
+    'book_format', 'medium', 'language_version', 'seasons_watched', 'top_rank', 'performance',
 ]
 
 
@@ -92,8 +93,7 @@ def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE, types=None):
         entries = entries.filter(updated_at__gt=since - SYNC_OVERLAP)
     rows = list(
         entries.order_by('updated_at', 'id')
-        .select_related('work__artwork', 'work__book_details', 'work__film_details', 'work__series_details',
-                        'work__video_details')
-        .prefetch_related('tags')[:limit + 1]
+        .select_related(*work_related('work__'))
+        .prefetch_related('tags', work_prefetch('work__'))[:limit + 1]
     )
     return rows[:limit], len(rows) > limit

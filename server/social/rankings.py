@@ -12,7 +12,7 @@ from django.core.cache import cache
 from django.db.models import Avg, Count, F
 from django.utils import timezone
 
-from catalog.models import Work
+from catalog.models import Work, work_prefetch, work_related
 from entries.models import Status
 
 from .visibility import shared_entries
@@ -21,7 +21,7 @@ PERIODS = {'month': 30, 'year': 365, 'all': None}  # rolling windows, in days
 ORDERS = ('objective', 'personal', 'count')
 LIMIT = 50
 CACHE_SECONDS = 600
-WORK_RELATED = ('artwork', 'book_details', 'film_details', 'series_details')
+WORK_RELATED = work_related()
 
 
 def rankings(work_type: str, period: str, by: str) -> list[dict]:
@@ -30,7 +30,7 @@ def rankings(work_type: str, period: str, by: str) -> list[dict]:
     if rows is None:
         rows = compute(work_type, period, by)
         cache.set(key, rows, CACHE_SECONDS)
-    works = Work.objects.select_related(*WORK_RELATED).in_bulk([row['work_id'] for row in rows])
+    works = Work.objects.select_related(*WORK_RELATED).prefetch_related(work_prefetch()).in_bulk([row['work_id'] for row in rows])
     return [{**row, 'work': works[row['work_id']]} for row in rows if row['work_id'] in works]
 
 

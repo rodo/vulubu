@@ -4,12 +4,12 @@ from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Prefetch, Q
 from django.utils import timezone
 
-from catalog.models import DETAILS_RELATED_NAME
+from catalog.models import work_prefetch, work_related
 from social.models import Block
 
 from .models import Bibliography, BibliographyAuthor, BibliographyItem, BibliographyTag, BibliographyVisibility
 
-WORK_RELATED = ('work__artwork', *(f'work__{name}' for name in DETAILS_RELATED_NAME.values()))
+WORK_RELATED = work_related('work__')
 
 
 class TooManyBibliographies(Exception):
@@ -30,7 +30,8 @@ def visible_bibliographies(viewer):
 def with_details(queryset, types):
     """Authors with their profile, tags, and the items of the types the app knows, with their works."""
     items = (BibliographyItem.objects.filter(work__type__in=types)
-             .select_related(*WORK_RELATED).order_by('position'))
+             .select_related(*WORK_RELATED).prefetch_related(work_prefetch('work__'))
+             .order_by('position'))
     authors = (BibliographyAuthor.objects.filter(user__is_active=True)
                .select_related('user__profile').order_by('added_at'))
     return queryset.prefetch_related(

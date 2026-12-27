@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from accounts.models import Visibility
-from catalog.models import DETAILS_RELATED_NAME, Work
+from catalog.models import DETAILS_RELATED_NAME, Performance, Work, WorkType
 from catalog.serializers import StrictSerializerMixin, WorkSerializer
 
 from .models import TYPE_FIELDS, BookFormat, Entry, LanguageVersion, Medium, Status
@@ -19,13 +19,14 @@ class EntrySerializer(serializers.ModelSerializer):
     work = WorkSerializer(read_only=True)
     tags = serializers.SerializerMethodField()
     deleted = serializers.SerializerMethodField()
+    performance_id = serializers.UUIDField(read_only=True, allow_null=True)
 
     class Meta:
         model = Entry
         fields = [
             'id', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
             'review', 'shared_note', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
-            'top_rank', 'tags', 'created_at', 'updated_at', 'deleted', 'deleted_at',
+            'performance_id', 'top_rank', 'tags', 'created_at', 'updated_at', 'deleted', 'deleted_at',
         ]
 
     def get_tags(self, entry) -> list[str]:
@@ -58,6 +59,8 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
         child=serializers.IntegerField(min_value=1, max_value=1000), allow_null=True, required=False, max_length=100,
     )
     top_rank = serializers.IntegerField(min_value=0, max_value=100000, required=False, allow_null=True, default=None)
+    # Decision 33: a performance of the entry's show (FIC, specifications.md § 3.5).
+    performance_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     tags = serializers.ListField(
         child=serializers.CharField(max_length=50), required=False, default=list, max_length=MAX_TAGS,
     )
@@ -89,6 +92,14 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
                 errors[name] = [_('This field does not exist for this work type.')]
         if attrs.get('status') == Status.PLANNED and attrs.get('finished_on') is not None:
             errors['finished_on'] = [_('A work still to read or watch has no end date.')]
+        performance_id = attrs.pop('performance_id', None)
+        if performance_id is not None:
+            if work.type != WorkType.SHOW:
+                errors['performance_id'] = [_('This field does not exist for this work type.')]
+            else:
+                attrs['performance'] = Performance.objects.filter(pk=performance_id, work=work).first()
+                if attrs['performance'] is None:
+                    errors['performance_id'] = [_('Not a performance of this show.')]
         if attrs.get('medium') == Medium.CINEMA and work.type != 'film':
             errors['medium'] = [_('Only films are seen at the cinema.')]
         seasons = attrs.get('seasons_watched')

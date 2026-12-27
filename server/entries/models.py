@@ -2,7 +2,10 @@
 
 The composite foreign key `(work_id, work_type) → catalog_work (id, type)`
 and the checks on the `seasons_watched` array are added by `RunSQL` in the
-migrations: Django cannot declare them.
+migrations: Django cannot declare them. So is the composite foreign key
+`(performance_id, work_id) → catalog_show_performance (id, work_id)` with
+`ON DELETE SET NULL (performance_id)` (§ 6.1): a show entry can only cite a
+performance of its own show, and losing it keeps the entry.
 """
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
@@ -13,7 +16,7 @@ from django.utils.translation import gettext_lazy as _
 
 import vulubu.db  # noqa: F401  (registers the `length` lookup)
 from accounts.models import Visibility
-from catalog.models import Work, WorkType
+from catalog.models import Performance, Work, WorkType
 
 
 class Status(models.TextChoices):
@@ -48,6 +51,7 @@ TYPE_FIELDS = {
     'medium': {WorkType.FILM, WorkType.SERIES},
     'language_version': {WorkType.FILM, WorkType.SERIES},
     'seasons_watched': {WorkType.SERIES},
+    'performance': {WorkType.SHOW},
 }
 
 
@@ -94,6 +98,10 @@ class Entry(models.Model):
     seasons_watched = ArrayField(models.SmallIntegerField(), null=True, blank=True)
     # CLA-3: the user's order between works of equal rating in their top (drag and drop), smallest first.
     top_rank = models.IntegerField(_('rank in my top'), null=True, blank=True)
+    # Decision 33: the performance of the show I went to (or plan to). The database
+    # constraint is the composite key of the migration, not this field's.
+    performance = models.ForeignKey(Performance, null=True, blank=True, on_delete=models.DO_NOTHING,
+                                    db_constraint=False, db_index=False, related_name='entries')
     tags = models.ManyToManyField(Tag, through='EntryTag', related_name='entries', blank=True)
     created_at = models.DateTimeField(db_default=Now())
     updated_at = models.DateTimeField(db_default=Now())
@@ -132,6 +140,8 @@ class Entry(models.Model):
             models.CheckConstraint(condition=Q(seasons_watched__isnull=True) | Q(seasons_watched__len__lte=100),
                                    name='entries_seasons_max'),
             models.CheckConstraint(condition=Q(top_rank__isnull=True) | Q(top_rank__gte=0), name='entries_top_rank_min'),
+            models.CheckConstraint(condition=Q(performance__isnull=True) | Q(work_type=WorkType.SHOW),
+                                   name='entries_performance_type'),
             # A work to read or watch has no end date yet.
             models.CheckConstraint(condition=~Q(status=Status.PLANNED) | Q(finished_on__isnull=True),
                                    name='entries_planned_no_date'),
@@ -148,6 +158,7 @@ class Entry(models.Model):
                          condition=Q(deleted_at__isnull=True) & ~Q(visibility=Visibility.PRIVATE)
                          & Q(status=Status.FINISHED, finished_on__isnull=False)),
             models.Index(fields=['deleted_at'], name='entries_deleted_idx', condition=Q(deleted_at__isnull=False)),
+            models.Index(fields=['performance'], name='entries_performance_idx', condition=Q(performance__isnull=False)),
         ]
 
     def __str__(self):

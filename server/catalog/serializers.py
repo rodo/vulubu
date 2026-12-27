@@ -1,3 +1,5 @@
+from zoneinfo import available_timezones
+
 from django.core.validators import MaxLengthValidator, RegexValidator
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
@@ -5,14 +7,18 @@ from rest_framework import serializers
 
 from vulubu.images import media_url
 
-from .models import DETAILS_MODELS, Source, Work, WorkType
+from .models import (
+    DEFAULT_TIMEZONE, DETAILS_MODELS, OPENING_ACT_FIELDS, OPENING_ACT_KINDS, STAGE_FIELDS, STAGE_KINDS,
+    VENUE_INSEE_REGEX, VENUE_POSTAL_CODE_REGEX, Performance, Source, Venue, Work, WorkType,
+)
 from .normalize import isbn13_to_10, to_isbn13
 from .providers.base import people_of
 from .providers.video import URL_MAX_LENGTH, parse_video_url
 
 
 class StrictSerializerMixin:
-    """Refuse unknown fields: a field of another work type is an error, not ignored."""
+    """Refuse unknown fields: a field of another work type is an error, not ignored. So is
+    a field only the server sets, such as `datatourisme_uuid` (issue #75)."""
 
     def to_internal_value(self, data):
         if isinstance(data, dict):
@@ -21,6 +27,11 @@ class StrictSerializerMixin:
                 raise serializers.ValidationError({
                     name: [_('Unknown field for this work type.')] for name in sorted(unknown)
                 }, code='unknown_field')
+            read_only = sorted(name for name in data if self.fields[name].read_only)
+            if read_only:
+                raise serializers.ValidationError({
+                    name: [_('This field is set by the server.')] for name in read_only
+                }, code='read_only')
         return super().to_internal_value(data)
 
 
@@ -46,6 +57,8 @@ DETAILS_RULES = {
     'googlebooks_id': {'max_length': 50},
     'channel': {'max_length': 200},
     'duration_seconds': {'min_value': 1},
+    'company': {'max_length': 200},
+    'duration_minutes': {'min_value': 1},
 }
 # Details fields never shown nor accepted: internal bookkeeping.
 HIDDEN_DETAILS_FIELDS = {'checked_at'}
@@ -85,6 +98,8 @@ def details_serializer_class(work_type):
             if attrs.get('first_year') and attrs.get('last_year') and attrs['last_year'] < attrs['first_year']:
                 raise serializers.ValidationError(
                     {'last_year': [_('Must not be before the first year.')]}, code='invalid')
+            if work_type == WorkType.SHOW:
+                check_show_fields(attrs.get('kind'), attrs)
             if work_type == WorkType.BOOK:
                 isbn = attrs.get('isbn13') or attrs.get('isbn10')
                 if isbn:
@@ -97,6 +112,21 @@ def details_serializer_class(work_type):
     DetailsSerializer.Meta.model = model
     DetailsSerializer.__name__ = f'{work_type.capitalize()}DetailsSerializer'
     return DetailsSerializer
+
+
+def check_show_fields(kind, values: dict) -> None:
+    """Decision 33: playwrights and directors belong to theatre, opera and musicals, opening
+    acts to concerts; a show without kind accepts them all."""
+    if not kind:
+        return
+    errors = {}
+    for fields, kinds in ((STAGE_FIELDS, STAGE_KINDS), (OPENING_ACT_FIELDS, OPENING_ACT_KINDS)):
+        if kind not in kinds:
+            for name in fields:
+                if values.get(name):
+                    errors[name] = [_('This field does not exist for this kind of show.')]
+    if errors:
+        raise serializers.ValidationError(errors, code='not_for_kind')
 
 
 DETAILS_SERIALIZERS = {work_type: details_serializer_class(work_type) for work_type in WorkType.values}
@@ -129,17 +159,138 @@ class ArtworkField(serializers.Field):
         }
 
 
+VENUE_FIELDS = ['id', 'name', 'street_address', 'postal_code', 'city', 'insee', 'country', 'latitude', 'longitude',
+                'website', 'datatourisme_uuid']
+
+
+class VenueSerializer(serializers.ModelSerializer):
+    """A venue as the API returns it (docs/data-model.md § 5.5)."""
+
+    class Meta:
+        model = Venue
+        fields = VENUE_FIELDS
+        read_only_fields = VENUE_FIELDS
+
+
+class VenueWriteSerializer(StrictSerializerMixin, serializers.Serializer):
+    """POST venues/ (OEU-17): only the name is required; the id may come from the app."""
+
+    id = serializers.UUIDField(required=False)
+    name = serializers.CharField(max_length=200)
+    street_address = serializers.CharField(max_length=300, required=False, allow_null=True)
+    postal_code = serializers.RegexField(VENUE_POSTAL_CODE_REGEX, required=False, allow_null=True)
+    city = serializers.CharField(max_length=200, required=False, allow_null=True)
+    insee = serializers.RegexField(VENUE_INSEE_REGEX, required=False, allow_null=True)
+    country = serializers.RegexField(r'^[A-Z]{2}$', required=False, allow_null=True)
+    latitude = serializers.FloatField(min_value=-90, max_value=90, required=False, allow_null=True)
+    longitude = serializers.FloatField(min_value=-180, max_value=180, required=False, allow_null=True)
+    website = serializers.RegexField(r'^https://', max_length=500, required=False, allow_null=True)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and isinstance(data.get('postal_code'), str):
+            data = {**data, 'postal_code': data['postal_code'].strip().upper() or None}
+        return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        if (attrs.get('latitude') is None) != (attrs.get('longitude') is None):
+            raise serializers.ValidationError(
+                {'latitude': [_('Give both the latitude and the longitude, or neither.')]}, code='invalid')
+        for name in ('street_address', 'city'):
+            if attrs.get(name) is not None:
+                attrs[name] = attrs[name].strip() or None
+        return attrs
+
+
+class PerformanceSerializer(serializers.ModelSerializer):
+    """A performance of a show, with its venue (decision 33)."""
+
+    venue = VenueSerializer(read_only=True)
+
+    class Meta:
+        model = Performance
+        fields = ['id', 'venue', 'hall', 'starts_on', 'starts_at', 'ends_at', 'timezone', 'canceled']
+        read_only_fields = fields
+
+
+TIMEZONES = None
+MAX_PERFORMANCES_PER_REQUEST = 100
+
+
+def valid_timezone(value: str) -> str:
+    global TIMEZONES
+    if TIMEZONES is None:
+        TIMEZONES = available_timezones()
+    if value not in TIMEZONES:
+        raise serializers.ValidationError(_('Unknown time zone.'), code='invalid_timezone')
+    return value
+
+
+class PerformanceWriteSerializer(StrictSerializerMixin, serializers.Serializer):
+    """A performance sent by the app: its id comes from the app (offline creation), the venue
+    is required, the date and the times are optional (a time needs a date, an end a start).
+    With `partial=True`, a PATCH of one of my performances (`canceled` only there)."""
+
+    id = serializers.UUIDField()
+    venue_id = serializers.UUIDField()
+    hall = serializers.CharField(max_length=200, required=False, allow_null=True, allow_blank=True)
+    starts_on = serializers.DateField(required=False, allow_null=True)
+    starts_at = serializers.TimeField(required=False, allow_null=True)
+    ends_at = serializers.TimeField(required=False, allow_null=True)
+    timezone = serializers.CharField(max_length=64, required=False, validators=[valid_timezone])
+    canceled = serializers.BooleanField(required=False)
+
+    def __init__(self, *args, editing=None, **kwargs):
+        # `editing`: the performance a PATCH changes; its current values fill the gaps.
+        self.editing = editing
+        super().__init__(*args, **kwargs)
+        if editing is not None:
+            self.fields.pop('id')
+        else:
+            self.fields.pop('canceled')
+
+    def validate_venue_id(self, value):
+        venue = Venue.objects.filter(pk=value).first()
+        if venue is None:
+            raise serializers.ValidationError(_('Unknown venue.'), code='unknown_venue')
+        return venue
+
+    def validate(self, attrs):
+        if 'venue_id' in attrs:
+            attrs['venue'] = attrs.pop('venue_id')
+        if attrs.get('hall') is not None:
+            attrs['hall'] = attrs['hall'].strip() or None
+        current = self.editing
+        merged = {name: attrs.get(name, getattr(current, name, None)) for name in ('starts_on', 'starts_at', 'ends_at')}
+        if merged['starts_at'] is not None and merged['starts_on'] is None:
+            raise serializers.ValidationError({'starts_at': [_('A time needs a date.')]}, code='time_needs_date')
+        if merged['ends_at'] is not None and merged['starts_at'] is None:
+            raise serializers.ValidationError({'ends_at': [_('An end time needs a start time.')]},
+                                              code='end_needs_start')
+        if current is None:
+            attrs.setdefault('timezone', DEFAULT_TIMEZONE)
+        return attrs
+
+
 class WorkSerializer(serializers.ModelSerializer):
     details = serializers.SerializerMethodField()
     people = serializers.SerializerMethodField()
+    performances = serializers.SerializerMethodField()
     artwork = ArtworkField(source='*', read_only=True)
 
     class Meta:
         model = Work
         fields = [
             'id', 'type', 'title', 'original_title', 'year', 'original_language', 'genres', 'synopsis',
-            'source', 'people', 'details', 'artwork', 'created_at', 'updated_at',
+            'source', 'people', 'details', 'performances', 'artwork', 'created_at', 'updated_at',
         ]
+
+    @extend_schema_field(PerformanceSerializer(many=True))
+    def get_performances(self, work) -> list:
+        # Decision 33: a show comes with its performances, each with its venue (prefetched
+        # by `work_prefetch` in the lists); the other types have none.
+        if work.type != WorkType.SHOW:
+            return []
+        return PerformanceSerializer(work.performances.all(), many=True).data
 
     def get_details(self, work) -> dict:
         details = work.details
@@ -155,10 +306,14 @@ class ManualWorkSerializer(StrictSerializerMixin, serializers.ModelSerializer):
 
     id = serializers.UUIDField(required=False)
     details = serializers.DictField(required=False, default=dict)
+    # Decision 33: a show has at least one performance, each with its venue.
+    performances = serializers.ListField(child=serializers.DictField(), required=False,
+                                         max_length=MAX_PERFORMANCES_PER_REQUEST)
 
     class Meta:
         model = Work
-        fields = ['id', 'type', 'title', 'original_title', 'year', 'original_language', 'genres', 'synopsis', 'details']
+        fields = ['id', 'type', 'title', 'original_title', 'year', 'original_language', 'genres', 'synopsis', 'details',
+                  'performances']
         validators = []  # an existing id is handled by create_work, not refused here
 
     def get_fields(self):
@@ -197,7 +352,33 @@ class ManualWorkSerializer(StrictSerializerMixin, serializers.ModelSerializer):
             raise serializers.ValidationError({'details': details.errors})
         attrs['details'] = details.validated_data
         attrs['source'] = Source.MANUAL
+        attrs['performances'] = self._performances(attrs['type'], attrs.get('performances'))
         return attrs
+
+    @staticmethod
+    def _performances(work_type, values) -> list[dict]:
+        if work_type != WorkType.SHOW:
+            if values:
+                raise serializers.ValidationError(
+                    {'performances': [_('Only a show has performances.')]}, code='not_a_show')
+            return []
+        if not values:
+            raise serializers.ValidationError(
+                {'performances': [_('A show needs at least one performance, with its venue.')]},
+                code='performance_required')
+        performances, errors = [], {}
+        for index, value in enumerate(values):
+            serializer = PerformanceWriteSerializer(data=value)
+            if serializer.is_valid():
+                performances.append(serializer.validated_data)
+            else:
+                errors[index] = serializer.errors
+        if errors:
+            raise serializers.ValidationError({'performances': errors})
+        if len({p['id'] for p in performances}) != len(performances):
+            raise serializers.ValidationError(
+                {'performances': [_('Two performances have the same id.')]}, code='duplicate_id')
+        return performances
 
 
 class ExternalWorkSerializer(serializers.Serializer):
@@ -289,6 +470,37 @@ class BookDetailsFillSerializer(serializers.Serializer):
     def validate_details(self, value):
         if not value:
             raise serializers.ValidationError(_('Give a publisher or a collection.'), code='empty')
+        return value
+
+
+def _names():
+    return serializers.ListField(child=serializers.CharField(max_length=200), required=False, max_length=20)
+
+
+class _ShowFillValues(StrictSerializerMixin, serializers.Serializer):
+    playwrights = _names()
+    directors = _names()
+    cast_members = _names()
+    performers = _names()
+    opening_acts = _names()
+    company = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=200)
+
+    def validate(self, attrs):
+        for name, value in attrs.items():
+            if isinstance(value, list):
+                # Trimmed, without blanks nor repeats, in the given order.
+                attrs[name] = list(dict.fromkeys(v.strip() for v in value if v.strip()))
+        return attrs
+
+
+class ShowDetailsFillSerializer(serializers.Serializer):
+    """OEU-18: PATCH works/{id}/ for a show — its credits and company."""
+
+    details = _ShowFillValues()
+
+    def validate_details(self, value):
+        if not value:
+            raise serializers.ValidationError(_('Give at least one credit.'), code='empty')
         return value
 
 

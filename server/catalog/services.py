@@ -11,8 +11,9 @@ from django.utils import timezone
 from vulubu import images
 
 from .models import (
-    DETAILS_MODELS, DETAILS_RELATED_NAME, Artwork, ArtworkStatus, BookDetails, VideoDetails, Work, WorkType,
-    artwork_kind,
+    DETAILS_MODELS, DETAILS_RELATED_NAME, OPENING_ACT_FIELDS, OPENING_ACT_KINDS, STAGE_FIELDS, STAGE_KINDS,
+    Artwork, ArtworkStatus, BookDetails, Performance, ShowDetails, Venue, VideoDetails, Work, WorkType, artwork_kind,
+    work_prefetch,
 )
 from .normalize import normalize_title
 from .providers import registry
@@ -28,6 +29,9 @@ DEDUP_FIELDS = {
     WorkType.FILM: ['tmdb_id', 'imdb_id'],
     WorkType.SERIES: ['tmdb_id', 'imdb_id', 'tvmaze_id'],
     WorkType.VIDEO: [],  # (platform, video_id) together: see find_existing
+    # Set by the server only (#77); a show typed by hand is deduplicated by the app,
+    # with the user's confirmation (specifications.md § 3.2).
+    WorkType.SHOW: ['datatourisme_uuid'],
 }
 
 
@@ -42,7 +46,8 @@ class LookupResult:
 
 
 def _with_details(queryset, work_type):
-    return queryset.select_related(DETAILS_RELATED_NAME[work_type], 'artwork')
+    queryset = queryset.select_related(DETAILS_RELATED_NAME[work_type], 'artwork')
+    return queryset.prefetch_related(work_prefetch()) if work_type == WorkType.SHOW else queryset
 
 
 def search_local(work_type: str, query: str | None = None, isbn13: str | None = None, limit: int = 10):
@@ -127,7 +132,7 @@ class WorkConflict(Exception):
 
 @transaction.atomic
 def _insert(work_type: str, common: dict, details: dict, user, artwork_provider=None, artwork_url=None,
-            work_id=None) -> Work:
+            work_id=None, performances=()) -> Work:
     work = Work(type=work_type, created_by=user, **common)
     if work_id:
         work.pk = work_id
@@ -136,6 +141,10 @@ def _insert(work_type: str, common: dict, details: dict, user, artwork_provider=
     model.objects.create(work=work, **details)
     if work_type == WorkType.VIDEO:
         return work  # the thumbnail is the platform's link (issue #17): nothing to fetch
+    if work_type == WorkType.SHOW:
+        for values in performances:
+            add_performance(work, values, user)
+        return work  # no artwork provider for a show in v1: generated or uploaded (OEU-19)
     Artwork.objects.create(
         work=work, kind=artwork_kind(work_type),
         provider=artwork_provider, source_url=artwork_url,
@@ -145,28 +154,31 @@ def _insert(work_type: str, common: dict, details: dict, user, artwork_provider=
 
 
 def create_work(work_type: str, common: dict, details: dict, user, *, artwork_provider=None,
-                artwork_url=None, work_id=None) -> tuple[Work, bool]:
+                artwork_url=None, work_id=None, performances=()) -> tuple[Work, bool]:
     """Create a work, or return the catalogued one with the same identifier.
 
     Returns (work, created). Two concurrent creations of the same work end on
     the unique indexes of the details tables: the loser gets the winner's row.
+    A show comes with its performances (decision 33); when the show already exists
+    (same id sent again by the sync, or same DATAtourisme event), the new ones are added.
     """
+    existing = None
     if work_id:
         existing = Work.objects.filter(pk=work_id).first()
-        if existing:
-            if existing.type != work_type:
-                raise WorkConflict(work_id)
-            return existing, False
-    existing = find_existing(work_type, details)
-    if existing:
-        return existing, False
-    try:
-        return _insert(work_type, common, details, user, artwork_provider, artwork_url, work_id), True
-    except IntegrityError:
-        existing = find_existing(work_type, details)
-        if existing is None:
-            raise
-        return existing, False
+        if existing and existing.type != work_type:
+            raise WorkConflict(work_id)
+    existing = existing or find_existing(work_type, details)
+    if existing is None:
+        try:
+            return _insert(work_type, common, details, user, artwork_provider, artwork_url, work_id,
+                           performances), True
+        except IntegrityError:
+            existing = find_existing(work_type, details)
+            if existing is None:
+                raise
+    for values in performances:
+        add_performance(existing, values, user)
+    return existing, False
 
 
 def create_from_candidate(candidate: Candidate, user, isbn13: str | None = None) -> tuple[Work, bool]:
@@ -393,3 +405,183 @@ def _complete_video(row: VideoDetails, provider) -> int:
         row.work.year = candidate.year
         row.work.save(update_fields=['year', 'updated_at'])
     return 1 if row.duration_seconds else 0
+
+
+# ── Shows: venues and performances (decision 33) ──────────────────
+
+class PerformanceConflict(Exception):
+    """The client-chosen id is already used by a performance of another show."""
+
+
+class LastPerformance(Exception):
+    """A show keeps at least one performance."""
+
+
+class NotAShow(Exception):
+    """Only a show has performances and credits."""
+
+
+class NotForKind(Exception):
+    """Playwrights and directors, or opening acts, given to a show of another kind."""
+
+    def __init__(self, fields):
+        super().__init__(fields)
+        self.fields = fields
+
+
+CREATED, REPLAYED, DUPLICATE = 'created', 'replayed', 'duplicate'
+
+
+def _same_performance(work, values) -> Performance | None:
+    # `field=None` is `IS NULL` in Django: two undated performances in the same venue
+    # are the same one, as the NULLS NOT DISTINCT unique constraint says.
+    return Performance.objects.filter(
+        work=work, venue=values['venue'], starts_on=values.get('starts_on'), starts_at=values.get('starts_at'),
+    ).first()
+
+
+def add_performance(work: Work, values: dict, user) -> tuple[Performance, str]:
+    """Add a performance to a show, idempotent on its id (sent again by the sync).
+
+    Returns (performance, outcome): CREATED; REPLAYED when this id exists for this show;
+    DUPLICATE when the show already has a performance in this venue at this date and time.
+    """
+    if work.type != WorkType.SHOW:
+        raise NotAShow()
+    existing = Performance.objects.filter(pk=values['id']).first()
+    if existing is not None:
+        if existing.work_id != work.pk:
+            raise PerformanceConflict(values['id'])
+        return existing, REPLAYED
+    same = _same_performance(work, values)
+    if same is not None:
+        return same, DUPLICATE
+    fields = {name: values[name] for name in ('venue', 'hall', 'starts_on', 'starts_at', 'ends_at', 'timezone')
+              if name in values}
+    try:
+        with transaction.atomic():
+            performance = Performance.objects.create(id=values['id'], work=work, created_by=user, **fields)
+    except IntegrityError:
+        # A concurrent request inserted the same id or the same (venue, date, time).
+        existing = Performance.objects.filter(pk=values['id']).first() or _same_performance(work, values)
+        if existing is None or existing.work_id != work.pk:
+            raise PerformanceConflict(values['id']) from None
+        return existing, REPLAYED if existing.pk == values['id'] else DUPLICATE
+    Work.objects.filter(pk=work.pk).update(updated_at=timezone.now())
+    return performance, CREATED
+
+
+def can_edit_performance(user, performance: Performance) -> bool:
+    return user.is_staff or (performance.created_by_id is not None and performance.created_by_id == user.pk)
+
+
+@transaction.atomic
+def update_performance(user, performance: Performance, values: dict) -> Performance:
+    """Change one of my performances (or any, for staff): venue, hall, date, times, canceled."""
+    if not can_edit_performance(user, performance):
+        raise NotAllowed()
+    for name, value in values.items():
+        setattr(performance, name, value)
+    try:
+        with transaction.atomic():
+            performance.save()
+    except IntegrityError:
+        raise PerformanceConflict(performance.pk) from None  # now the same as another performance
+    Work.objects.filter(pk=performance.work_id).update(updated_at=timezone.now())
+    logger.info('performance %s changed by %s: %s', performance.pk, user.pk, sorted(values))
+    return performance
+
+
+@transaction.atomic
+def delete_performance(user, performance: Performance) -> None:
+    """Delete one of my performances (or any, for staff); the entries that cited it keep
+    their show, without performance (ON DELETE SET NULL (performance_id))."""
+    if not can_edit_performance(user, performance):
+        raise NotAllowed()
+    # Lock the show's performances so that two deletions cannot remove the last two.
+    others = (Performance.objects.select_for_update().filter(work_id=performance.work_id)
+              .exclude(pk=performance.pk))
+    if not list(others.values_list('pk', flat=True)):
+        raise LastPerformance()
+    performance.delete()
+    Work.objects.filter(pk=performance.work_id).update(updated_at=timezone.now())
+    logger.info('performance %s deleted by %s', performance.pk, user.pk)
+
+
+def create_venue(values: dict, user, venue_id=None) -> tuple[Venue, bool]:
+    """Create a venue (OEU-17), idempotent on the id chosen by the app."""
+    if venue_id:
+        existing = Venue.objects.filter(pk=venue_id).first()
+        if existing is not None:
+            return existing, False
+    venue = Venue(created_by=user, **values)
+    if venue_id:
+        venue.pk = venue_id
+    try:
+        with transaction.atomic():
+            venue.save(force_insert=True)
+    except IntegrityError:
+        existing = Venue.objects.filter(pk=venue_id).first() if venue_id else None
+        if existing is None:
+            raise
+        return existing, False
+    return venue, True
+
+
+def search_venues(query: str, city: str | None = None, limit: int = 10) -> list[Venue]:
+    """Known venues whose name looks like `query` (OEU-17), in a town if given."""
+    normalized = normalize_title(query)
+    if not normalized:
+        return []
+    venues = (Venue.objects.filter(
+        Q(name_normalized__trigram_similar=normalized) | Q(name_normalized__contains=normalized))
+        .annotate(similarity=TrigramSimilarity('name_normalized', normalized))
+        .order_by('-similarity', 'name_normalized'))
+    if not city:
+        return list(venues[:limit])
+    # A town by its INSEE code, or by its name without case nor accents (`normalize_title`,
+    # in Python: the database has no unaccent), among the best name matches.
+    town = city.strip()
+    return [venue for venue in venues[:VENUE_CANDIDATES]
+            if venue.insee == town or normalize_title(venue.city or '') == normalize_title(town)][:limit]
+
+
+VENUE_CANDIDATES = 200
+
+
+SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company')
+
+
+@transaction.atomic
+def fill_show_details(user, work: Work, values: dict) -> Work:
+    """OEU-18: fill the empty credits of a shared show. Staff may replace or clear them;
+    a user only fills an empty field, and only for a show in their list (as OEU-10)."""
+    from entries.models import Entry
+
+    if work.type != WorkType.SHOW:
+        raise NotAShow()
+    if not user.is_staff and not Entry.objects.filter(user=user, work=work, deleted_at__isnull=True).exists():
+        raise NotAllowed()
+    details = ShowDetails.objects.select_for_update().filter(work=work).first() or ShowDetails(work=work)
+    values = {name: values[name] for name in SHOW_FILLABLE if name in values}
+    if 'company' in values:
+        values['company'] = (values['company'] or '').strip() or None
+    if not user.is_staff:
+        taken = sorted(name for name, value in values.items()
+                       if value and getattr(details, name) and getattr(details, name) != value)
+        if taken:
+            raise AlreadySet(taken)
+        values = {name: value for name, value in values.items() if value}  # a user never clears a field
+    if details.kind:
+        wrong = []
+        for fields, kinds in ((STAGE_FIELDS, STAGE_KINDS), (OPENING_ACT_FIELDS, OPENING_ACT_KINDS)):
+            if details.kind not in kinds:
+                wrong += [name for name in fields if values.get(name)]
+        if wrong:
+            raise NotForKind(sorted(wrong))
+    for name, value in values.items():
+        setattr(details, name, value if value is not None or name == 'company' else [])
+    details.save()
+    work.save(update_fields=['updated_at'])
+    logger.info('show credits of %s filled by %s: %s', work.pk, user.pk, sorted(values))
+    return Work.objects.select_related('artwork', 'show_details').prefetch_related(work_prefetch()).get(pk=work.pk)
