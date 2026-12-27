@@ -7,9 +7,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.data.local.EntryWithWork
-import org.quiedeville.vulubu.data.repo.AuthRepository
 import org.quiedeville.vulubu.data.repo.EntryRepository
 
 data class EntryListState(
@@ -23,7 +21,6 @@ data class EntryListState(
 
 class EntryListViewModel(
     private val entries: EntryRepository,
-    private val auth: AuthRepository,
     private val requestSync: () -> Unit
 ) : ViewModel() {
     private val query = MutableStateFlow(EntryQuery())
@@ -42,8 +39,4 @@ class EntryListViewModel(
     }
 
     fun refresh() = requestSync()
-
-    fun logout() {
-        viewModelScope.launch { auth.logout() }
-    }
 }

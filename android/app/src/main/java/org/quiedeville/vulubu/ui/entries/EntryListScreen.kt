@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -74,15 +73,12 @@ import org.quiedeville.vulubu.ui.common.pluralLabel
 @Composable
 fun EntryListScreen(
     state: EntryListState,
-    versionName: String,
     onQuery: ((EntryQuery) -> EntryQuery) -> Unit,
     onAdd: (WorkType?) -> Unit,
     onOpen: (String) -> Unit,
     onSync: () -> Unit,
-    onLogout: () -> Unit,
     onNavigate: (TopLevel) -> Unit = {}
 ) {
-    var menu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
     val query = state.query
@@ -135,22 +131,6 @@ fun EntryListScreen(
                             }
                         }) {
                             Icon(Icons.Filled.FilterList, stringResource(R.string.action_filter))
-                        }
-                    }
-                    Box {
-                        IconButton(onClick = {
-                            menu = true
-                        }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more)) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = {
-                                Text(stringResource(R.string.action_logout))
-                            }, onClick = {
-                                menu = false
-                                onLogout()
-                            })
-                            DropdownMenuItem(text = {
-                                Text(stringResource(R.string.home_version, versionName))
-                            }, onClick = {}, enabled = false)
                         }
                     }
                 }

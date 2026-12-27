@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -311,8 +312,10 @@ class VulubuNavHostTest {
         composeRule.waitForText("Dune")
         composeRule.onNodeWithText("Films").performClick()
         composeRule.waitForText("No entry matches these filters.")
-        composeRule.onNodeWithContentDescription("More").performClick()
-        composeRule.onNodeWithText("Log out").performClick()
+        composeRule.onNodeWithContentDescription("More").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForRoute(Routes.PROFILE)
+        composeRule.onNodeWithTag("logout").performScrollTo().performClick()
         waitForRoute(Routes.LOGIN)
         assertTrue("logout" in env.api.calls)
         assertEquals(1, env.scheduler.cancelled)

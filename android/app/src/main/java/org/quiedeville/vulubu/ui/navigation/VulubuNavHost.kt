@@ -123,17 +123,15 @@ fun VulubuNavHost(
         composable(Routes.ENTRIES) {
             val vm =
                 viewModel {
-                    EntryListViewModel(container.entries, container.auth, container::requestSync)
+                    EntryListViewModel(container.entries, container::requestSync)
                 }
             val state by vm.state.collectAsState()
             EntryListScreen(
                 state,
-                versionName,
                 onQuery = vm::update,
                 onAdd = { type -> navController.navigate(Routes.add(type?.apiValue)) },
                 onOpen = { id -> navController.navigate(Routes.entry(id)) },
                 onSync = vm::refresh,
-                onLogout = vm::logout,
                 onNavigate = { navController.goTop(it) }
             )
         }

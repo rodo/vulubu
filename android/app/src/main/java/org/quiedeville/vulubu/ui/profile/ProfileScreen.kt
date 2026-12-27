@@ -223,15 +223,8 @@ fun ProfileScreen(
                         deleting = false
                     })
                 }
-                TextButton(onClick = onLogout, modifier = Modifier.testTag("logout")) {
-                    Text(stringResource(R.string.action_logout))
-                }
             }
             Section(R.string.settings_about) {
-                Text(
-                    stringResource(R.string.about_version, versionName),
-                    Modifier.testTag("about-version")
-                )
                 Text(
                     stringResource(R.string.about_sources_title),
                     style = MaterialTheme.typography.titleSmall
@@ -244,7 +237,29 @@ fun ProfileScreen(
                     R.string.about_omdb
                 ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
             }
+            AccountFooter(versionName, onLogout)
         }
+    }
+}
+
+/** Issue #16: log out and the version close the page, out of the My entries top bar. */
+@Composable
+private fun AccountFooter(versionName: String, onLogout: () -> Unit) {
+    HorizontalDivider(Modifier.padding(top = 16.dp))
+    Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedButton(onClick = onLogout, modifier = Modifier.testTag("logout")) {
+            Text(stringResource(R.string.action_logout))
+        }
+        Text(
+            stringResource(R.string.about_version, versionName),
+            Modifier.testTag("about-version"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
