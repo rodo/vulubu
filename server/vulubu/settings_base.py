@@ -201,6 +201,9 @@ GOOGLE_OAUTH_CLIENT_ID = ''
 # ranked (specifications.md, SOC-5).
 RANKINGS_MIN_ENTRIES = 2
 
+# SOC-10: recipients a user may recommend works to in 24 hours (all works together).
+RECOMMENDATIONS_DAILY_LIMIT = 20
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,

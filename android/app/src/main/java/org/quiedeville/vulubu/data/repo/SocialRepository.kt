@@ -2,11 +2,16 @@ package org.quiedeville.vulubu.data.repo
 
 import android.content.ContentResolver
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.quiedeville.vulubu.core.api.DeleteAccountRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
+import org.quiedeville.vulubu.core.api.RecommendRequest
+import org.quiedeville.vulubu.core.api.RecommendationDto
 import org.quiedeville.vulubu.core.api.ReportRequest
 import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.VulubuApi
@@ -20,6 +25,53 @@ class SocialRepository(
     private val onAccountDeleted: suspend () -> Unit
 ) {
     suspend fun feed(type: String?, cursor: String?): SharedEntryPage = api.feed(type, cursor)
+
+    private val _pendingRecommendations = MutableStateFlow(0)
+
+    /** SOC-10: the badge of the Feed tab and of the inbox icon. */
+    val pendingRecommendations: StateFlow<Int> = _pendingRecommendations
+
+    /** Refreshes the badge; offline, it keeps its last value. */
+    suspend fun refreshPendingRecommendations() {
+        try {
+            _pendingRecommendations.value = api.recommendationCount().pending
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Offline or logged out: the badge keeps its last value.
+        }
+    }
+
+    suspend fun friends(workId: String) = api.friends(workId)
+
+    suspend fun recommend(workId: String, recipients: List<String>, message: String) =
+        api.recommend(RecommendRequest(workId, recipients, message.trim())).sent
+
+    /**
+     * Accepted on this phone by saving an entry: the server learns it when the entry syncs.
+     * Until then the inbox hides them.
+     */
+    private val acceptedHere = mutableSetOf<Long>()
+
+    suspend fun recommendations(): List<RecommendationDto> =
+        api.recommendations().filter { it.id !in acceptedHere }
+            .also { _pendingRecommendations.value = it.size }
+
+    /** An entry was saved from the inbox's Accept. */
+    fun acceptedByEntry(id: Long) {
+        if (acceptedHere.add(id)) {
+            _pendingRecommendations.value = (_pendingRecommendations.value - 1).coerceAtLeast(0)
+        }
+    }
+
+    suspend fun acceptRecommendation(id: Long) = answered(api.acceptRecommendation(id))
+
+    suspend fun declineRecommendation(id: Long) = answered(api.declineRecommendation(id))
+
+    private fun answered(response: retrofit2.Response<Unit>) {
+        if (!response.isSuccessful) throw HttpException(response)
+        _pendingRecommendations.value = (_pendingRecommendations.value - 1).coerceAtLeast(0)
+    }
 
     suspend fun workEntries(workId: String, cursor: String?) = api.workEntries(workId, cursor)
 
