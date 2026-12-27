@@ -1,5 +1,6 @@
 package org.quiedeville.vulubu.ui.entries
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
@@ -26,12 +28,12 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +72,7 @@ import org.quiedeville.vulubu.ui.common.VulubuBottomBar
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.label
 import org.quiedeville.vulubu.ui.common.pluralLabel
+import org.quiedeville.vulubu.ui.common.typeAccent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,12 +166,17 @@ fun EntryListScreen(
                 state.all.isEmpty() -> EmptyState(stringResource(R.string.entries_empty))
                 state.shown.isEmpty() -> EmptyState(stringResource(R.string.entries_none_match))
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(bottom = 88.dp),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 4.dp,
+                        bottom = 88.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.testTag("entry-list")
                 ) {
                     items(state.shown, key = { it.entry.id }) { item ->
                         EntryRow(item, onClick = { onOpen(item.entry.id) })
-                        HorizontalDivider()
                     }
                 }
             }
@@ -191,10 +201,15 @@ private fun EmptyState(text: String) {
 private fun EntryRow(item: EntryWithWork, onClick: () -> Unit) {
     val type = WorkType.fromApiValue(item.entry.workType)
     val work = item.work
+    // Framed on four sides, as thick as the divider it replaces, in the colour of the type.
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val shape = RoundedCornerShape(12.dp)
     Row(
-        Modifier.fillMaxWidth().clickable(
-            onClick = onClick
-        ).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth()
+            .clip(shape)
+            .border(DividerDefaults.Thickness, typeAccent(type, dark), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         WorkArtwork(

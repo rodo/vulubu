@@ -26,17 +26,23 @@ import coil3.compose.SubcomposeAsyncImage
 import java.io.File
 import org.quiedeville.vulubu.core.model.WorkType
 
+/** The hue of each type, shared by generated artworks and the frame of the entries. */
+private fun WorkType.hue(): Float = when (this) {
+    WorkType.BOOK -> 28f
+    WorkType.FILM -> 222f
+    WorkType.SERIES -> 152f
+    WorkType.VIDEO -> 280f
+}
+
 /** Background colour of a generated artwork: by type, a little different for each title (VIS-3). */
 fun generatedColor(type: WorkType, title: String): Color {
-    val hue = when (type) {
-        WorkType.BOOK -> 28f
-        WorkType.FILM -> 222f
-        WorkType.SERIES -> 152f
-        WorkType.VIDEO -> 280f
-    }
     val shade = (title.hashCode() and 0x7fffffff) % 5
-    return Color.hsl(hue, 0.45f, 0.28f + shade * 0.05f)
+    return Color.hsl(type.hue(), 0.45f, 0.28f + shade * 0.05f)
 }
+
+/** The frame colour of a type, lighter on a dark background. */
+fun typeAccent(type: WorkType, dark: Boolean): Color =
+    if (dark) Color.hsl(type.hue(), 0.55f, 0.65f) else Color.hsl(type.hue(), 0.55f, 0.45f)
 
 /** VIS-3: a cover drawn from the title and the person, never a broken image. */
 @Composable
