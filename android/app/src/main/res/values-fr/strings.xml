@@ -303,4 +303,6 @@
     <string name="inbox_title">Recommandations</string>
     <string name="inbox_empty">Aucune recommandation pour le moment. Quand un ami vous recommande une œuvre, elle apparaît ici.</string>
     <string name="report_recommendation_title">Signaler cette recommandation</string>
+    <!-- Issue #42 : librairies indépendantes -->
+    <string name="bookshops_title">Acheter en librairie indépendante</string>
 </resources>

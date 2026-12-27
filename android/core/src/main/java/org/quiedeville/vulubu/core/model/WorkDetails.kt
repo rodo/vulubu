@@ -14,10 +14,14 @@ import kotlinx.serialization.json.intOrNull
 sealed interface WorkDetails {
     data class Book(
         val isbn13: String? = null,
+        val isbn10: String? = null,
         val authors: List<String> = emptyList(),
         val publisher: String? = null,
         val pageCount: Int? = null
-    ) : WorkDetails
+    ) : WorkDetails {
+        /** Where to buy it from an independent bookshop (issue #42). */
+        val bookshopLinks: List<BookshopLink> get() = Bookshops.links(isbn13, isbn10)
+    }
 
     data class Film(
         val directors: List<String> = emptyList(),
@@ -42,6 +46,7 @@ sealed interface WorkDetails {
         fun parse(type: WorkType, json: JsonObject): WorkDetails = when (type) {
             WorkType.BOOK -> Book(
                 isbn13 = json.string("isbn13"),
+                isbn10 = json.string("isbn10"),
                 authors = json.strings("authors"),
                 publisher = json.string("publisher"),
                 pageCount = json.int("page_count")

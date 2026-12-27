@@ -50,12 +50,14 @@ import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Avatar
+import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.WorkQuickAdd
+import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 
 /** Someone's entry, opened from a list (#34): it is reported from here, not from the lists. */
@@ -188,6 +190,7 @@ private fun SharedEntryBody(
         }
     }
     if (quickAdd != null) WorkQuickAdd(work, quickAdd)
+    BookshopLinks(work.bookshopLinks())
     val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
     Text(
         listOfNotNull(stringResource(status.label(type)), entry.finishedOn).joinToString(" · "),
