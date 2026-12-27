@@ -1,7 +1,7 @@
 """Who sees and who edits a bibliography (specifications.md § 3.8, issue #61)."""
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.db.models import Exists, F, OuterRef, Prefetch, Q
 from django.utils import timezone
 
 from catalog.models import DETAILS_RELATED_NAME
@@ -91,3 +91,77 @@ def set_tags(bibliography, labels: list[str]) -> None:
             tag.save(update_fields=['label'])
     BibliographyTag.objects.bulk_create(
         BibliographyTag(bibliography=bibliography, label=label) for key, label in wanted.items() if key not in existing)
+
+
+# ── Works in a bibliography (BIB-3, issue #62) ────────────────────
+
+class AlreadyThere(Exception):
+    """The work is already in the bibliography."""
+
+
+class Full(Exception):
+    """The bibliography already has Bibliography.MAX_ITEMS works."""
+
+
+class OrderMismatch(Exception):
+    """The new order is not exactly the works of the bibliography."""
+
+
+def _locked(bibliography):
+    """Locks the bibliography row: the writes on its items are done one at a time."""
+    return Bibliography.objects.select_for_update().get(pk=bibliography.pk)
+
+
+def _touch(bibliography):
+    Bibliography.objects.filter(pk=bibliography.pk).update(updated_at=timezone.now())
+
+
+def add_item(user, bibliography, work, comment: str = '') -> BibliographyItem:
+    """Appends the work at the end."""
+    with transaction.atomic():
+        bibliography = _locked(bibliography)
+        items = BibliographyItem.objects.filter(bibliography=bibliography)
+        if items.filter(work=work).exists():
+            raise AlreadyThere()
+        count = items.count()
+        if count >= Bibliography.MAX_ITEMS:
+            raise Full()
+        item = BibliographyItem.objects.create(bibliography=bibliography, work=work, position=count,
+                                               comment=comment, added_by=user)
+        _touch(bibliography)
+    return item
+
+
+def set_comment(bibliography, work_id, comment: str) -> bool:
+    with transaction.atomic():
+        found = BibliographyItem.objects.filter(bibliography=bibliography, work_id=work_id).update(comment=comment)
+        if found:
+            _touch(bibliography)
+    return bool(found)
+
+
+def remove_item(bibliography, work_id) -> bool:
+    """Removes the work; the following ones move up, so positions stay 0, 1, 2…"""
+    with transaction.atomic():
+        bibliography = _locked(bibliography)
+        item = BibliographyItem.objects.filter(bibliography=bibliography, work_id=work_id).first()
+        if item is None:
+            return False
+        item.delete()
+        (BibliographyItem.objects.filter(bibliography=bibliography, position__gt=item.position)
+         .update(position=F('position') - 1))
+        _touch(bibliography)
+    return True
+
+
+def reorder(bibliography, work_ids: list) -> None:
+    """`work_ids` must list every work of the bibliography exactly once; the unique constraint on
+    the position is deferred, so the rows can be rewritten in any order inside the transaction."""
+    with transaction.atomic():
+        bibliography = _locked(bibliography)
+        current = set(BibliographyItem.objects.filter(bibliography=bibliography).values_list('work_id', flat=True))
+        if len(work_ids) != len(set(work_ids)) or set(work_ids) != current:
+            raise OrderMismatch()
+        for position, work_id in enumerate(work_ids):
+            BibliographyItem.objects.filter(bibliography=bibliography, work_id=work_id).update(position=position)
+        _touch(bibliography)

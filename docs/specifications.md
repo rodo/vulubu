@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.20**, 2026-12-27. Livres, films, séries et vidéos ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.21**, 2026-12-27. Livres, films, séries et vidéos ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -262,6 +262,7 @@ Règles :
 
 - La **note privée** et les **tags** appartiennent à la bibliographie : ses auteurs les voient et les modifient, un lecteur ne les voit jamais. Ces tags sont **distincts** des tags des fiches.
 - *Privée* : visible de ses seuls auteurs. *Publique* : visible de tout utilisateur connecté, sauf en cas de blocage avec l'un de ses auteurs (SOC-8), et tant qu'un de ses auteurs a un compte actif. Il n'y a pas de niveau *abonnés*. Une bibliographie que je ne peux pas voir n'existe pas pour moi (404).
+- Les œuvres d'une bibliographie ne sont modifiées que par ses auteurs. Chaque modification met à jour sa date de modification et renvoie la bibliographie entière. Les écritures sur une même bibliographie passent l'une après l'autre (verrou sur sa ligne) : deux ajouts simultanés n'obtiennent jamais la même position.
 - Comme ailleurs (issue #17), une app qui ne connaît pas un type d'œuvre ne reçoit pas les œuvres de ce type : elles sont omises de la bibliographie et de son nombre d'œuvres.
 - En ligne seulement en v1 : pas de copie locale ni de synchronisation (§ 6.3).
 - Modèle de données : [data-model.md](data-model.md) § 12. Les règles des co-auteurs (qui ajoute, qui retire, invitation) seront précisées par l'issue #63.
@@ -310,6 +311,10 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | DELETE | `entries/{uuid}/` | suppression logique |
 | GET/POST | `bibliographies/` | mes bibliographies (dont je suis auteur), la plus récemment modifiée en premier, sans pagination (100 au plus) : titre, visibilité, auteurs, `work_count`, `covers` (4 vignettes au plus), tags / créer `{"title", "public_note"?, "private_note"?, "visibility"?, "tags"?}` → 201 et la bibliographie ; au-delà du plafond, `bibliography_limit` (BIB-2) |
 | GET/PATCH/DELETE | `bibliographies/{id}/` | une bibliographie visible : titre, visibilité, note publique, auteurs, œuvres dans l'ordre (`items` : `work`, `position`, `comment`), `is_author`, `can_delete` ; la note privée et les tags seulement pour ses auteurs. `PATCH` (mêmes champs, tous facultatifs ; `tags` remplace la liste) : auteurs seulement, `not_author` sinon ; `DELETE` : créateur, ou tout auteur si le créateur est parti, `not_creator` sinon. 404 si elle n'est pas visible (BIB-2) |
+| POST | `bibliographies/{id}/items/` | ajouter une œuvre à la fin `{"work_id", "comment"?}` → 201 et la bibliographie ; `already_there` (409) si elle y est déjà, `bibliography_full` au-delà de 50 (BIB-3) |
+| PATCH/DELETE | `bibliographies/{id}/items/{work_id}/` | modifier le commentaire `{"comment"}` / retirer l'œuvre, les suivantes remontent (positions 0, 1, 2… sans trou) ; 404 si l'œuvre n'y est pas (BIB-3) |
+| PUT | `bibliographies/{id}/items/order/` | nouvel ordre `{"work_ids": [...]}` : chaque œuvre de la bibliographie une fois et une seule, sinon 400 (BIB-3) |
+| (paramètre) | `bibliographies/?work={id}` | chaque bibliographie de ma liste porte `contains_work` : sert à « Ajouter à une bibliographie » depuis la page de l'œuvre (BIB-3) |
 | GET | `users/{pseudo}/bibliographies/` | les bibliographies d'un utilisateur que je peux voir (BIB-6) |
 | GET | `feed/?type=` | fil des comptes suivis (pagination par curseur), filtrable par type |
 | GET | `users/?q=` | recherche par début de pseudo (2 caractères au moins) |
@@ -557,4 +562,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.17 | 2026-12-27 | Éditeur et collection d'un livre : saisie, affichage, complément d'un champ vide, signalement d'une information erronée (OEU-10, SOC-8, § 5, écrans 5, 6, 11 et 14, décision 30, issue #39) | [specifications-v0.17.md](specifications-history/specifications-v0.17.md) |
 | v0.18 | 2026-12-27 | Type vidéo : YouTube, Vimeo, Dailymotion, ajout par lien ou par partage, bouton « Regarder sur… », vérification de nuit, filtrage des anciennes apps (§ 3.2, OEU-11 à 13, VIS-6, § 5, § 6.3, écrans 2, 3, 5, 6 et 11, décision 31, issue #17) | [specifications-v0.18.md](specifications-history/specifications-v0.18.md) |
 | v0.19 | 2026-12-27 | Bibliographies : liste d'œuvres co-éditée, ordonnée et commentée, notes publique et privée, tags, recherche ; onglet à la place de *Classements* (§ 3.8, § 4, § 8, décision 32, issues #59 et #60) | [specifications-v0.19.md](specifications-history/specifications-v0.19.md) |
-| v0.20 | 2026-12-27 | API des bibliographies : création, lecture, modification, suppression, bibliographies d'un utilisateur, export RGPD ; plafond de 100 par auteur, suppression par le créateur (BIB-2, BIB-6, § 3.8, § 5, issue #61) | version actuelle |
+| v0.20 | 2026-12-27 | API des bibliographies : création, lecture, modification, suppression, bibliographies d'un utilisateur, export RGPD ; plafond de 100 par auteur, suppression par le créateur (BIB-2, BIB-6, § 3.8, § 5, issue #61) | [specifications-v0.20.md](specifications-history/specifications-v0.20.md) |
+| v0.21 | 2026-12-27 | Œuvres d'une bibliographie : ajout, commentaire, retrait, réordonnancement, et bibliographies qui contiennent déjà une œuvre (BIB-3, § 3.8, § 5, issue #62) | version actuelle |

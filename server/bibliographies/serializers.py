@@ -24,22 +24,31 @@ class BibliographyItemSerializer(serializers.ModelSerializer):
 
 
 class BibliographySummarySerializer(serializers.ModelSerializer):
-    """A bibliography in a list. Tags only for its authors."""
+    """A bibliography in a list. Tags only for its authors; `contains_work` only when the list
+    is asked for a work (context `work_id`)."""
 
     authors = serializers.SerializerMethodField()
     work_count = serializers.SerializerMethodField()
     covers = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
+    contains_work = serializers.SerializerMethodField()
 
     class Meta:
         model = Bibliography
-        fields = ['id', 'title', 'visibility', 'authors', 'work_count', 'covers', 'tags', 'created_at', 'updated_at']
+        fields = ['id', 'title', 'visibility', 'authors', 'work_count', 'covers', 'tags', 'contains_work',
+                  'created_at', 'updated_at']
 
     def to_representation(self, bibliography):
         data = super().to_representation(bibliography)
         if not self.is_author(bibliography):
             data.pop('tags')
+        if 'contains_work' in data and self.context.get('work_id') is None:
+            data.pop('contains_work')
         return data
+
+    def get_contains_work(self, bibliography) -> bool | None:
+        work_id = self.context.get('work_id')
+        return None if work_id is None else any(item.work_id == work_id for item in bibliography.known_items)
 
     def is_author(self, bibliography) -> bool:
         user = self.context['request'].user
@@ -115,3 +124,18 @@ class BibliographyWriteSerializer(StrictSerializerMixin, serializers.Serializer)
                 labels.setdefault(label.lower(), label)
         return list(labels.values())
 
+
+
+class ItemCreateSerializer(StrictSerializerMixin, serializers.Serializer):
+    work_id = serializers.UUIDField()
+    comment = serializers.CharField(max_length=BibliographyItem.COMMENT_MAX, allow_blank=True, required=False,
+                                    default='')
+
+
+class ItemCommentSerializer(StrictSerializerMixin, serializers.Serializer):
+    comment = serializers.CharField(max_length=BibliographyItem.COMMENT_MAX, allow_blank=True)
+
+
+class ItemOrderSerializer(StrictSerializerMixin, serializers.Serializer):
+    work_ids = serializers.ListField(child=serializers.UUIDField(), max_length=Bibliography.MAX_ITEMS,
+                                     allow_empty=True)

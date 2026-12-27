@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:55+0100\n"
+"POT-Creation-Date: 2026-12-27 22:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -307,21 +307,39 @@ msgstr "libellé"
 msgid "bibliography tag"
 msgstr "tag de bibliographie"
 
-#: bibliographies/serializers.py:106 catalog/serializers.py:180
+#: bibliographies/serializers.py:115 catalog/serializers.py:180
 msgid "This field may not be blank."
 msgstr "Ce champ ne peut pas être vide."
 
-#: bibliographies/views.py:36
-msgid "You have too many bibliographies: delete one to create another."
-msgstr "Vous avez trop de bibliographies : supprimez-en une pour en créer une autre."
-
-#: bibliographies/views.py:67
+#: bibliographies/views.py:45
 msgid "Only its authors can change this bibliography."
 msgstr "Seuls ses auteurs peuvent modifier cette bibliographie."
 
-#: bibliographies/views.py:77
+#: bibliographies/views.py:84
+msgid "You have too many bibliographies: delete one to create another."
+msgstr ""
+"Vous avez trop de bibliographies : supprimez-en une pour en créer une autre."
+
+#: bibliographies/views.py:112
 msgid "Only its creator can delete this bibliography."
 msgstr "Seul son créateur peut supprimer cette bibliographie."
+
+#: bibliographies/views.py:141 entries/serializers.py:85
+msgid "Unknown work."
+msgstr "Œuvre inconnue."
+
+#: bibliographies/views.py:145
+msgid "This work is already in the bibliography."
+msgstr "Cette œuvre est déjà dans la bibliographie."
+
+#: bibliographies/views.py:148
+#, python-format
+msgid "A bibliography has at most %(max)d works."
+msgstr "Une bibliographie compte au plus %(max)d œuvres."
+
+#: bibliographies/views.py:186
+msgid "List every work of the bibliography exactly once."
+msgstr "Indiquez chaque œuvre de la bibliographie une fois et une seule."
 
 #: catalog/apps.py:8
 msgid "Catalogue"
@@ -704,10 +722,6 @@ msgstr "fiches"
 #: entries/serializers.py:70
 msgid "The end date cannot be in the future."
 msgstr "La date de fin ne peut pas être dans le futur."
-
-#: entries/serializers.py:85
-msgid "Unknown work."
-msgstr "Œuvre inconnue."
 
 #: entries/serializers.py:89
 msgid "This field does not exist for this work type."
