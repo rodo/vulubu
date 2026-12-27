@@ -83,6 +83,21 @@ class ProfileViewModel(private val social: SocialRepository, defaultVisibility: 
         refresh()
     }
 
+    /** Set when I leave for a people list, where I may (un)follow someone or unblock. */
+    private var stale = false
+
+    fun markStale() {
+        stale = true
+    }
+
+    /** Back on my profile: reload the counts if a people list may have changed them (#30). */
+    fun refreshIfStale() {
+        if (stale) {
+            stale = false
+            refresh()
+        }
+    }
+
     fun refresh() = run {
         val me = social.me()
         val profile = social.user(me.pseudo)

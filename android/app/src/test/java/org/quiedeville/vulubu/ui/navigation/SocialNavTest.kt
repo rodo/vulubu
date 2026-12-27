@@ -1,6 +1,7 @@
 package org.quiedeville.vulubu.ui.navigation
 
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasTestTag
@@ -204,6 +205,28 @@ class SocialNavTest {
         waitForRoute(Routes.PEOPLE)
         waitForText("bob")
     }
+
+    @Test
+    fun theProfileCountsAreRefreshedAfterUnfollowingFromTheList() {
+        start()
+        env.api.following += "alice"
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForRoute(Routes.PROFILE)
+        composeRule.waitUntil(5_000) { countOn("my-following") == "1 following" }
+        composeRule.onNodeWithTag("my-following").performClick()
+        waitForRoute(Routes.PEOPLE)
+        waitForText("alice")
+        composeRule.onNodeWithTag("follow-alice").performClick()
+        composeRule.waitUntil(5_000) { "unfollow:alice" in env.api.calls }
+        composeRule.runOnIdle { navController.popBackStack() }
+        waitForRoute(Routes.PROFILE)
+        composeRule.waitUntil(5_000) { countOn("my-following") == "0 following" }
+    }
+
+    private fun countOn(tag: String): String? = runCatching {
+        composeRule.onNodeWithTag(tag).fetchSemanticsNode()
+            .config[SemanticsProperties.Text].joinToString()
+    }.getOrNull()
 
     @Test
     fun deletingTheAccountAsksThePasswordThenLogsOut() {
