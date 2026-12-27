@@ -201,6 +201,19 @@ class VenueWriteSerializer(StrictSerializerMixin, serializers.Serializer):
         return attrs
 
 
+class NameSuggestionSerializer(serializers.Serializer):
+    """OEU-16: a suggested name, without anything about who typed it."""
+
+    name = serializers.CharField()
+    uses = serializers.IntegerField(help_text='shows citing this name for this role')
+
+
+class NearbyQuerySerializer(StrictSerializerMixin, serializers.Serializer):
+    insee = serializers.RegexField(VENUE_INSEE_REGEX)
+    lat = serializers.FloatField(min_value=-90, max_value=90)
+    lon = serializers.FloatField(min_value=-180, max_value=180)
+
+
 class PerformanceSerializer(serializers.ModelSerializer):
     """A performance of a show, with its venue (decision 33)."""
 

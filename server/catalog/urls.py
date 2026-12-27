@@ -10,4 +10,6 @@ api_urlpatterns = [
     path('works/<uuid:pk>/performances/<uuid:performance_id>/', views.PerformanceDetailView.as_view(),
          name='performance-detail'),
     path('venues/', views.VenueListView.as_view(), name='venue-list'),
+    path('venues/nearby/', views.VenueNearbyView.as_view(), name='venue-nearby'),
+    path('names/suggest/', views.NameSuggestView.as_view(), name='name-suggest'),
 ]

@@ -11,10 +11,11 @@ from rest_framework.views import APIView
 from vulubu.client import knows
 
 from . import services
-from .models import DETAILS_RELATED_NAME, Performance, Work, WorkType, work_prefetch
+from .models import DETAILS_RELATED_NAME, NameRole, Performance, Work, WorkType, work_prefetch
+from .normalize import normalize_title
 from .serializers import (
     BookDetailsFillSerializer, ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer,
-    ManualWorkSerializer, PerformanceSerializer, PerformanceWriteSerializer, ShowDetailsFillSerializer,
+    ManualWorkSerializer, NameSuggestionSerializer, NearbyQuerySerializer, PerformanceSerializer, PerformanceWriteSerializer, ShowDetailsFillSerializer,
     VenueSerializer, VenueWriteSerializer, WorkDetailSerializer, WorkSerializer,
 )
 
@@ -192,6 +193,13 @@ class VenueThrottle(UserRateThrottle):
     rate = '60/min'
 
 
+class NamesThrottle(UserRateThrottle):
+    """specifications.md § 5: 60 requests per minute and per user, as `venues/`."""
+
+    scope = 'names'
+    rate = '60/min'
+
+
 def _show_or_404(request, pk) -> Work:
     work = get_object_or_404(Work, pk=pk)
     if not knows(request, work.type):
@@ -280,3 +288,44 @@ class VenueListView(APIView):
         data = dict(serializer.validated_data)
         venue, created = services.create_venue(data, request.user, venue_id=data.pop('id', None))
         return Response(VenueSerializer(venue).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+class VenueNearbyView(APIView):
+    """OEU-17: the known venue closest to a DATAtourisme address, in the same town and 100 m
+    away at most; DATAtourisme gives an address but no venue name."""
+
+    throttle_classes = [VenueThrottle]
+
+    @extend_schema(
+        parameters=[OpenApiParameter('insee', str, required=True, description='INSEE code of the town'),
+                    OpenApiParameter('lat', float, required=True), OpenApiParameter('lon', float, required=True)],
+        responses={200: VenueSerializer, 204: None},
+    )
+    def get(self, request):
+        query = NearbyQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        values = query.validated_data
+        venue = services.nearby_venue(values['insee'], values['lat'], values['lon'])
+        if venue is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(VenueSerializer(venue).data)
+
+
+class NameSuggestView(APIView):
+    """OEU-16: predictive input of a show's names, per role."""
+
+    throttle_classes = [NamesThrottle]
+
+    @extend_schema(
+        parameters=[OpenApiParameter('role', str, required=True, enum=NameRole.values),
+                    OpenApiParameter('q', str, required=True, description='2 characters or more')],
+        responses=NameSuggestionSerializer(many=True),
+    )
+    def get(self, request):
+        role = request.query_params.get('role')
+        if role not in NameRole.values:
+            raise ValidationError({'role': [_('Unknown role.')]}, code='invalid_role')
+        query = (request.query_params.get('q') or '').strip()[:200]
+        if len(normalize_title(query)) < 2:
+            raise ValidationError({'q': [_('Type at least 2 characters.')]}, code='too_short')
+        return Response(NameSuggestionSerializer(services.suggest_names(role, query), many=True).data)
