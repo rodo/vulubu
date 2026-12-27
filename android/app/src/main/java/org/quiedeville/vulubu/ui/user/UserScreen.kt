@@ -141,11 +141,11 @@ fun UserScreen(
     onToggleFollow: () -> Unit,
     onToggleBlock: () -> Unit,
     onReportUser: () -> Unit,
-    onReportEntry: (String) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onWork: (String) -> Unit,
     onBack: () -> Unit,
+    onOpenEntry: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null
 ) {
     Scaffold(
@@ -191,7 +191,7 @@ fun UserScreen(
             onWork = onWork,
             onLoadMore = onLoadMore,
             onRetry = onRetry,
-            onReport = onReportEntry.takeIf { profile?.isMe == false },
+            onOpen = onOpenEntry,
             quickAdd = quickAdd,
             modifier = Modifier.padding(padding),
             header = {

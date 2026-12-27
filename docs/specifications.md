@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.10**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.11**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -223,7 +223,7 @@ Règles des notes :
 | SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période (fiches *fini* dont la date de fin tombe dans la période). Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
 | SOC-6 | Profil privé : les abonnements doivent être acceptés | C |
 | SOC-7 | J'aime et commentaires sur une fiche | C |
-| SOC-8 | Bloquer un utilisateur ; signaler un utilisateur ou une fiche (sa note partagée) | S |
+| SOC-8 | Bloquer un utilisateur ; signaler un utilisateur (depuis sa page) ou une fiche (sa note partagée, depuis l'écran de la fiche, jamais depuis les listes : décision 25) | S |
 | SOC-9 | Ajouter à ma liste une œuvre vue chez les autres, en un geste : deux boutons dans l'en-tête de la page de l'œuvre, un « + » avec un menu sur chaque fiche du fil et des pages utilisateur. *À lire / à voir* crée une fiche au statut *à lire / à voir*, *lu / vu* une fiche au statut *fini* **sans date de fin** (décision 16). La fiche est créée tout de suite, sans formulaire, avec la visibilité par défaut, hors ligne comme toute fiche (FIC-6) ; un message la confirme et propose « Modifier », qui ouvre le formulaire de la fiche. Si j'ai déjà une fiche pour l'œuvre, les boutons laissent place à « Dans votre liste : &lt;statut&gt; » (statut de ma fiche la plus récente), qui ouvre ma fiche. L'app le sait par ses propres fiches (base locale), sans champ ajouté à l'API (décision 24) | S |
 
 Règles de visibilité, appliquées **par le serveur** et jamais seulement par l'application :
@@ -276,6 +276,7 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=&cursor=` | profil (nombres de fiches visibles par type, abonnés, abonnements, `is_following`, `is_me`) et fiches visibles ; pseudo insensible à la casse |
 | POST/DELETE | `users/{pseudo}/block/` | bloquer (idempotent : 201 puis 200 ; supprime les abonnements dans les deux sens) / débloquer (204) (SOC-8) |
 | GET | `me/blocked/` | les comptes que j'ai bloqués |
+| GET | `shared-entries/{id}/` | une fiche visible, sous la même forme que dans les listes (note partagée, ni avis ni tags) ; 404 si elle n'existe pas ou m'est cachée (visibilité, blocage, suppression), sans distinguer les cas |
 | POST | `reports/` | signaler un utilisateur (`pseudo`) ou une fiche (`entry_id`), avec un motif (`spam`, `abuse`, `spoiler`, `other`) et un commentaire facultatif ; traité dans l'admin Django |
 | POST/DELETE | `users/{pseudo}/follow/` | suivre (idempotent : 201 puis 200 ; se suivre soi-même → 400 `follow_self`) / ne plus suivre (204) |
 | GET | `rankings/?type=book\|film\|series&period=month\|year\|all&by=objective\|personal\|count` | classements communautaires (`type` obligatoire) |
@@ -321,10 +322,11 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
 6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), notes partagées des autres utilisateurs.
-7. **Fil** : fiches des comptes suivis, filtre par type ; sur chaque fiche, un « + » pour ajouter l'œuvre à ma liste (SOC-9).
+7. **Fil** : fiches des comptes suivis, filtre par type ; sur chaque fiche, un « + » pour ajouter l'œuvre à ma liste (SOC-9). Toucher une fiche ouvre l'écran 11 ; le visuel et le titre ouvrent l'œuvre, l'auteur ouvre son profil.
 8. **Classements** : mon top et top communautaire, par type.
 9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches (avec le « + » de SOC-9). Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
 10. **Réglages** (dans mon profil) : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) ; la déconnexion et la version sont en bas de page.
+11. **Fiche partagée** (ouverte depuis le fil, une page utilisateur ou la page d'une œuvre) : lecture seule ; auteur, œuvre, ajout rapide (SOC-9), statut et date, notes, format, support, version, saisons vues, visibilité, note partagée et citation ; « Signaler » dans la barre du haut, sauf sur mes propres fiches.
 
 ### 6.3 Hors ligne et synchronisation
 
@@ -474,6 +476,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 22 | 2026-12-27 | Paquet de la version debug | `org.quiedeville.vulubu.debug` : Google Cloud n'accepte qu'un client OAuth Android par nom de paquet, et chacun n'a qu'un SHA-1 |
 | 23 | 2026-12-27 | Publication | Bundle signé construit par le workflow *Play Store bundle* et envoyé à la main dans la Play Console, avec *Play App Signing* ; politique de confidentialité et page de suppression du compte servies par le serveur (`accounts/privacy/`, `accounts/delete/`) ; procédure dans [play-store.md](play-store.md) |
 | 24 | 2026-12-27 | Ajout rapide d'une œuvre (issue #31) | Sur la page d'une œuvre et sur les fiches des autres, *à lire / à voir* ou *lu / vu* crée la fiche en un geste (SOC-9). *Lu / vu* ne met **pas** de date de fin : la décision 16 vaut aussi ici, la date se complète par « Modifier ». Mon statut pour une œuvre vient des fiches de la **base locale** de l'app, pas d'un champ `my_status` ajouté à l'API : il marche hors ligne et change dès l'ajout. Sur la page d'une œuvre, l'ajout n'est que dans l'en-tête : les fiches affichées dessous portent toutes sur la même œuvre |
+| 25 | 2026-12-27 | Signalement hors des listes (issue #34) | Le bouton « Signaler » quitte les fiches des listes (fil, pages utilisateur, page d'une œuvre), où il se répétait. Toucher une fiche ouvre un écran **Fiche partagée** (écran 11), d'où on la signale ; « Signaler ce compte » reste sur la page utilisateur. L'écran charge la fiche par une route dédiée, `GET shared-entries/{id}/`, avec la même règle de visibilité que les listes |
 
 ### 11.2 Questions ouvertes
 
@@ -490,4 +493,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | [specifications-v0.7.md](specifications-history/specifications-v0.7.md) |
 | v0.8 | 2026-12-27 | Connexion Google (CPT-5, décision 21) ; paquet de la version debug (décision 22) ; publication sur le Play Store et pages publiques (décision 23) | [specifications-v0.8.md](specifications-history/specifications-v0.8.md) |
 | v0.9 | 2026-12-27 | Déconnexion et version déplacées de la barre de « Mes fiches » vers le bas du profil (écrans 2, 9 et 10, issue #16) | [specifications-v0.9.md](specifications-history/specifications-v0.9.md) |
-| v0.10 | 2026-12-27 | Ajout rapide à ma liste depuis la page d'une œuvre et les fiches des autres (SOC-9, écrans 6, 7 et 9, décision 24, issue #31) | version actuelle |
+| v0.10 | 2026-12-27 | Ajout rapide à ma liste depuis la page d'une œuvre et les fiches des autres (SOC-9, écrans 6, 7 et 9, décision 24, issue #31) | [specifications-v0.10.md](specifications-history/specifications-v0.10.md) |
+| v0.11 | 2026-12-27 | Signalement d'une fiche depuis son écran et plus depuis les listes ; écran *Fiche partagée* et route `shared-entries/{id}/` (SOC-8, écrans 7 et 11, § 5, décision 25, issue #34) | version actuelle |

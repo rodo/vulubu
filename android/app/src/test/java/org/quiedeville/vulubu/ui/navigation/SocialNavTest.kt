@@ -236,6 +236,38 @@ class SocialNavTest {
     }
 
     @Test
+    fun aCardOpensTheEntryScreenWithItsAuthorWorkAndQuickAdd() {
+        start()
+        env.api.following += "alice"
+        env.api.sharedEntry("s1", "alice", alien, note = "Still scary")
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        waitForText("Still scary")
+        composeRule.onNodeWithText("Still scary", useUnmergedTree = true).performClick()
+        waitForRoute(Routes.SHARED_ENTRY)
+        waitForTag("shared-note")
+        assertTrue("shared-entry:s1" in env.api.calls)
+        waitForText("Ridley Scott")
+        // SOC-9 also works from here.
+        composeRule.onNodeWithTag("work-add-planned").performClick()
+        composeRule.waitUntil(5_000) { pendingEntries().size == 1 }
+        waitForText("In your list: To watch")
+        composeRule.onNodeWithTag("shared-work").performClick()
+        waitForRoute(Routes.WORK)
+        composeRule.runOnIdle { navController.popBackStack() }
+        waitForRoute(Routes.SHARED_ENTRY)
+        composeRule.onNodeWithTag("author-alice").performClick()
+        waitForRoute(Routes.USER)
+    }
+
+    @Test
+    fun anEntryThatIsNoLongerVisibleShowsAnError() {
+        start()
+        runBlocking { navController.navigate(Routes.sharedEntry("gone")) }
+        waitForText("Not found.")
+        waitForText("Retry")
+    }
+
+    @Test
     fun profileSettingsAndAttributions() {
         start()
         env.api.followers += "bob"

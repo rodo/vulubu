@@ -94,8 +94,7 @@ fun WorkScreen(
     onRetry: () -> Unit,
     onAuthor: (String) -> Unit,
     onBack: () -> Unit,
-    onReport: ((String) -> Unit)? = null,
-    me: String? = null,
+    onOpen: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null
 ) {
     Scaffold(
@@ -124,8 +123,7 @@ fun WorkScreen(
             onLoadMore = onLoadMore,
             onRetry = onRetry,
             modifier = Modifier.padding(padding),
-            onReport = onReport,
-            reportable = { !it.author.pseudo.equals(me, ignoreCase = true) },
+            onOpen = onOpen,
             header = {
                 item {
                     ErrorText(error)

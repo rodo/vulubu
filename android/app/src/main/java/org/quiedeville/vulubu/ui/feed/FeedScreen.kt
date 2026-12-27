@@ -63,7 +63,7 @@ fun FeedScreen(
     onWork: (String) -> Unit,
     onSearchPeople: () -> Unit,
     onNavigate: (TopLevel) -> Unit,
-    onReport: ((String) -> Unit)? = null,
+    onOpen: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null
 ) {
     Scaffold(
@@ -105,7 +105,7 @@ fun FeedScreen(
                 onWork = onWork,
                 onLoadMore = onLoadMore,
                 onRetry = onRefresh,
-                onReport = onReport,
+                onOpen = onOpen,
                 quickAdd = quickAdd
             )
         }
