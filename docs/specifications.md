@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.19**, 2026-12-27. Livres, films, séries et vidéos ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.20**, 2026-12-27. Livres, films, séries et vidéos ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -252,7 +252,7 @@ Une **bibliographie** est une liste d'œuvres choisie et ordonnée par ses auteu
 | ID | Fonction | Prio |
 |---|---|---|
 | BIB-1 | Onglet **Bibliographies** dans la barre du bas, à la place de *Classements* : liste de mes bibliographies (celles dont je suis auteur), la plus récemment modifiée en premier. Les écrans de classement (CLA-3, SOC-5) restent dans le code mais ne sont plus accessibles ; leur sort sera décidé plus tard | S |
-| BIB-2 | Créer une bibliographie : un **titre** (200 caractères au plus), une **note publique** et une **note privée** (5 000 caractères au plus chacune), des **tags** et une **visibilité** *privée* (défaut) ou *publique* | S |
+| BIB-2 | Créer une bibliographie : un **titre** (200 caractères au plus), une **note publique** et une **note privée** (5 000 caractères au plus chacune), des **tags** (20 au plus, 50 caractères chacun) et une **visibilité** *privée* (défaut) ou *publique*. Un utilisateur est auteur de **100 bibliographies au plus** (`BIBLIOGRAPHIES_PER_USER_LIMIT`). Tout auteur la modifie ; seul son **créateur** la supprime, ou n'importe quel auteur une fois le créateur parti | S |
 | BIB-3 | Y ajouter des œuvres du catalogue, **50 au plus**, chacune une seule fois, avec un **commentaire** facultatif (1 000 caractères au plus) ; les retirer, les réordonner ; ajouter une œuvre depuis sa page (« Ajouter à une bibliographie ») | S |
 | BIB-4 | **Co-auteurs** : d'autres utilisateurs peuvent être ajoutés comme auteurs ; tous les auteurs modifient la bibliographie. Une bibliographie disparaît avec son dernier auteur | S |
 | BIB-5 | **Recherche** en haut de la liste : dans mes bibliographies (titre, tags, notes) et dans les bibliographies publiques des autres (titre, note publique) | S |
@@ -261,7 +261,8 @@ Une **bibliographie** est une liste d'œuvres choisie et ordonnée par ses auteu
 Règles :
 
 - La **note privée** et les **tags** appartiennent à la bibliographie : ses auteurs les voient et les modifient, un lecteur ne les voit jamais. Ces tags sont **distincts** des tags des fiches.
-- *Privée* : visible de ses seuls auteurs. *Publique* : visible de tout utilisateur connecté, sauf en cas de blocage avec l'un de ses auteurs (SOC-8). Il n'y a pas de niveau *abonnés*.
+- *Privée* : visible de ses seuls auteurs. *Publique* : visible de tout utilisateur connecté, sauf en cas de blocage avec l'un de ses auteurs (SOC-8), et tant qu'un de ses auteurs a un compte actif. Il n'y a pas de niveau *abonnés*. Une bibliographie que je ne peux pas voir n'existe pas pour moi (404).
+- Comme ailleurs (issue #17), une app qui ne connaît pas un type d'œuvre ne reçoit pas les œuvres de ce type : elles sont omises de la bibliographie et de son nombre d'œuvres.
 - En ligne seulement en v1 : pas de copie locale ni de synchronisation (§ 6.3).
 - Modèle de données : [data-model.md](data-model.md) § 12. Les règles des co-auteurs (qui ajoute, qui retire, invitation) seront précisées par l'issue #63.
 
@@ -290,7 +291,7 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | (en-têtes) | `auth/token/`, `auth/google/` | l'app publiée ajoute `X-Vulubu-Version` (ex. `0.7.10`) et `X-Android-Sdk` (ex. `34`) ; une connexion réussie enregistre une ligne anonyme (jour, versions) dans `stats_login_version`. Facultatifs : absents, la connexion n'est pas comptée ; mal formés, la valeur est inconnue ; jamais un refus (ADM-7, décision 27) |
 | PUT/DELETE | `me/avatar/` | avatar (image ré-encodée en WebP carré de 256 px) |
 | GET/PATCH/DELETE | `me/` | mon profil (`has_password` est faux pour un compte créé avec Google) ; `DELETE` supprime le compte, avec `{"password"}` redemandé, ou `{"pseudo"}` pour un compte sans mot de passe (CPT-6) |
-| GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, abonnements, abonnés) |
+| GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, bibliographies dont je suis auteur avec leur note privée, leurs tags et leurs œuvres, abonnements, abonnés) |
 | GET | `me/following/`, `me/followers/` | mes abonnements, mes abonnés |
 | GET | `me/friends/?work=` | mes abonnements mutuels actifs, sans blocage (SOC-10) ; avec `work`, `already_recommended` marque ceux qui ont déjà cette œuvre en attente de ma part (404 si l'œuvre est inconnue) |
 | GET/POST | `recommendations/` | mes recommandations reçues en attente, des plus récentes aux plus anciennes (200 au plus ; ni expéditeur inactif ni blocage) / recommander `{"work_id", "recipients": [pseudos], "message"?}` → 201 `{"sent"}`. Un destinataire qui a déjà l'œuvre en attente de ma part est ignoré mais compté ; un pseudo qui n'est pas un abonnement mutuel refuse tout l'envoi (`not_mutual`), tout comme le dépassement du plafond quotidien (`daily_limit`) (SOC-10) |
@@ -307,6 +308,9 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET | `entries/{uuid}/` | une de mes fiches |
 | PUT | `entries/{uuid}/` | créer ou remplacer une fiche (idempotent : 201 puis 200) ; la visibilité par défaut est celle du profil ; un `PUT` sur une fiche supprimée la restaure |
 | DELETE | `entries/{uuid}/` | suppression logique |
+| GET/POST | `bibliographies/` | mes bibliographies (dont je suis auteur), la plus récemment modifiée en premier, sans pagination (100 au plus) : titre, visibilité, auteurs, `work_count`, `covers` (4 vignettes au plus), tags / créer `{"title", "public_note"?, "private_note"?, "visibility"?, "tags"?}` → 201 et la bibliographie ; au-delà du plafond, `bibliography_limit` (BIB-2) |
+| GET/PATCH/DELETE | `bibliographies/{id}/` | une bibliographie visible : titre, visibilité, note publique, auteurs, œuvres dans l'ordre (`items` : `work`, `position`, `comment`), `is_author`, `can_delete` ; la note privée et les tags seulement pour ses auteurs. `PATCH` (mêmes champs, tous facultatifs ; `tags` remplace la liste) : auteurs seulement, `not_author` sinon ; `DELETE` : créateur, ou tout auteur si le créateur est parti, `not_creator` sinon. 404 si elle n'est pas visible (BIB-2) |
+| GET | `users/{pseudo}/bibliographies/` | les bibliographies d'un utilisateur que je peux voir (BIB-6) |
 | GET | `feed/?type=` | fil des comptes suivis (pagination par curseur), filtrable par type |
 | GET | `users/?q=` | recherche par début de pseudo (2 caractères au moins) |
 | GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=&cursor=` | profil (nombres de fiches visibles par type, abonnés, abonnements, `is_following`, `is_me`) et fiches visibles ; pseudo insensible à la casse |
@@ -552,4 +556,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.16 | 2026-12-27 | Liens d'achat en librairie indépendante pour les livres (OEU-9, écrans 5, 6 et 11, hors périmètre précisé, décision 29, issue #42) | [specifications-v0.16.md](specifications-history/specifications-v0.16.md) |
 | v0.17 | 2026-12-27 | Éditeur et collection d'un livre : saisie, affichage, complément d'un champ vide, signalement d'une information erronée (OEU-10, SOC-8, § 5, écrans 5, 6, 11 et 14, décision 30, issue #39) | [specifications-v0.17.md](specifications-history/specifications-v0.17.md) |
 | v0.18 | 2026-12-27 | Type vidéo : YouTube, Vimeo, Dailymotion, ajout par lien ou par partage, bouton « Regarder sur… », vérification de nuit, filtrage des anciennes apps (§ 3.2, OEU-11 à 13, VIS-6, § 5, § 6.3, écrans 2, 3, 5, 6 et 11, décision 31, issue #17) | [specifications-v0.18.md](specifications-history/specifications-v0.18.md) |
-| v0.19 | 2026-12-27 | Bibliographies : liste d'œuvres co-éditée, ordonnée et commentée, notes publique et privée, tags, recherche ; onglet à la place de *Classements* (§ 3.8, § 4, § 8, décision 32, issues #59 et #60) | version actuelle |
+| v0.19 | 2026-12-27 | Bibliographies : liste d'œuvres co-éditée, ordonnée et commentée, notes publique et privée, tags, recherche ; onglet à la place de *Classements* (§ 3.8, § 4, § 8, décision 32, issues #59 et #60) | [specifications-v0.19.md](specifications-history/specifications-v0.19.md) |
+| v0.20 | 2026-12-27 | API des bibliographies : création, lecture, modification, suppression, bibliographies d'un utilisateur, export RGPD ; plafond de 100 par auteur, suppression par le créateur (BIB-2, BIB-6, § 3.8, § 5, issue #61) | version actuelle |
