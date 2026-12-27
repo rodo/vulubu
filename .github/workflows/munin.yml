@@ -1,0 +1,35 @@
+name: Munin
+
+# Checks the Munin plugins of system/munin/ (see system/munin/README.md).
+on:
+  pull_request:
+    paths:
+      - 'system/**'
+      - '.github/workflows/munin.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'system/**'
+      - '.github/workflows/munin.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  perl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install DBI and Perl::Critic
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libdbi-perl libperl-critic-perl
+
+      - name: Syntax check
+        run: perl -c system/munin/vulubu_
+
+      - name: perlcritic
+        run: perlcritic system/munin/vulubu_
