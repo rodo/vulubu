@@ -15,6 +15,7 @@ import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.repo.AuthRepository
 import org.quiedeville.vulubu.data.repo.CatalogRepository
 import org.quiedeville.vulubu.data.repo.EntryRepository
+import org.quiedeville.vulubu.data.repo.ShowRepository
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.sync.ArtworkStore
 import org.quiedeville.vulubu.sync.SyncScheduler
@@ -72,7 +73,8 @@ class AppContainer(
     fun requestSync() = sched.requestNow()
 
     val entries by lazy { EntryRepository(db) { requestSync() } }
-    val catalog by lazy { CatalogRepository(this.api, db.works()) }
+    val catalog by lazy { CatalogRepository(this.api, db) }
+    val shows by lazy { ShowRepository(this.api, db) { requestSync() } }
     val social by lazy {
         SocialRepository(this.api, tokens) {
             sched.cancel()

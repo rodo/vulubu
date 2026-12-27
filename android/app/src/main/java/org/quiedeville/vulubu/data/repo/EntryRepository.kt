@@ -2,6 +2,7 @@ package org.quiedeville.vulubu.data.repo
 
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.EntryStatus
@@ -10,6 +11,7 @@ import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.EntryWithWork
 import org.quiedeville.vulubu.data.local.MyEntry
+import org.quiedeville.vulubu.data.local.PerformanceWithVenue
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.local.WorkEntity
 
@@ -33,6 +35,10 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
 
     suspend fun getWork(id: String): WorkEntity? = db.works().get(id)
 
+    /** Issue #79: a show's performances with their venues, for the entry form. */
+    suspend fun performancesOf(workId: String): List<PerformanceWithVenue> =
+        db.performances().observeOfWork(workId).first()
+
     fun newId(): String = Uuid7.next().toString()
 
     suspend fun save(entry: EntryEntity, tags: List<String>) {
@@ -45,7 +51,7 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
 
     /** Copies a work seen on the server into Room, so that an entry form can open on it (SOC-10). */
     suspend fun ensureWork(work: WorkDto) {
-        if (db.works().get(work.id) == null) db.works().upsert(work.toEntity())
+        db.withTransaction { if (db.works().get(work.id) == null) db.storeWork(work) }
     }
 
     /**
@@ -62,7 +68,7 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
         )
         db.withTransaction {
             // The work comes from the server: keep the local copy when there is one.
-            if (db.works().get(work.id) == null) db.works().upsert(work.toEntity())
+            if (db.works().get(work.id) == null) db.storeWork(work)
             db.entries().upsert(entry)
         }
         requestSync()

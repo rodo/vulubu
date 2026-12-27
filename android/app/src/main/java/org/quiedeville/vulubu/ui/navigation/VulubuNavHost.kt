@@ -73,6 +73,8 @@ import org.quiedeville.vulubu.ui.recommend.RecommendScreen
 import org.quiedeville.vulubu.ui.recommend.RecommendViewModel
 import org.quiedeville.vulubu.ui.shared.SharedEntryScreen
 import org.quiedeville.vulubu.ui.shared.SharedEntryViewModel
+import org.quiedeville.vulubu.ui.show.ShowFormScreen
+import org.quiedeville.vulubu.ui.show.ShowFormViewModel
 import org.quiedeville.vulubu.ui.stats.StatsScreen
 import org.quiedeville.vulubu.ui.stats.StatsViewModel
 import org.quiedeville.vulubu.ui.user.UserScreen
@@ -598,6 +600,29 @@ private fun AppNavHost(
             )
         ) { entry ->
             val type = WorkType.fromApiValue(entry.arguments?.getString("type") ?: "book")
+            if (type == WorkType.SHOW) {
+                // Screen 15: a show has its own form, saved offline too (issue #79).
+                val vm = viewModel { ShowFormViewModel(container.shows) }
+                val state by vm.state.collectAsState()
+                LaunchedEffect(state.saved) {
+                    state.saved?.let {
+                        navController.navigate(Routes.newEntry(it)) { popUpTo(Routes.ENTRIES) }
+                    }
+                }
+                ShowFormScreen(
+                    state,
+                    onEdit = vm::edit,
+                    onEditPerformance = vm::editPerformance,
+                    onEditVenue = vm::editVenue,
+                    onAddPerformance = vm::addPerformance,
+                    onRemovePerformance = vm::removePerformance,
+                    suggestNames = vm::suggestNames,
+                    searchVenues = vm::searchVenues,
+                    onSave = vm::save,
+                    onBack = { navController.popBackStack() }
+                )
+                return@composable
+            }
             val scope = rememberCoroutineScope()
             var saving by remember { mutableStateOf(false) }
             ManualWorkScreen(

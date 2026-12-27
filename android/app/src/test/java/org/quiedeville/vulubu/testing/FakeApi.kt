@@ -25,6 +25,7 @@ import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.MissingArtwork
+import org.quiedeville.vulubu.core.api.NameSuggestionDto
 import org.quiedeville.vulubu.core.api.PerformanceDto
 import org.quiedeville.vulubu.core.api.PerformanceWrite
 import org.quiedeville.vulubu.core.api.PublicProfile
@@ -261,6 +262,23 @@ class FakeApi : VulubuApi {
         body.details.publisher?.let { details.putIfAbsent("publisher", JsonPrimitive(it)) }
         body.details.collection?.let { details.putIfAbsent("collection", JsonPrimitive(it)) }
         return work.copy(details = JsonObject(details)).also { works[id] = it }
+    }
+
+    /** OEU-16: names by role; set [namesDown] to answer like a server out of reach. */
+    val names = mutableMapOf<String, List<String>>()
+    var namesDown = false
+
+    override suspend fun suggestNames(role: String, query: String): List<NameSuggestionDto> {
+        calls += "names:$role:$query"
+        if (namesDown) throw java.io.IOException("offline")
+        return names[role].orEmpty().filter {
+            it.contains(query, ignoreCase = true)
+        }.map { NameSuggestionDto(it, 1) }
+    }
+
+    override suspend fun searchVenues(query: String, city: String?): List<VenueDto> {
+        calls += "venues:$query"
+        return venues.values.filter { it.name.contains(query, ignoreCase = true) }
     }
 
     override suspend fun createVenue(body: VenueWrite): VenueDto {

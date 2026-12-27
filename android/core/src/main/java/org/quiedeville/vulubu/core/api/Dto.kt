@@ -135,6 +135,10 @@ data class VenueWrite(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val website: String? = null
 )
 
+/** OEU-16: a name already typed in the catalogue for a role, with the number of shows citing it. */
+@Serializable
+data class NameSuggestionDto(val name: String, val uses: Int = 0)
+
 /** A performance of a show (decision 33): the venue is sure, the date and times may not be. */
 @Serializable
 data class PerformanceDto(
@@ -217,6 +221,8 @@ data class ManualWorkRequest(
     @SerialName("original_title") val originalTitle: String? = null,
     val year: Int? = null,
     val details: JsonObject = JsonObject(emptyMap()),
+    /** Issue #79: a show's synopsis (2 000 characters at most); left out when empty. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val synopsis: String? = null,
     /** A show only, and at least one (issue #78); left out for the other types. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val performances: List<PerformanceWrite>? = null
 )

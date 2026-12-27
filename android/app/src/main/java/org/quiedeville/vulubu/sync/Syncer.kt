@@ -7,13 +7,13 @@ import org.quiedeville.vulubu.core.api.ApiClient
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
-import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.api.apiError
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.SyncMetaEntity
 import org.quiedeville.vulubu.data.local.VulubuDatabase
+import org.quiedeville.vulubu.data.repo.storeWork
 import org.quiedeville.vulubu.data.repo.toEntity
 import org.quiedeville.vulubu.data.repo.toWrite
 import retrofit2.HttpException
@@ -73,12 +73,13 @@ class Syncer(
                     work.originalTitle,
                     work.year,
                     details,
+                    work.synopsis.takeIf { it.isNotEmpty() },
                     performances
                 )
             )
             db.withTransaction {
                 // The server may answer with a work already in the catalogue (same ISBN).
-                storeWork(created)
+                db.storeWork(created)
                 if (created.id != work.id) {
                     // Its performances go with it; the entries that cited one lose it.
                     db.entries().moveToWork(work.id, created.id)
@@ -119,7 +120,7 @@ class Syncer(
             try {
                 val saved = api.putEntry(entry.id, entry.toWrite(tags))
                 db.withTransaction {
-                    storeWork(saved.work)
+                    db.storeWork(saved.work)
                     // Written again meanwhile? Keep the newer local version pending.
                     if (db.entries().get(entry.id) == entry) {
                         db.entries().upsert(withKnownPerformance(saved.toEntity()))
@@ -165,7 +166,7 @@ class Syncer(
                         if (local != null) db.entries().delete(remote.id)
                         continue
                     }
-                    storeWork(remote.work)
+                    db.storeWork(remote.work)
                     db.entries().upsert(withKnownPerformance(remote.toEntity()))
                     db.tags().setTags(remote.id, remote.tags)
                 }
@@ -177,18 +178,6 @@ class Syncer(
             val next = page.next ?: break
             page = api.syncEntries(after = next)
         }
-    }
-
-    /**
-     * A work from the server, kept with its local artwork; a show's performances and their
-     * venues with it, and the performances the server no longer lists go (the pending stay).
-     */
-    private suspend fun storeWork(work: WorkDto) {
-        db.works().upsert(work.toEntity(db.works().get(work.id)?.localArtwork))
-        if (work.type != WorkType.SHOW.apiValue) return
-        db.venues().upsertAll(work.performances.map { it.venue.toEntity() }.distinctBy { it.id })
-        db.performances().upsertAll(work.performances.map { it.toEntity(work.id) })
-        db.performances().deleteSyncedExcept(work.id, work.performances.map { it.id })
     }
 
     /** An entry whose performance is not stored (never expected) is kept without it. */

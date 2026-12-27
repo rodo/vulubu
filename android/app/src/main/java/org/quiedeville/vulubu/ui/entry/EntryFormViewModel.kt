@@ -20,6 +20,7 @@ import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.local.PerformanceWithVenue
 import org.quiedeville.vulubu.data.local.WorkEntity
 import org.quiedeville.vulubu.data.repo.EntryRepository
 
@@ -38,6 +39,8 @@ data class EntryForm(
     val medium: Medium? = null,
     val languageVersion: LanguageVersion? = null,
     val seasons: String = "",
+    /** Issue #79: the performance of the show I saw; null for the other types. */
+    val performanceId: String? = null,
     val tags: String = ""
 ) {
     fun tagList(): List<String> {
@@ -53,7 +56,9 @@ data class EntryFormState(
     val work: WorkEntity? = null,
     val form: EntryForm = EntryForm(),
     val saved: String? = null,
-    val existingTags: List<String> = emptyList()
+    val existingTags: List<String> = emptyList(),
+    /** Issue #79: the show's performances to choose from. */
+    val performances: List<PerformanceWithVenue> = emptyList()
 ) {
     val type: WorkType? get() = work?.let { WorkType.fromApiValue(it.type) }
 
@@ -122,6 +127,7 @@ class EntryFormViewModel(
                     medium = fromApi<Medium>(entry.medium),
                     languageVersion = fromApi<LanguageVersion>(entry.languageVersion),
                     seasons = Seasons.format(entry.seasonsWatched.orEmpty()),
+                    performanceId = entry.performanceId,
                     tags = entries.observe(entry.id).first()?.tags?.joinToString(", ") {
                         it.label
                     }.orEmpty()
@@ -129,8 +135,24 @@ class EntryFormViewModel(
             } else {
                 EntryForm(visibility = fromApi<Visibility>(defaultVisibility) ?: Visibility.PRIVATE)
             }
-            _state.value =
-                EntryFormState(loaded = true, work = work, form = form, existingTags = tags)
+            val performances = if (work?.type == WorkType.SHOW.apiValue) {
+                entries.performancesOf(work.id)
+            } else {
+                emptyList()
+            }
+            // Screen 15: a new entry on a show with a single performance starts on it.
+            val chosen = if (entry == null && performances.size == 1) {
+                form.copy(performanceId = performances.single().performance.id)
+            } else {
+                form
+            }
+            _state.value = EntryFormState(
+                loaded = true,
+                work = work,
+                form = chosen,
+                existingTags = tags,
+                performances = performances
+            )
         }
     }
 
@@ -179,6 +201,7 @@ class EntryFormViewModel(
             } else {
                 null
             },
+            performanceId = form.performanceId?.takeIf { type == WorkType.SHOW },
             topRank = existing?.topRank,
             updatedAt = existing?.updatedAt
         )

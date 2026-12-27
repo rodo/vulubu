@@ -59,6 +59,21 @@ interface VulubuApi {
     @PATCH("works/{id}/")
     suspend fun fillBookDetails(@Path("id") id: String, @Body body: BookDetailsFill): WorkDto
 
+    /** OEU-16: names typed before for a role (`playwright`, `director`, `cast`, `performer`,
+     * `opening_act`, `company`); `q` of 2 characters at least. */
+    @GET("names/suggest/")
+    suspend fun suggestNames(
+        @Query("role") role: String,
+        @Query("q") query: String
+    ): List<NameSuggestionDto>
+
+    /** OEU-17: known venues whose name looks like `q` (2 characters at least), in a town if given. */
+    @GET("venues/")
+    suspend fun searchVenues(
+        @Query("q") query: String,
+        @Query("city") city: String? = null
+    ): List<VenueDto>
+
     /** Issue #78: a venue created offline; sent again, the server returns the same venue. */
     @POST("venues/")
     suspend fun createVenue(@Body body: VenueWrite): VenueDto
