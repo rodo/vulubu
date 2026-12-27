@@ -144,8 +144,8 @@
     <string name="status_planned_book">À lire</string>
     <string name="status_planned_screen">À voir</string>
     <!-- SOC-9 : ajouter à sa liste une œuvre vue chez quelqu'un d'autre. -->
-    <string name="quick_add">Ajouter à ma liste</string>
     <string name="quick_add_done">Ajouté à votre liste : %1$s</string>
+    <string name="quick_add_more">Autres choix</string>
     <string name="quick_add_in_list">Dans votre liste : %1$s</string>
     <string name="rating_not_rated">Non notée</string>
     <string name="rating_none">%1$s : non notée</string>
