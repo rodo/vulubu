@@ -285,4 +285,22 @@
     <string name="google_pseudo_text">Choisissez le pseudo que les autres verront pour créer votre compte.</string>
     <string name="google_pseudo_submit">Créer mon compte</string>
     <string name="delete_type_pseudo">Saisissez votre pseudo pour confirmer</string>
+    <!-- SOC-10 : recommandations -->
+    <string name="action_recommend">Recommander</string>
+    <string name="action_accept">Accepter</string>
+    <string name="action_decline">Refuser</string>
+    <string name="action_more">Plus d’options</string>
+    <string name="block_pseudo">Bloquer %1$s</string>
+    <string name="recommend_title">Recommander « %1$s »</string>
+    <string name="recommend_no_friends">Vous ne pouvez recommander une œuvre qu’aux personnes que vous suivez et qui vous suivent en retour.</string>
+    <string name="recommend_message">Message (facultatif)</string>
+    <string name="recommend_already">Déjà recommandé</string>
+    <plurals name="recommend_sent">
+        <item quantity="one">Recommandé à %1$d personne</item>
+        <item quantity="many">Recommandé à %1$d personnes</item>
+        <item quantity="other">Recommandé à %1$d personnes</item>
+    </plurals>
+    <string name="inbox_title">Recommandations</string>
+    <string name="inbox_empty">Aucune recommandation pour le moment. Quand un ami vous recommande une œuvre, elle apparaît ici.</string>
+    <string name="report_recommendation_title">Signaler cette recommandation</string>
 </resources>

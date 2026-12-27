@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.13**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.14**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -31,7 +31,7 @@ Vocabulaire du document :
 - Fiche par épisode ou par saison d'une série : une série a une seule œuvre et une fiche par visionnage, avec les saisons vues (FIC-7).
 - Publicité, abonnement payant ou toute autre exploitation commerciale : vulubu est **gratuit et sans publicité** (condition d'usage de TMDB, § 7).
 - Vente, liens d'affiliation, « où regarder » (plateformes de streaming).
-- Messagerie entre utilisateurs.
+- Messagerie entre utilisateurs (une recommandation, SOC-10, porte un court message mais n'ouvre pas de conversation).
 - Import Goodreads / Babelio / Letterboxd / TV Time (envisagé en v2).
 
 ## 2. Architecture générale
@@ -223,8 +223,9 @@ Règles des notes :
 | SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période (fiches *fini* dont la date de fin tombe dans la période). Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
 | SOC-6 | Profil privé : les abonnements doivent être acceptés | C |
 | SOC-7 | J'aime et commentaires sur une fiche | C |
-| SOC-8 | Bloquer un utilisateur ; signaler un utilisateur (depuis sa page) ou une fiche (sa note partagée, depuis l'écran de la fiche, jamais depuis les listes : décision 25) | S |
+| SOC-8 | Bloquer un utilisateur ; signaler un utilisateur (depuis sa page), une fiche (sa note partagée, depuis l'écran de la fiche, jamais depuis les listes : décision 25) ou une recommandation reçue (son message, depuis la boîte de réception : SOC-10) | S |
 | SOC-9 | Ajouter à ma liste une œuvre vue chez les autres, en un geste : deux boutons dans l'en-tête de la page de l'œuvre, un **bouton divisé** sur chaque fiche du fil et des pages utilisateur : sa partie principale, « + à lire / à voir », ajoute en un geste ; sa flèche « ▾ » ouvre un menu avec *lu / vu* (décision 26). *À lire / à voir* crée une fiche au statut *à lire / à voir*, *lu / vu* une fiche au statut *fini* **sans date de fin** (décision 16). La fiche est créée tout de suite, sans formulaire, avec la visibilité par défaut, hors ligne comme toute fiche (FIC-6) ; un message la confirme et propose « Modifier », qui ouvre le formulaire de la fiche. Si j'ai déjà une fiche pour l'œuvre, les boutons laissent place à « Dans votre liste : &lt;statut&gt; » (statut de ma fiche la plus récente), qui ouvre ma fiche. L'app le sait par ses propres fiches (base locale), sans champ ajouté à l'API (décision 24) | S |
+| SOC-10 | Recommander une œuvre à un ou plusieurs **abonnements mutuels** (je le suis, il me suit ; jamais en cas de blocage), depuis la page de l'œuvre : l'icône « Recommander » ouvre l'écran 12, liste des abonnements mutuels à cocher (ceux qui ont déjà une recommandation de cette œuvre en attente de ma part sont grisés, « Déjà recommandé ») et message facultatif de 280 caractères au plus. Le destinataire la trouve dans sa **boîte de réception** (écran 13), ouverte par une icône dans la barre du fil ; un badge sur l'onglet *Fil* et sur cette icône compte les recommandations en attente (pas de notification push). Sur chacune : « Refuser », ou « Accepter », qui ouvre le formulaire d'une nouvelle fiche *à lire / à voir* sur l'œuvre ; la recommandation est acceptée quand une fiche du destinataire pour cette œuvre arrive au serveur, **quel que soit le chemin** (formulaire, ajout rapide, recherche), hors ligne compris. Si l'œuvre est déjà dans sa liste, « Dans votre liste : &lt;statut&gt; » remplace « Accepter » et « OK » l'accepte sans seconde fiche. Un menu sur chaque recommandation permet de la signaler ou de bloquer l'expéditeur. L'expéditeur ne connaît jamais la réponse. Une seule recommandation en attente par (expéditeur, destinataire, œuvre) ; au plus `RECOMMENDATIONS_DAILY_LIMIT` destinataires par expéditeur sur 24 heures glissantes (**20**) ; les recommandations répondues sont gardées (décision 28) | S |
 
 Règles de visibilité, appliquées **par le serveur** et jamais seulement par l'application :
 
@@ -263,6 +264,10 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET/PATCH/DELETE | `me/` | mon profil (`has_password` est faux pour un compte créé avec Google) ; `DELETE` supprime le compte, avec `{"password"}` redemandé, ou `{"pseudo"}` pour un compte sans mot de passe (CPT-6) |
 | GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, abonnements, abonnés) |
 | GET | `me/following/`, `me/followers/` | mes abonnements, mes abonnés |
+| GET | `me/friends/?work=` | mes abonnements mutuels actifs, sans blocage (SOC-10) ; avec `work`, `already_recommended` marque ceux qui ont déjà cette œuvre en attente de ma part (404 si l'œuvre est inconnue) |
+| GET/POST | `recommendations/` | mes recommandations reçues en attente, des plus récentes aux plus anciennes (200 au plus ; ni expéditeur inactif ni blocage) / recommander `{"work_id", "recipients": [pseudos], "message"?}` → 201 `{"sent"}`. Un destinataire qui a déjà l'œuvre en attente de ma part est ignoré mais compté ; un pseudo qui n'est pas un abonnement mutuel refuse tout l'envoi (`not_mutual`), tout comme le dépassement du plafond quotidien (`daily_limit`) (SOC-10) |
+| GET | `recommendations/count/` | `{"pending"}`, le badge |
+| POST | `recommendations/{id}/accept/`, `recommendations/{id}/decline/` | accepter (l'œuvre est déjà dans ma liste) / refuser une de mes recommandations en attente (204 ; 404 sinon). Enregistrer une fiche sur l'œuvre (`PUT entries/{uuid}/`) accepte aussi ses recommandations en attente |
 | GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
 | POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
 | GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) des comptes actifs ; le nombre de lecteurs ne compte que les fiches terminées |
@@ -278,7 +283,7 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | POST/DELETE | `users/{pseudo}/block/` | bloquer (idempotent : 201 puis 200 ; supprime les abonnements dans les deux sens) / débloquer (204) (SOC-8) |
 | GET | `me/blocked/` | les comptes que j'ai bloqués |
 | GET | `shared-entries/{id}/` | une fiche visible, sous la même forme que dans les listes (note partagée, ni avis ni tags) ; 404 si elle n'existe pas ou m'est cachée (visibilité, blocage, suppression), sans distinguer les cas |
-| POST | `reports/` | signaler un utilisateur (`pseudo`) ou une fiche (`entry_id`), avec un motif (`spam`, `abuse`, `spoiler`, `other`) et un commentaire facultatif ; traité dans l'admin Django |
+| POST | `reports/` | signaler un utilisateur (`pseudo`), une fiche (`entry_id`) ou une recommandation reçue (`recommendation_id`), avec un motif (`spam`, `abuse`, `spoiler`, `other`) et un commentaire facultatif ; traité dans l'admin Django |
 | POST/DELETE | `users/{pseudo}/follow/` | suivre (idempotent : 201 puis 200 ; se suivre soi-même → 400 `follow_self`) / ne plus suivre (204) |
 | GET | `rankings/?type=book\|film\|series&period=month\|year\|all&by=objective\|personal\|count` | classements communautaires (`type` obligatoire) |
 | GET | `app/version/` | dernière version Android (build, version), comme `android_version.py` dans batosurlo |
@@ -322,12 +327,14 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
-6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), notes partagées des autres utilisateurs.
-7. **Fil** : fiches des comptes suivis, filtre par type ; sur chaque fiche, le bouton divisé « + à lire / à voir ▾ » pour ajouter l'œuvre à ma liste (SOC-9). Toucher une fiche ouvre l'écran 11 ; le visuel et le titre ouvrent l'œuvre, l'auteur ouvre son profil.
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12).
+7. **Fil** : fiches des comptes suivis, filtre par type ; dans la barre du haut, la boîte de réception des recommandations avec son badge (écran 13), qu'on retrouve aussi sur l'onglet *Fil* ; sur chaque fiche, le bouton divisé « + à lire / à voir ▾ » pour ajouter l'œuvre à ma liste (SOC-9). Toucher une fiche ouvre l'écran 11 ; le visuel et le titre ouvrent l'œuvre, l'auteur ouvre son profil.
 8. **Classements** : mon top et top communautaire, par type.
 9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches (avec le bouton divisé de SOC-9). Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
 10. **Réglages** (dans mon profil) : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) ; la déconnexion et la version sont en bas de page.
 11. **Fiche partagée** (ouverte depuis le fil, une page utilisateur ou la page d'une œuvre) : lecture seule ; auteur, œuvre, ajout rapide (SOC-9), statut et date, notes, format, support, version, saisons vues, visibilité, note partagée et citation ; « Signaler » dans la barre du haut, sauf sur mes propres fiches.
+12. **Recommander** (depuis la page d'une œuvre) : abonnements mutuels à cocher, message facultatif (compteur sur 280), « Envoyer » ; sans abonnement mutuel, un texte explique qu'il en faut un (SOC-10).
+13. **Recommandations reçues** (depuis le fil) : expéditeur, date, œuvre (visuel, type, auteur ou réalisateur, année), message ; « Refuser » et « Accepter » (ou « Dans votre liste : &lt;statut&gt; » et « OK ») ; menu « Signaler » et « Bloquer &lt;pseudo&gt; ». Après le formulaire d'« Accepter », retour à cet écran.
 
 ### 6.3 Hors ligne et synchronisation
 
@@ -481,6 +488,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 25 | 2026-12-27 | Signalement hors des listes (issue #34) | Le bouton « Signaler » quitte les fiches des listes (fil, pages utilisateur, page d'une œuvre), où il se répétait. Toucher une fiche ouvre un écran **Fiche partagée** (écran 11), d'où on la signale ; « Signaler ce compte » reste sur la page utilisateur. L'écran charge la fiche par une route dédiée, `GET shared-entries/{id}/`, avec la même règle de visibilité que les listes |
 | 26 | 2026-12-27 | Bouton d'ajout rapide des fiches | Sur les fiches des listes, le « + » seul (peu lisible) devient un **bouton divisé** Material 3 (`SplitButtonLayout`, taille très petite, contour) : « + à lire / à voir » ajoute en un geste, la flèche ouvre *lu / vu*. Composant marqué expérimental (`ExperimentalMaterial3ExpressiveApi`) : à surveiller lors des mises à jour de Compose |
 | 27 | 2026-12-27 | Versions à la connexion (issue #37) | Pour choisir le minSdk et voir la vitesse des mises à jour, chaque connexion réussie de l'**app publiée** (mot de passe ou Google) enregistre le jour, la version de l'app et le niveau d'API Android, **sans aucun lien avec le compte** (ni utilisateur, ni IP, ni appareil, ni heure). Une ligne par connexion ; le rafraîchissement du jeton n'est pas compté, au prix de chiffres en retard sur les mises à jour (un utilisateur fidèle se reconnecte rarement). L'app d'admin et les versions debug n'envoient rien. En-têtes dédiés plutôt que le `User-Agent`, que nginx journalise avec l'IP. Lecture : ADM-7, admin Django, Munin ([data-model.md](data-model.md) § 11) |
+| 28 | 2026-12-27 | Recommander une œuvre (issue #33) | Entre **abonnements mutuels** seulement, jamais en cas de blocage, pour ne pas ouvrir un canal de spam. Boîte de réception **dans l'app** (badge sur l'onglet *Fil* et icône dans sa barre), sans notification push. L'acceptation est **déduite côté serveur** : toute fiche du destinataire pour l'œuvre qui arrive au serveur accepte ses recommandations en attente ; cela marche hors ligne (la fiche est synchronisée plus tard) et quel que soit le chemin d'ajout ; en attendant, l'app masque la recommandation acceptée. Envoi à plusieurs : les doublons en attente sont ignorés, mais un pseudo non mutuel ou le plafond quotidien (20 destinataires sur 24 h glissantes) refusent tout l'envoi. Le message (280 caractères) peut être signalé, et l'expéditeur bloqué, depuis la boîte de réception. Les recommandations répondues sont gardées (traces pour la modération). Le choix des destinataires est un écran et non une boîte de dialogue : place pour le clavier et une longue liste, et Robolectric ne sait pas tester un champ de saisie dans une boîte de dialogue |
 
 ### 11.2 Questions ouvertes
 
@@ -500,4 +508,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.10 | 2026-12-27 | Ajout rapide à ma liste depuis la page d'une œuvre et les fiches des autres (SOC-9, écrans 6, 7 et 9, décision 24, issue #31) | [specifications-v0.10.md](specifications-history/specifications-v0.10.md) |
 | v0.11 | 2026-12-27 | Signalement d'une fiche depuis son écran et plus depuis les listes ; écran *Fiche partagée* et route `shared-entries/{id}/` (SOC-8, écrans 7 et 11, § 5, décision 25, issue #34) | [specifications-v0.11.md](specifications-history/specifications-v0.11.md) |
 | v0.12 | 2026-12-27 | Ajout rapide des fiches par un bouton divisé au lieu du « + » (SOC-9, écrans 7 et 9, décision 26) | [specifications-v0.12.md](specifications-history/specifications-v0.12.md) |
-| v0.13 | 2026-12-27 | Versions de l'app et d'Android à la connexion, anonymes (ADM-7, § 5, décision 27, issue #37) | version actuelle |
+| v0.13 | 2026-12-27 | Versions de l'app et d'Android à la connexion, anonymes (ADM-7, § 5, décision 27, issue #37) | [specifications-v0.13.md](specifications-history/specifications-v0.13.md) |
+| v0.14 | 2026-12-27 | Recommander une œuvre à un abonnement mutuel ; boîte de réception et badge (SOC-10, SOC-8, § 5, écrans 6, 7, 12 et 13, décision 28, issue #33) | version actuelle |

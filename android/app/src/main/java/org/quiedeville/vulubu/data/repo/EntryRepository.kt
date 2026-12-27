@@ -43,6 +43,11 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
         requestSync()
     }
 
+    /** Copies a work seen on the server into Room, so that an entry form can open on it (SOC-10). */
+    suspend fun ensureWork(work: WorkDto) {
+        if (db.works().get(work.id) == null) db.works().upsert(work.toEntity())
+    }
+
     /**
      * SOC-9: add a work seen on someone else's page to my list in one tap, with no form.
      * Only the status is set: no end date (decision 16), the visibility is my default one.

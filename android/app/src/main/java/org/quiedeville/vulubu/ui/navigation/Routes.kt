@@ -8,7 +8,7 @@ object Routes {
     const val ENTRIES = "entries"
     const val ADD = "add?type={type}"
     const val MANUAL = "manual/{type}"
-    const val NEW_ENTRY = "entry/new/{workId}"
+    const val NEW_ENTRY = "entry/new/{workId}?recommendation={recommendation}"
     const val ENTRY = "entry/{id}"
     const val EDIT_ENTRY = "entry/{id}/edit"
     const val FEED = "feed"
@@ -19,7 +19,9 @@ object Routes {
     const val USER = "user/{pseudo}"
     const val SHARED_ENTRY = "shared/{id}"
     const val PEOPLE = "people/{mode}"
-    const val REPORT = "report?pseudo={pseudo}&entry={entry}"
+    const val REPORT = "report?pseudo={pseudo}&entry={entry}&recommendation={recommendation}"
+    const val INBOX = "recommendations"
+    const val RECOMMEND = "work/{id}/recommend?title={title}"
 
     fun add(type: String?) = if (type == null) "add" else "add?type=$type"
 
@@ -27,11 +29,17 @@ object Routes {
 
     fun newEntry(workId: String) = "entry/new/$workId"
 
+    /** SOC-10: Accept in the inbox; saving the entry accepts the recommendation. */
+    fun acceptRecommendation(workId: String, id: Long) = "entry/new/$workId?recommendation=$id"
+
     fun entry(id: String) = "entry/$id"
 
     fun editEntry(id: String) = "entry/$id/edit"
 
     fun work(id: String) = "work/$id"
+
+    fun recommend(id: String, title: String) =
+        "work/$id/recommend?title=${android.net.Uri.encode(title)}"
 
     fun user(pseudo: String) = "user/${android.net.Uri.encode(pseudo)}"
 
@@ -42,4 +50,6 @@ object Routes {
     fun reportUser(pseudo: String) = "report?pseudo=${android.net.Uri.encode(pseudo)}"
 
     fun reportEntry(id: String) = "report?entry=$id"
+
+    fun reportRecommendation(id: Long) = "report?recommendation=$id"
 }

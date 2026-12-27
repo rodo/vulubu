@@ -74,8 +74,45 @@ data class ReportRequest(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val pseudo: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("entry_id")
-    val entryId: String? = null
+    val entryId: String? = null,
+    /** SOC-10: a recommendation I received (its message). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("recommendation_id")
+    val recommendationId: Long? = null
 )
+
+/** SOC-10: a mutual follow, the only people I can recommend a work to. */
+@Serializable
+data class FriendDto(
+    val pseudo: String,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    /** A recommendation of this work from me is still pending for them. */
+    @SerialName("already_recommended") val alreadyRecommended: Boolean = false
+)
+
+/** SOC-10: POST recommendations/ */
+@Serializable
+data class RecommendRequest(
+    @SerialName("work_id") val workId: String,
+    val recipients: List<String>,
+    val message: String = ""
+)
+
+@Serializable
+data class RecommendResult(val sent: Int = 0)
+
+/** SOC-10: a recommendation in my inbox; the sender never learns my answer. */
+@Serializable
+data class RecommendationDto(
+    val id: Long,
+    val sender: AuthorDto,
+    val work: WorkDto,
+    val message: String = "",
+    @SerialName("created_at") val createdAt: String
+)
+
+@Serializable
+data class RecommendationCount(val pending: Int = 0)
 
 /** ADM-3: a work whose artwork is missing or failed. */
 @Serializable

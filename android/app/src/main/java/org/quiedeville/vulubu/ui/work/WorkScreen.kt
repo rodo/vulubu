@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -95,7 +96,8 @@ fun WorkScreen(
     onAuthor: (String) -> Unit,
     onBack: () -> Unit,
     onOpen: ((SharedEntryDto) -> Unit)? = null,
-    quickAdd: QuickAdd? = null
+    quickAdd: QuickAdd? = null,
+    onRecommend: (() -> Unit)? = null
 ) {
     Scaffold(
         snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
@@ -108,6 +110,16 @@ fun WorkScreen(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             stringResource(R.string.action_back)
                         )
+                    }
+                },
+                actions = {
+                    if (work != null && onRecommend != null) {
+                        IconButton(
+                            onClick = onRecommend,
+                            modifier = Modifier.testTag("recommend")
+                        ) {
+                            Icon(Icons.Filled.Share, stringResource(R.string.action_recommend))
+                        }
                     }
                 }
             )

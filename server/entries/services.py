@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.db.models.functions import Now, Lower
 
 from accounts.services import ensure_profile
+from social import services as social_services
 
 from .models import Entry, EntryTag, Tag
 
@@ -57,6 +58,7 @@ def put_entry(user, entry_id, data) -> tuple[Entry, bool]:
     entry.deleted_at = None
     entry.save(force_insert=created)
     _set_tags(user, entry, data.get('tags', []))
+    social_services.accept_for_entry(user, entry.work)
     entry.refresh_from_db()
     return entry, created
 

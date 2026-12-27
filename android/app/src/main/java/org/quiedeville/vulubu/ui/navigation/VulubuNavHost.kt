@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -39,6 +41,7 @@ import org.quiedeville.vulubu.ui.auth.ForgotPasswordScreen
 import org.quiedeville.vulubu.ui.auth.GoogleSignIn
 import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
+import org.quiedeville.vulubu.ui.common.LocalPendingRecommendations
 import org.quiedeville.vulubu.ui.common.ReportScreen
 import org.quiedeville.vulubu.ui.common.ReportTarget
 import org.quiedeville.vulubu.ui.common.ReportViewModel
@@ -58,6 +61,10 @@ import org.quiedeville.vulubu.ui.profile.ProfileScreen
 import org.quiedeville.vulubu.ui.profile.ProfileViewModel
 import org.quiedeville.vulubu.ui.rankings.RankingsScreen
 import org.quiedeville.vulubu.ui.rankings.RankingsViewModel
+import org.quiedeville.vulubu.ui.recommend.InboxScreen
+import org.quiedeville.vulubu.ui.recommend.InboxViewModel
+import org.quiedeville.vulubu.ui.recommend.RecommendScreen
+import org.quiedeville.vulubu.ui.recommend.RecommendViewModel
 import org.quiedeville.vulubu.ui.shared.SharedEntryScreen
 import org.quiedeville.vulubu.ui.shared.SharedEntryViewModel
 import org.quiedeville.vulubu.ui.stats.StatsScreen
@@ -86,6 +93,28 @@ fun VulubuNavHost(
         }
     }
 
+    // SOC-10: the badge of pending recommendations, refreshed each time the app comes back.
+    val pending by container.social.pendingRecommendations.collectAsState()
+    val badgeScope = rememberCoroutineScope()
+    LifecycleResumeEffect(loggedIn) {
+        if (loggedIn) badgeScope.launch { container.social.refreshPendingRecommendations() }
+        onPauseOrDispose { }
+    }
+
+    CompositionLocalProvider(LocalPendingRecommendations provides pending) {
+        AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
+    }
+}
+
+@Composable
+private fun AppNavHost(
+    container: AppContainer,
+    versionName: String,
+    navController: NavHostController,
+    scanner: BarcodeScanner,
+    googleSignIn: GoogleSignIn?,
+    loggedIn: Boolean
+) {
     NavHost(
         navController = navController,
         startDestination = if (loggedIn) Routes.ENTRIES else Routes.LOGIN
@@ -142,6 +171,7 @@ fun VulubuNavHost(
         }
         composable(Routes.FEED) {
             val vm = viewModel { FeedViewModel(container.social) }
+            LaunchedEffect(Unit) { container.social.refreshPendingRecommendations() }
             val state by vm.pager.state.collectAsState()
             val type by vm.type.collectAsState()
             FeedScreen(
@@ -155,7 +185,37 @@ fun VulubuNavHost(
                 onSearchPeople = { navController.navigate(Routes.people(PeopleMode.SEARCH.name)) },
                 onNavigate = { navController.goTop(it) },
                 onOpen = { navController.navigate(Routes.sharedEntry(it.id)) },
-                quickAdd = rememberAppQuickAdd(container, navController)
+                quickAdd = rememberAppQuickAdd(container, navController),
+                onInbox = { navController.navigate(Routes.INBOX) }
+            )
+        }
+        composable(Routes.INBOX) {
+            val vm = viewModel { InboxViewModel(container.social) }
+            val state by vm.state.collectAsState()
+            val mine by container.entries.observeMine().collectAsState(initial = emptyMap())
+            // Again when I come back from the entry form of an Accept.
+            LaunchedEffect(Unit) { vm.refresh() }
+            val scope = rememberCoroutineScope()
+            InboxScreen(
+                state,
+                mine,
+                onAccept = { recommendation ->
+                    scope.launch {
+                        container.entries.ensureWork(recommendation.work)
+                        navController.navigate(
+                            Routes.acceptRecommendation(recommendation.work.id, recommendation.id)
+                        )
+                    }
+                },
+                onAcceptOwned = vm::acceptOwned,
+                onDecline = vm::decline,
+                onReport = { navController.navigate(Routes.reportRecommendation(it)) },
+                onBlock = vm::block,
+                onWork = { navController.navigate(Routes.work(it)) },
+                onUser = { navController.navigate(Routes.user(it)) },
+                onOpenEntry = { navController.navigate(Routes.entry(it)) },
+                onRetry = vm::refresh,
+                onBack = { navController.popBackStack() }
             )
         }
         composable(Routes.RANKINGS) {
@@ -245,7 +305,42 @@ fun VulubuNavHost(
                 onAuthor = { navController.navigate(Routes.user(it)) },
                 onBack = { navController.popBackStack() },
                 onOpen = { navController.navigate(Routes.sharedEntry(it.id)) },
-                quickAdd = rememberAppQuickAdd(container, navController)
+                quickAdd = rememberAppQuickAdd(container, navController),
+                onRecommend = {
+                    work?.let { navController.navigate(Routes.recommend(it.id, it.title)) }
+                }
+            )
+        }
+        composable(
+            Routes.RECOMMEND,
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val vm = viewModel { RecommendViewModel(container.social, id) }
+            val state by vm.state.collectAsState()
+            val context = LocalContext.current
+            LaunchedEffect(state.sent) {
+                state.sent?.let { count ->
+                    Toast.makeText(
+                        context,
+                        context.resources.getQuantityString(R.plurals.recommend_sent, count, count),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    navController.popBackStack()
+                }
+            }
+            RecommendScreen(
+                entry.arguments?.getString("title").orEmpty(),
+                state,
+                onSend = vm::send,
+                onRetry = vm::load,
+                onBack = { navController.popBackStack() }
             )
         }
         composable(
@@ -316,14 +411,20 @@ fun VulubuNavHost(
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
+                },
+                navArgument("recommendation") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { entry ->
             val pseudo = entry.arguments?.getString("pseudo")
-            val target = if (pseudo != null) {
-                ReportTarget.User(pseudo)
-            } else {
-                ReportTarget.Entry(entry.arguments?.getString("entry").orEmpty())
+            val recommendation = entry.arguments?.getString("recommendation")?.toLongOrNull()
+            val target = when {
+                pseudo != null -> ReportTarget.User(pseudo)
+                recommendation != null -> ReportTarget.Recommendation(recommendation)
+                else -> ReportTarget.Entry(entry.arguments?.getString("entry").orEmpty())
             }
             val vm = viewModel { ReportViewModel(container.social, target) }
             val state by vm.state.collectAsState()
@@ -419,10 +520,16 @@ fun VulubuNavHost(
                 navArgument("workId") {
                     type =
                         NavType.StringType
+                },
+                navArgument("recommendation") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { entry ->
             val workId = entry.arguments?.getString("workId")
+            val recommendation = entry.arguments?.getString("recommendation")?.toLongOrNull()
             val vm =
                 viewModel {
                     EntryFormViewModel(
@@ -435,7 +542,13 @@ fun VulubuNavHost(
             val state by vm.state.collectAsState()
             LaunchedEffect(state.saved) {
                 state.saved?.let { id ->
-                    navController.navigate(Routes.entry(id)) { popUpTo(Routes.ENTRIES) }
+                    if (recommendation != null) {
+                        // SOC-10: back to the inbox; the server accepts it when the entry syncs.
+                        container.social.acceptedByEntry(recommendation)
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Routes.entry(id)) { popUpTo(Routes.ENTRIES) }
+                    }
                 }
             }
             EntryFormScreen(state, isNew = true, onEdit = vm::edit, onSave = vm::save, onClose = {
