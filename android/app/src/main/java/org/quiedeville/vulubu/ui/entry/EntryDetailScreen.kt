@@ -53,6 +53,7 @@ import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.ui.common.BookPublishing
 import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
@@ -68,7 +69,8 @@ fun EntryDetailScreen(
     onDelete: () -> Unit,
     onBack: () -> Unit,
     onWork: ((String) -> Unit)? = null,
-    onRecommend: ((id: String, title: String) -> Unit)? = null
+    onRecommend: ((id: String, title: String) -> Unit)? = null,
+    onCompleteBook: ((workId: String) -> Unit)? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     Scaffold(
@@ -175,6 +177,15 @@ fun EntryDetailScreen(
                     )
                     DetailsLine(details)
                 }
+            }
+            // Issue #39: not for a book typed in offline that the server does not know yet.
+            (details as? WorkDetails.Book)?.let { book ->
+                BookPublishing(
+                    book,
+                    onComplete = onCompleteBook?.takeIf {
+                        work.syncState == "synced"
+                    }?.let { { it(work.id) } }
+                )
             }
             val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
             // No end date (decision 16, quick-add): the status alone.
@@ -292,7 +303,6 @@ fun EntryDetailScreen(
 private fun DetailsLine(details: WorkDetails) {
     val text = when (details) {
         is WorkDetails.Book -> listOfNotNull(
-            details.publisher,
             details.pageCount?.let { pluralStringResource(R.plurals.detail_pages, it, it) },
             details.isbn13
         )

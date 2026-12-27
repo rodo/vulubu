@@ -90,18 +90,19 @@ class PublicProfileSerializer(UserSummarySerializer):
 
 
 class ReportSerializer(serializers.Serializer):
-    """SOC-8: POST reports/ — one target: a user (`pseudo`), an entry (`entry_id`) or a
-    recommendation I received (`recommendation_id`, SOC-10)."""
+    """SOC-8: POST reports/ — one target: a user (`pseudo`), an entry (`entry_id`), a
+    recommendation I received (`recommendation_id`, SOC-10) or a work's information (`work_id`, issue #39)."""
 
     pseudo = serializers.CharField(required=False, max_length=30)
     entry_id = serializers.UUIDField(required=False)
     recommendation_id = serializers.IntegerField(required=False)
+    work_id = serializers.UUIDField(required=False)
     reason = serializers.ChoiceField(choices=Report.Reason.choices)
     comment = serializers.CharField(required=False, allow_blank=True, default='', max_length=1000)
 
     def validate(self, attrs):
-        if sum(key in attrs for key in ('pseudo', 'entry_id', 'recommendation_id')) != 1:
-            raise serializers.ValidationError(_('Report either a user, an entry or a recommendation.'),
+        if sum(key in attrs for key in ('pseudo', 'entry_id', 'recommendation_id', 'work_id')) != 1:
+            raise serializers.ValidationError(_('Report either a user, an entry, a recommendation or a work.'),
                                               code='one_target')
         return attrs
 

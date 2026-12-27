@@ -305,4 +305,14 @@
     <string name="report_recommendation_title">Signaler cette recommandation</string>
     <!-- Issue #42 : librairies indépendantes -->
     <string name="bookshops_title">Acheter en librairie indépendante</string>
+    <!-- Issue #39 : éditeur et collection -->
+    <string name="field_publisher">Éditeur</string>
+    <string name="field_collection">Collection</string>
+    <string name="detail_publisher">Éditeur : %1$s</string>
+    <string name="detail_collection">Collection : %1$s</string>
+    <string name="book_publishing_missing">Éditeur et collection inconnus</string>
+    <string name="book_details_title">Compléter l’éditeur et la collection</string>
+    <string name="book_details_rule">Vous pouvez renseigner ce qui manque. Une valeur déjà renseignée est corrigée par les modérateurs : signalez-la si elle est fausse.</string>
+    <string name="action_report_wrong_info">Signaler une information erronée</string>
+    <string name="report_reason_wrong_info">Information erronée</string>
 </resources>

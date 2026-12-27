@@ -53,6 +53,10 @@ interface VulubuApi {
     @GET("works/{id}/")
     suspend fun work(@Path("id") id: String): WorkDto
 
+    /** Issue #39: fill the missing publisher or collection of a book in my list. */
+    @PATCH("works/{id}/")
+    suspend fun fillBookDetails(@Path("id") id: String, @Body body: BookDetailsFill): WorkDto
+
     @GET("entries/")
     suspend fun syncEntries(
         @Query("since") since: String? = null,

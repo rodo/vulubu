@@ -246,6 +246,22 @@ class WorkStatsSerializer(serializers.Serializer):
     rating_personal_avg = serializers.FloatField(allow_null=True)
 
 
+class _BookFillValues(serializers.Serializer):
+    publisher = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=200)
+    collection = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=200)
+
+
+class BookDetailsFillSerializer(serializers.Serializer):
+    """Issue #39: PATCH works/{id}/ — only the publisher and the collection of a book."""
+
+    details = _BookFillValues()
+
+    def validate_details(self, value):
+        if not value:
+            raise serializers.ValidationError(_('Give a publisher or a collection.'), code='empty')
+        return value
+
+
 class WorkDetailSerializer(WorkSerializer):
     """`works/{id}/`: the averages count only entries shared with followers or the public."""
 

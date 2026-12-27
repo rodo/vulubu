@@ -22,9 +22,9 @@ class ReportAdmin(admin.ModelAdmin):
     """SOC-8: the moderators read the reported note or message and close the report."""
 
     list_display = ['created_at', 'reason', 'status', 'reporter', 'target_user', 'target_entry',
-                    'target_recommendation']
+                    'target_recommendation', 'target_work']
     list_filter = ['status', 'reason']
-    raw_id_fields = ['reporter', 'target_user', 'target_entry', 'target_recommendation']
+    raw_id_fields = ['reporter', 'target_user', 'target_entry', 'target_recommendation', 'target_work']
     readonly_fields = ['reported_note', 'reported_message', 'created_at', 'resolved_at']
     actions = ['dismiss', 'mark_actioned']
 

@@ -294,4 +294,14 @@
     <string name="report_recommendation_title">Report this recommendation</string>
     <!-- Issue #42: independent bookshops -->
     <string name="bookshops_title">Buy from an independent bookshop</string>
+    <!-- Issue #39: publisher and collection -->
+    <string name="field_publisher">Publisher</string>
+    <string name="field_collection">Collection</string>
+    <string name="detail_publisher">Publisher: %1$s</string>
+    <string name="detail_collection">Collection: %1$s</string>
+    <string name="book_publishing_missing">Publisher and collection unknown</string>
+    <string name="book_details_title">Complete publisher and collection</string>
+    <string name="book_details_rule">You can fill in what is missing. A value already filled in is changed by the moderators: report it if it is wrong.</string>
+    <string name="action_report_wrong_info">Report wrong information</string>
+    <string name="report_reason_wrong_info">Wrong information</string>
 </resources>

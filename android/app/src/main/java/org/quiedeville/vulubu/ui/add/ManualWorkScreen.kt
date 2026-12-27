@@ -37,6 +37,9 @@ import org.quiedeville.vulubu.data.repo.ManualWork
 import org.quiedeville.vulubu.ui.common.label
 
 /** OEU-4: a work not found anywhere, typed with the fields of its type. */
+/** The server's limit for a book's publisher and collection (docs/data-model.md § 5.2). */
+const val BOOK_TEXT_MAX = 200
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualWorkScreen(
@@ -50,6 +53,8 @@ fun ManualWorkScreen(
     var year by rememberSaveable { mutableStateOf("") }
     var people by rememberSaveable { mutableStateOf("") }
     var isbn by rememberSaveable { mutableStateOf("") }
+    var publisher by rememberSaveable { mutableStateOf("") }
+    var collection by rememberSaveable { mutableStateOf("") }
     var number by rememberSaveable { mutableStateOf("") }
 
     val yearValue = year.toIntOrNull()
@@ -145,6 +150,21 @@ fun ManualWorkScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // Issue #39
+                OutlinedTextField(
+                    publisher,
+                    { publisher = it.take(BOOK_TEXT_MAX) },
+                    label = { Text(stringResource(R.string.field_publisher)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("manual-publisher")
+                )
+                OutlinedTextField(
+                    collection,
+                    { collection = it.take(BOOK_TEXT_MAX) },
+                    label = { Text(stringResource(R.string.field_collection)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("manual-collection")
+                )
             }
             val numberLabel = when (type) {
                 WorkType.BOOK -> R.string.field_page_count
@@ -170,6 +190,8 @@ fun ManualWorkScreen(
                             year = yearValue,
                             people = people.split(',').map(String::trim).filter(String::isNotEmpty),
                             isbn13 = isbn13,
+                            publisher = publisher.takeIf { type == WorkType.BOOK },
+                            collection = collection.takeIf { type == WorkType.BOOK },
                             pageCount = numberValue.takeIf { type == WorkType.BOOK },
                             runtimeMinutes = numberValue.takeIf { type == WorkType.FILM },
                             seasonCount = numberValue.takeIf { type == WorkType.SERIES }

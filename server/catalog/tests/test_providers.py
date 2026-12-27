@@ -20,6 +20,9 @@ class OpenLibraryTests(MockedProviders, TestCase):
         self.assertEqual((dune.year, dune.people, dune.external_id), (1965, ['Frank Herbert'], 'OL893415W'))
         self.assertEqual(dune.details['openlibrary_id'], 'OL893415W')
         self.assertIsNone(dune.details['isbn13'])  # an Open Library work has many editions
+        self.assertEqual(dune.details['publisher'], 'Chilton Books')
+        self.assertEqual(dune.details['collection'], 'Dune Chronicles')  # series_name (issue #39)
+        self.assertIsNone(results[1].details['collection'])
         self.assertEqual(dune.artwork_url, url('openlibrary_covers', '/b/id/11481354-L.jpg?default=false'))
         request = self.http.calls[0].request
         self.assertIn('title=Dune', request.url)
