@@ -186,6 +186,8 @@ fun VulubuNavHost(
             val vm =
                 viewModel { ProfileViewModel(container.social, container.tokens.defaultVisibility) }
             val state by vm.state.collectAsState()
+            // Runs again each time I come back from another screen.
+            LaunchedEffect(Unit) { vm.refreshIfStale() }
             val context = LocalContext.current
             val exportLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/json")
@@ -197,9 +199,18 @@ fun VulubuNavHost(
                 onVisibility = vm::setDefaultVisibility,
                 onExport = { exportLauncher.launch("vulubu-export.json") },
                 onDelete = vm::deleteAccount,
-                onFollowing = { navController.navigate(Routes.people(PeopleMode.FOLLOWING.name)) },
-                onFollowers = { navController.navigate(Routes.people(PeopleMode.FOLLOWERS.name)) },
-                onBlocked = { navController.navigate(Routes.people(PeopleMode.BLOCKED.name)) },
+                onFollowing = {
+                    vm.markStale()
+                    navController.navigate(Routes.people(PeopleMode.FOLLOWING.name))
+                },
+                onFollowers = {
+                    vm.markStale()
+                    navController.navigate(Routes.people(PeopleMode.FOLLOWERS.name))
+                },
+                onBlocked = {
+                    vm.markStale()
+                    navController.navigate(Routes.people(PeopleMode.BLOCKED.name))
+                },
                 onStats = { navController.navigate(Routes.STATS) },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }

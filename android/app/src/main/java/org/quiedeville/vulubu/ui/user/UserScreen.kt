@@ -209,7 +209,9 @@ fun ProfileHeader(
     type: WorkType?,
     onType: (WorkType?) -> Unit,
     onToggleFollow: (() -> Unit)?,
-    onUnblock: (() -> Unit)? = null
+    onUnblock: (() -> Unit)? = null,
+    /** False on my own profile, where the counts are on the Following / Followers buttons. */
+    showFollowCounts: Boolean = true
 ) {
     Column(
         Modifier.fillMaxWidth().padding(16.dp),
@@ -222,21 +224,23 @@ fun ProfileHeader(
             Avatar(profile.pseudo, profile.avatarUrl, 64.dp)
             Column(Modifier.weight(1f)) {
                 Text(profile.pseudo, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    pluralStringResource(
-                        R.plurals.user_followers,
-                        profile.followersCount,
-                        profile.followersCount
-                    ) +
-                        " · " +
+                if (showFollowCounts) {
+                    Text(
                         pluralStringResource(
-                            R.plurals.user_following,
-                            profile.followingCount,
-                            profile.followingCount
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.testTag("follow-counts")
-                )
+                            R.plurals.user_followers,
+                            profile.followersCount,
+                            profile.followersCount
+                        ) +
+                            " · " +
+                            pluralStringResource(
+                                R.plurals.user_following,
+                                profile.followingCount,
+                                profile.followingCount
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("follow-counts")
+                    )
+                }
             }
             if (!profile.isMe && onToggleFollow != null && !profile.isBlocked) {
                 FollowButton(profile.isFollowing, Modifier.testTag("follow-button"), onToggleFollow)
