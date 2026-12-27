@@ -66,6 +66,8 @@ class EntryCountsSerializer(serializers.Serializer):
     book = serializers.IntegerField()
     film = serializers.IntegerField()
     series = serializers.IntegerField()
+    # Issue #17: left out for an app that does not know videos.
+    video = serializers.IntegerField(required=False)
 
 
 class PublicProfileSerializer(UserSummarySerializer):

@@ -160,9 +160,10 @@ class FakeApi : VulubuApi {
         type: String,
         query: String?,
         author: String?,
-        isbn: String?
+        isbn: String?,
+        url: String?
     ): LookupResult {
-        calls += "lookup:$type:${query ?: ""}:${isbn ?: ""}"
+        calls += "lookup:$type:${query ?: ""}:${isbn ?: ""}" + (url?.let { ":$it" } ?: "")
         return lookupResult
     }
 

@@ -41,7 +41,9 @@ interface VulubuApi {
         @Query("type") type: String,
         @Query("q") query: String? = null,
         @Query("author") author: String? = null,
-        @Query("isbn") isbn: String? = null
+        @Query("isbn") isbn: String? = null,
+        /** Issue #17: a video's URL, or a shared text that contains it. */
+        @Query("url") url: String? = null
     ): LookupResult
 
     @POST("works/")

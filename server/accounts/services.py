@@ -192,7 +192,8 @@ def export_data(user: User) -> dict:
 
     profile = ensure_profile(user)
     entries = (Entry.objects.filter(user=user, deleted_at__isnull=True)
-               .select_related('work').prefetch_related('tags').order_by(F('finished_on').asc(nulls_last=True), 'created_at'))
+               .select_related('work', 'work__video_details').prefetch_related('tags')
+               .order_by(F('finished_on').asc(nulls_last=True), 'created_at'))
     return {
         'exported_at': timezone.now().isoformat(),
         'account': {
@@ -207,7 +208,9 @@ def export_data(user: User) -> dict:
         'entries': [
             {
                 'id': str(e.pk),
-                'work': {'id': str(e.work_id), 'type': e.work.type, 'title': e.work.title, 'year': e.work.year},
+                'work': {'id': str(e.work_id), 'type': e.work.type, 'title': e.work.title, 'year': e.work.year,
+                         # Issue #17: a video is found again by its URL.
+                         **({'url': e.work.video_details.url} if e.work.type == 'video' else {})},
                 'finished_on': e.finished_on.isoformat() if e.finished_on else None,
                 'status': e.status,
                 'rating_objective': e.rating_objective,

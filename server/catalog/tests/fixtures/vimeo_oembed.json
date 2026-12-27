@@ -1,0 +1,17 @@
+{
+  "type": "video",
+  "version": "1.0",
+  "provider_name": "Vimeo",
+  "provider_url": "https://vimeo.com/",
+  "title": "The Mountain",
+  "author_name": "TSO Photography",
+  "author_url": "https://vimeo.com/tsophotography",
+  "is_plus": "1",
+  "duration": 189,
+  "description": "Filmed in Teide National Park.",
+  "thumbnail_url": "https://i.vimeocdn.com/video/145026168-640.jpg",
+  "thumbnail_width": 640,
+  "thumbnail_height": 360,
+  "upload_date": "2011-04-15 08:35:35",
+  "video_id": 22439234
+}

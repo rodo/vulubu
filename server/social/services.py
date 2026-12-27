@@ -13,7 +13,7 @@ from .models import Block, Follow, Recommendation, Report
 from .visibility import blocks_between, visible_entries
 
 ENTRY_RELATED = ('work__artwork', 'work__book_details', 'work__film_details', 'work__series_details',
-                 'user__profile')
+                 'work__video_details', 'user__profile')
 
 
 class CannotFollowSelf(Exception):
@@ -219,7 +219,7 @@ def inbox(viewer):
             .filter(recipient=viewer, status=Recommendation.State.PENDING, sender__is_active=True)
             .exclude(Exists(blocked))
             .select_related('sender__profile', 'work__artwork', 'work__book_details', 'work__film_details',
-                            'work__series_details')
+                            'work__series_details', 'work__video_details')
             .order_by('-created_at', '-id'))
 
 

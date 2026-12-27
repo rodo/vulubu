@@ -56,11 +56,13 @@ import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.UiError
+import org.quiedeville.vulubu.ui.common.VideoLink
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.WorkQuickAdd
 import org.quiedeville.vulubu.ui.common.bookDetails
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
+import org.quiedeville.vulubu.ui.common.videoDetails
 
 /** Someone's entry, opened from a list (#34): it is reported from here, not from the lists. */
 class SharedEntryViewModel(private val social: SocialRepository, private val id: String) :
@@ -176,8 +178,8 @@ private fun SharedEntryBody(
             work.people.firstOrNull(),
             null,
             work.artwork.url,
-            Modifier.width(110.dp),
-            110.dp
+            Modifier.width(if (type == WorkType.VIDEO) 160.dp else 110.dp),
+            if (type == WorkType.VIDEO) 160.dp else 110.dp
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(work.title, style = MaterialTheme.typography.titleLarge)
@@ -194,6 +196,7 @@ private fun SharedEntryBody(
     if (quickAdd != null) WorkQuickAdd(work, quickAdd)
     work.bookDetails()?.let { BookPublishing(it) }
     BookshopLinks(work.bookshopLinks())
+    VideoLink(work.videoDetails())
     val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
     Text(
         listOfNotNull(stringResource(status.label(type)), entry.finishedOn).joinToString(" · "),

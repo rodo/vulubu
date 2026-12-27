@@ -21,8 +21,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.AppContainer
 import org.quiedeville.vulubu.BuildConfig
@@ -83,9 +86,17 @@ fun VulubuNavHost(
     navController: NavHostController = rememberNavController(),
     scanner: BarcodeScanner = GmsScanner,
     googleSignIn: GoogleSignIn? = BuildConfig.GOOGLE_CLIENT_ID.takeIf { it.isNotBlank() }
-        ?.let(::CredentialManagerSignIn)
+        ?.let(::CredentialManagerSignIn),
+    sharedText: StateFlow<String?>? = null,
+    onSharedTextOpened: () -> Unit = {}
 ) {
     val loggedIn by container.tokens.isLoggedIn.collectAsState()
+    // Issue #17: a video shared from another app opens the add screen, once logged in.
+    if (sharedText !=
+        null
+    ) {
+        SharedTextEffect(sharedText, loggedIn, navController, onSharedTextOpened)
+    }
     // Logged out (by the user, or because the session expired): back to the login screen.
     LaunchedEffect(loggedIn) {
         val current = navController.currentDestination?.route ?: return@LaunchedEffect
@@ -105,6 +116,29 @@ fun VulubuNavHost(
 
     CompositionLocalProvider(LocalPendingRecommendations provides pending) {
         AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
+    }
+}
+
+/**
+ * Its own composable, so that reading the shared text and the back stack recomposes only this:
+ * recomposing the nav host would rebuild the graph and reset the back stack.
+ */
+@Composable
+private fun SharedTextEffect(
+    sharedText: StateFlow<String?>,
+    loggedIn: Boolean,
+    navController: NavHostController,
+    onOpened: () -> Unit
+) {
+    val text by sharedText.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val ready = backStackEntry != null
+    LaunchedEffect(text, loggedIn, ready) {
+        val shared = text
+        if (shared != null && loggedIn && ready) {
+            navController.navigate(Routes.shareVideo(shared))
+            onOpened()
+        }
     }
 }
 
@@ -506,18 +540,34 @@ private fun AppNavHost(
                     nullable = true
                     defaultValue =
                         null
+                },
+                navArgument("url") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { entry ->
             val initial = entry.arguments?.getString("type")?.let(WorkType::fromApiValue)
-            val vm = viewModel { AddWorkViewModel(container.catalog, initial) }
+            val sharedUrl = entry.arguments?.getString("url")
+            val vm = viewModel { AddWorkViewModel(container.catalog, initial, sharedUrl) }
             val state by vm.state.collectAsState()
             val context = LocalContext.current
             val unavailable = stringResource(R.string.scan_unavailable)
             LaunchedEffect(state.picked) {
                 state.picked?.let { workId ->
                     vm.consumePicked()
-                    navController.navigate(Routes.newEntry(workId)) { popUpTo(Routes.ENTRIES) }
+                    // Issue #17: a video already in my list opens its entry.
+                    val mine = if (state.type == WorkType.VIDEO) {
+                        container.entries.observeMine().first()[workId]
+                    } else {
+                        null
+                    }
+                    if (mine != null) {
+                        navController.navigate(Routes.entry(mine.id)) { popUpTo(Routes.ENTRIES) }
+                    } else {
+                        navController.navigate(Routes.newEntry(workId)) { popUpTo(Routes.ENTRIES) }
+                    }
                 }
             }
             AddWorkScreen(
@@ -533,7 +583,8 @@ private fun AppNavHost(
                 onPickWork = vm::pick,
                 onPickCandidate = vm::pick,
                 onManual = { type -> navController.navigate(Routes.manual(type.apiValue)) },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onVideoUrl = { vm.searchVideo(it) }
             )
         }
         composable(

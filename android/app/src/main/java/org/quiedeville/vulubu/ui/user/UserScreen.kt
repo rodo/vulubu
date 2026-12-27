@@ -2,6 +2,7 @@ package org.quiedeville.vulubu.ui.user
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -264,13 +265,15 @@ fun ProfileHeader(
             }
         }
         if (profile.bio.isNotBlank()) Text(profile.bio)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Four types (issue #17): the chips wrap on a narrow screen.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val counts = profile.entryCounts
             WorkType.entries.forEach { t ->
                 val n = when (t) {
                     WorkType.BOOK -> counts.book
                     WorkType.FILM -> counts.film
                     WorkType.SERIES -> counts.series
+                    WorkType.VIDEO -> counts.video
                 }
                 FilterChip(
                     selected = type == t,

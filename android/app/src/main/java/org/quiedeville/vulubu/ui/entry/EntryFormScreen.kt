@@ -205,6 +205,8 @@ fun EntryFormScreen(
                         }
                     }
                 }
+                // No type-specific field for a video (issue #17).
+                WorkType.VIDEO -> Unit
                 WorkType.FILM, WorkType.SERIES -> {
                     Section(stringResource(R.string.form_medium)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

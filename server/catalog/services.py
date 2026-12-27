@@ -11,7 +11,8 @@ from django.utils import timezone
 from vulubu import images
 
 from .models import (
-    DETAILS_MODELS, DETAILS_RELATED_NAME, Artwork, ArtworkStatus, BookDetails, Source, Work, WorkType, artwork_kind,
+    DETAILS_MODELS, DETAILS_RELATED_NAME, Artwork, ArtworkStatus, BookDetails, VideoDetails, Work, WorkType,
+    artwork_kind,
 )
 from .normalize import normalize_title
 from .providers import registry
@@ -26,6 +27,7 @@ DEDUP_FIELDS = {
     WorkType.BOOK: ['isbn13', 'openlibrary_id', 'googlebooks_id'],
     WorkType.FILM: ['tmdb_id', 'imdb_id'],
     WorkType.SERIES: ['tmdb_id', 'imdb_id', 'tvmaze_id'],
+    WorkType.VIDEO: [],  # (platform, video_id) together: see find_existing
 }
 
 
@@ -60,6 +62,10 @@ def search_local(work_type: str, query: str | None = None, isbn13: str | None = 
 def find_existing(work_type: str, details: dict) -> Work | None:
     """The catalogued work sharing an external identifier with `details`."""
     model = DETAILS_MODELS[work_type]
+    if work_type == WorkType.VIDEO:
+        row = (VideoDetails.objects.filter(platform=details.get('platform'), video_id=details.get('video_id'))
+               .select_related('work').first())
+        return row.work if row else None
     for name in DEDUP_FIELDS[work_type]:
         value = details.get(name)
         if value:
@@ -94,6 +100,25 @@ def lookup(work_type: str, query: str | None = None, author: str | None = None,
     return result
 
 
+def lookup_video(platform: str, video_id: str, language: str = 'fr') -> LookupResult:
+    """Issue #17: a video already in the catalogue, else the platform's answer."""
+    existing = find_existing(WorkType.VIDEO, {'platform': platform, 'video_id': video_id})
+    if existing is not None:
+        work = _with_details(Work.objects.filter(pk=existing.pk), WorkType.VIDEO).get()
+        return LookupResult(local=[work], provider=platform)
+    result = LookupResult(provider=platform)
+    try:
+        candidate = registry.by_source(WorkType.VIDEO, platform).details(video_id, language)
+    except ProviderError as exc:
+        logger.warning('video lookup failed at %s: %s', platform, exc)
+        result.providers_failed = True
+        return result
+    if candidate is not None:
+        candidate.work_id = None
+        result.external = [candidate]
+    return result
+
+
 # ── Creation (OEU-4, OEU-5) ────────────────────────────────────────
 
 class WorkConflict(Exception):
@@ -109,6 +134,8 @@ def _insert(work_type: str, common: dict, details: dict, user, artwork_provider=
     work.save(force_insert=True)
     model = DETAILS_MODELS[work_type]
     model.objects.create(work=work, **details)
+    if work_type == WorkType.VIDEO:
+        return work  # the thumbnail is the platform's link (issue #17): nothing to fetch
     Artwork.objects.create(
         work=work, kind=artwork_kind(work_type),
         provider=artwork_provider, source_url=artwork_url,
@@ -310,3 +337,59 @@ def fill_book_details(user, work: Work, values: dict) -> Work:
     work.save(update_fields=['updated_at'])
     logger.info('book details of %s filled by %s: %s', work.pk, user.pk, sorted(values))
     return Work.objects.select_related('artwork', 'book_details').get(pk=work.pk)
+
+
+# ── Videos: the nightly check (issue #17) ─────────────────────────
+
+def check_videos(limit: int | None = None) -> dict:
+    """Check the videos checked longest ago: mark those the platform no longer shows
+    (deleted or private) as unavailable, clear the mark of those that came back, and
+    complete a YouTube video created without its duration (no key or no quota then)."""
+    from django.db.models import F
+
+    counts = {'checked': 0, 'unavailable': 0, 'back': 0, 'completed': 0, 'skipped': 0}
+    rows = (VideoDetails.objects.select_related('work')
+            .order_by(F('checked_at').asc(nulls_first=True))[:limit or settings.VIDEO_CHECK_BATCH])
+    for row in rows:
+        provider = registry.by_source(WorkType.VIDEO, row.platform)
+        try:
+            present = provider.exists(row.video_id)
+        except ProviderUnavailable as exc:
+            # Platform down or rate limited: this video keeps its place for the next run.
+            logger.info('video check of %s skipped: %s', row.work_id, exc)
+            counts['skipped'] += 1
+            continue
+        except ProviderError as exc:
+            logger.warning('video check of %s failed: %s', row.work_id, exc)
+            present = None
+        row.checked_at = timezone.now()
+        if present is False and row.unavailable_at is None:
+            row.unavailable_at = row.checked_at
+            counts['unavailable'] += 1
+        elif present and row.unavailable_at is not None:
+            row.unavailable_at = None
+            counts['back'] += 1
+        if present and row.duration_seconds is None and hasattr(provider, 'complete'):
+            counts['completed'] += _complete_video(row, provider)
+        row.save()
+        counts['checked'] += 1
+    return counts
+
+
+def _complete_video(row: VideoDetails, provider) -> int:
+    try:
+        candidate = provider.complete(row.video_id)
+    except ProviderError as exc:
+        logger.info('video %s not completed: %s', row.work_id, exc)
+        return 0
+    if candidate is None:
+        return 0
+    details = candidate.details
+    row.duration_seconds = details['duration_seconds']
+    row.published_on = details['published_on'] or row.published_on
+    row.channel = row.channel or details['channel']
+    row.thumbnail_url = row.thumbnail_url or details['thumbnail_url']
+    if row.work.year is None and candidate.year:
+        row.work.year = candidate.year
+        row.work.save(update_fields=['year', 'updated_at'])
+    return 1 if row.duration_seconds else 0

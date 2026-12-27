@@ -57,9 +57,11 @@ import org.quiedeville.vulubu.ui.common.BookPublishing
 import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
+import org.quiedeville.vulubu.ui.common.VideoLink
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
+import org.quiedeville.vulubu.ui.common.videoFacts
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -109,12 +111,13 @@ fun EntryDetailScreen(
         bottomBar = {
             if (item != null) {
                 // Issue #42: the bookshop links, just above Recommend.
-                val links = remember(item.work.detailsJson, item.work.type) {
+                val workDetails = remember(item.work.detailsJson, item.work.type) {
                     WorkDetails.parse(
                         WorkType.fromApiValue(item.work.type),
                         VulubuJson.decodeFromString(JsonObject.serializer(), item.work.detailsJson)
-                    ).bookshopLinks()
+                    )
                 }
+                val links = workDetails.bookshopLinks()
                 // SOC-10: not for a work typed in offline that the server does not know yet.
                 val recommend = onRecommend != null && item.work.syncState == "synced"
                 Column(
@@ -123,6 +126,8 @@ fun EntryDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     BookshopLinks(links)
+                    // Issue #17: watch it on its platform, just above Recommend too.
+                    VideoLink(workDetails as? WorkDetails.Video)
                     if (recommend) {
                         Button(
                             onClick = { onRecommend?.invoke(item.work.id, item.work.title) },
@@ -160,7 +165,7 @@ fun EntryDetailScreen(
                     work.people.firstOrNull(),
                     work.localArtwork,
                     work.artworkUrl,
-                    Modifier.width(120.dp)
+                    Modifier.width(if (type == WorkType.VIDEO) 160.dp else 120.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(work.title, style = MaterialTheme.typography.titleLarge)
@@ -314,6 +319,7 @@ private fun DetailsLine(details: WorkDetails) {
             details.network,
             details.seasonCount?.let { pluralStringResource(R.plurals.detail_season_count, it, it) }
         )
+        is WorkDetails.Video -> videoFacts(details)
     }.joinToString(" · ")
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall)
 }

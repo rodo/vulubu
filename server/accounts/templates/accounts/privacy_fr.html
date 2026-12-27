@@ -24,6 +24,11 @@ Votre pseudo, votre bio et votre avatar sont publics. Bloquer un compte vous cac
 <ul>
   <li>Pour trouver une œuvre, le <strong>serveur</strong> de vulubu interroge Open Library, Google Books, TMDB, OMDb et TVmaze avec
     le texte recherché ou le code-barres, jamais avec vos données de compte.</li>
+  <li>Pour ajouter une vidéo, le <strong>serveur</strong> interroge la plateforme du lien collé (YouTube, Vimeo ou
+    Dailymotion) avec l'adresse de la vidéo, jamais avec vos données de compte. Chaque nuit, il vérifie que les
+    vidéos sont toujours en ligne.</li>
+  <li>La miniature d'une vidéo est chargée par l'<strong>application</strong> directement depuis cette plateforme
+    (YouTube, Vimeo ou Dailymotion) : celle-ci voit alors votre adresse IP, comme quand vous ouvrez la vidéo.</li>
   <li>Le scan d'un code-barres passe par les services Google Play, sur votre téléphone.</li>
   <li>La connexion Google passe par Google (Credential Manager), seulement si vous la choisissez.</li>
 </ul>

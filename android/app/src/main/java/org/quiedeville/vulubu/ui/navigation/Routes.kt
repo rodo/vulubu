@@ -6,7 +6,7 @@ object Routes {
     const val REGISTER = "register"
     const val FORGOT = "forgot"
     const val ENTRIES = "entries"
-    const val ADD = "add?type={type}"
+    const val ADD = "add?type={type}&url={url}"
     const val MANUAL = "manual/{type}"
     const val NEW_ENTRY = "entry/new/{workId}?recommendation={recommendation}"
     const val ENTRY = "entry/{id}"
@@ -26,6 +26,9 @@ object Routes {
     const val RECOMMEND = "work/{id}/recommend?title={title}"
 
     fun add(type: String?) = if (type == null) "add" else "add?type=$type"
+
+    /** Issue #17: a video shared from another app (its URL, or a text that contains it). */
+    fun shareVideo(text: String) = "add?type=video&url=${android.net.Uri.encode(text)}"
 
     fun manual(type: String) = "manual/$type"
 

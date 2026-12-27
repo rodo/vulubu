@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Artwork, BookDetails, FilmDetails, LookupCache, SeriesDetails, Work
+from .models import Artwork, BookDetails, FilmDetails, LookupCache, SeriesDetails, VideoDetails, Work
 
 
 class BookDetailsInline(admin.StackedInline):
@@ -18,13 +18,20 @@ class SeriesDetailsInline(admin.StackedInline):
     can_delete = False
 
 
+class VideoDetailsInline(admin.StackedInline):
+    model = VideoDetails
+    can_delete = False
+    readonly_fields = ['platform', 'video_id', 'url', 'unavailable_at', 'checked_at']
+
+
 class ArtworkInline(admin.StackedInline):
     model = Artwork
     can_delete = False
     readonly_fields = ['image', 'thumbnail', 'content_sha256', 'width', 'height', 'fetched_at', 'attempts']
 
 
-INLINES = {'book': BookDetailsInline, 'film': FilmDetailsInline, 'series': SeriesDetailsInline}
+INLINES = {'book': BookDetailsInline, 'film': FilmDetailsInline, 'series': SeriesDetailsInline,
+           'video': VideoDetailsInline}
 
 
 @admin.register(Work)
@@ -36,7 +43,10 @@ class WorkAdmin(admin.ModelAdmin):
     ordering = ['-created_at']
 
     def get_inlines(self, request, obj):
-        return [INLINES[obj.type], ArtworkInline] if obj else []
+        if obj is None:
+            return []
+        # A video's thumbnail is a link of its details, not a stored artwork (issue #17).
+        return [INLINES[obj.type]] if obj.type == 'video' else [INLINES[obj.type], ArtworkInline]
 
 
 @admin.register(Artwork)

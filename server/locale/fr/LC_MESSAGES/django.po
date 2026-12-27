@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:18+0100\n"
+"POT-Creation-Date: 2026-12-27 19:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -271,216 +271,272 @@ msgstr "film"
 msgid "series"
 msgstr "série"
 
-#: catalog/models.py:33
+#: catalog/models.py:25
+msgid "video"
+msgstr "vidéo"
+
+#: catalog/models.py:37
 msgid "manual"
 msgstr "saisie manuelle"
 
-#: catalog/models.py:46
+#: catalog/models.py:50
 msgid "type"
 msgstr "type"
 
-#: catalog/models.py:47
+#: catalog/models.py:51
 msgid "title"
 msgstr "titre"
 
-#: catalog/models.py:49
+#: catalog/models.py:53
 msgid "original title"
 msgstr "titre original"
 
-#: catalog/models.py:50
+#: catalog/models.py:54
 msgid "year"
 msgstr "année"
 
-#: catalog/models.py:51
+#: catalog/models.py:55
 msgid "original language"
 msgstr "langue originale"
 
-#: catalog/models.py:53
+#: catalog/models.py:57
 msgid "synopsis"
 msgstr "synopsis"
 
-#: catalog/models.py:54
+#: catalog/models.py:58
 msgid "source"
 msgstr "source"
 
-#: catalog/models.py:63
+#: catalog/models.py:67
 msgid "work"
 msgstr "œuvre"
 
-#: catalog/models.py:64
+#: catalog/models.py:68
 msgid "works"
 msgstr "œuvres"
 
-#: catalog/models.py:125 catalog/views.py:25
+#: catalog/models.py:129 catalog/views.py:27
 msgid "publisher"
 msgstr "éditeur"
 
-#: catalog/models.py:126 catalog/views.py:25
+#: catalog/models.py:130 catalog/views.py:27
 msgid "collection"
 msgstr "collection"
 
-#: catalog/models.py:127
+#: catalog/models.py:131
 msgid "page count"
 msgstr "nombre de pages"
 
-#: catalog/models.py:133
+#: catalog/models.py:137
 msgid "book details"
 msgstr "détails du livre"
 
-#: catalog/models.py:156
+#: catalog/models.py:160
 msgid "runtime (minutes)"
 msgstr "durée (minutes)"
 
-#: catalog/models.py:160
+#: catalog/models.py:164
 msgid "film details"
 msgstr "détails du film"
 
-#: catalog/models.py:172
+#: catalog/models.py:176
 msgid "ongoing"
 msgstr "en cours"
 
-#: catalog/models.py:173
+#: catalog/models.py:177
 msgid "ended"
 msgstr "terminée"
 
-#: catalog/models.py:174
+#: catalog/models.py:178
 msgid "canceled"
 msgstr "annulée"
 
-#: catalog/models.py:187
+#: catalog/models.py:191
 msgid "network"
 msgstr "chaîne ou plateforme"
 
-#: catalog/models.py:189
+#: catalog/models.py:193
 msgid "first year"
 msgstr "année de début"
 
-#: catalog/models.py:190
+#: catalog/models.py:194
 msgid "last year"
 msgstr "année de fin"
 
-#: catalog/models.py:191
+#: catalog/models.py:195
 msgid "season count"
 msgstr "nombre de saisons"
 
-#: catalog/models.py:192
+#: catalog/models.py:196
 msgid "episode count"
 msgstr "nombre d'épisodes"
 
-#: catalog/models.py:193
+#: catalog/models.py:197
 msgid "episode runtime (minutes)"
 msgstr "durée d'un épisode (minutes)"
 
-#: catalog/models.py:194 social/models.py:83 social/models.py:143
+#: catalog/models.py:198 social/models.py:83 social/models.py:143
 msgid "status"
 msgstr "état"
 
-#: catalog/models.py:198
+#: catalog/models.py:202
 msgid "series details"
 msgstr "détails de la série"
 
-#: catalog/models.py:242
+#: catalog/models.py:257
+msgid "platform"
+msgstr "plateforme"
+
+#: catalog/models.py:258
+msgid "video id"
+msgstr "identifiant de la vidéo"
+
+#: catalog/models.py:259
+msgid "URL"
+msgstr "URL"
+
+#: catalog/models.py:260
+msgid "channel"
+msgstr "chaîne"
+
+#: catalog/models.py:261
+msgid "duration (seconds)"
+msgstr "durée (secondes)"
+
+#: catalog/models.py:262
+msgid "publication date"
+msgstr "date de publication"
+
+#: catalog/models.py:263
+msgid "thumbnail URL"
+msgstr "URL de la miniature"
+
+#: catalog/models.py:265
+msgid "unavailable since"
+msgstr "indisponible depuis"
+
+#: catalog/models.py:270
+msgid "video details"
+msgstr "détails de la vidéo"
+
+#: catalog/models.py:312
 msgid "cover"
 msgstr "couverture"
 
-#: catalog/models.py:243
+#: catalog/models.py:313
 msgid "poster"
 msgstr "affiche"
 
-#: catalog/models.py:247 social/models.py:132
+#: catalog/models.py:317 social/models.py:132
 msgid "pending"
 msgstr "en attente"
 
-#: catalog/models.py:248
+#: catalog/models.py:318
 msgid "ok"
 msgstr "ok"
 
-#: catalog/models.py:249
+#: catalog/models.py:319
 msgid "none"
 msgstr "aucun"
 
-#: catalog/models.py:250
+#: catalog/models.py:320
 msgid "error"
 msgstr "erreur"
 
-#: catalog/models.py:284 catalog/models.py:285
+#: catalog/models.py:354 catalog/models.py:355
 msgid "artwork"
 msgstr "visuels"
 
-#: catalog/models.py:329
+#: catalog/models.py:399
 msgid "lookup cache entry"
 msgstr "entrée du cache de recherche"
 
-#: catalog/models.py:330
+#: catalog/models.py:400
 msgid "lookup cache"
 msgstr "cache de recherche"
 
-#: catalog/serializers.py:21
+#: catalog/serializers.py:22
 msgid "Unknown field for this work type."
 msgstr "Champ inconnu pour ce type d'œuvre."
 
-#: catalog/serializers.py:26
+#: catalog/serializers.py:27
 msgid "Invalid IMDb id."
 msgstr "Identifiant IMDb non valide."
 
-#: catalog/serializers.py:27
+#: catalog/serializers.py:28
 msgid "Use ISO 3166-1 alpha-2 codes."
 msgstr "Utilisez des codes ISO 3166-1 alpha-2."
 
-#: catalog/serializers.py:81
+#: catalog/serializers.py:87
 msgid "Must not be before the first year."
 msgstr "Ne doit pas précéder l'année de début."
 
-#: catalog/serializers.py:87 catalog/serializers.py:200
-#: catalog/serializers.py:216
+#: catalog/serializers.py:93 catalog/serializers.py:216
+#: catalog/serializers.py:246
 msgid "Invalid ISBN."
 msgstr "ISBN non valide."
 
-#: catalog/serializers.py:161
+#: catalog/serializers.py:171
 msgid "Use an ISO 639 code."
 msgstr "Utilisez un code ISO 639."
 
-#: catalog/serializers.py:170
+#: catalog/serializers.py:180
 msgid "This field may not be blank."
 msgstr "Ce champ ne peut pas être vide."
 
-#: catalog/serializers.py:175
+#: catalog/serializers.py:185
 msgid "Invalid year."
 msgstr "Année non valide."
 
-#: catalog/serializers.py:213
+#: catalog/serializers.py:191
+msgid "A video is added from its URL."
+msgstr "Une vidéo s’ajoute à partir de son URL."
+
+#: catalog/serializers.py:231
+msgid "Give the URL of the video."
+msgstr "Indiquez l’URL de la vidéo."
+
+#: catalog/serializers.py:235
+msgid "Only YouTube, Vimeo and Dailymotion videos are supported."
+msgstr "Seules les vidéos YouTube, Vimeo et Dailymotion sont prises en charge."
+
+#: catalog/serializers.py:240
+msgid "Only videos are found by URL."
+msgstr "Seules les vidéos se cherchent par URL."
+
+#: catalog/serializers.py:243
 msgid "Only books have an ISBN."
 msgstr "Seuls les livres ont un ISBN."
 
-#: catalog/serializers.py:219
+#: catalog/serializers.py:249
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
-#: catalog/serializers.py:261
+#: catalog/serializers.py:291
 msgid "Give a publisher or a collection."
 msgstr "Indiquez un éditeur ou une collection."
 
-#: catalog/views.py:86
+#: catalog/views.py:92
 msgid "The provider cannot be reached. Try again later."
 msgstr "Le fournisseur est injoignable. Réessayez plus tard."
 
-#: catalog/views.py:89
+#: catalog/views.py:95
 msgid "Not found at this provider."
 msgstr "Introuvable chez ce fournisseur."
 
-#: catalog/views.py:102
+#: catalog/views.py:108
 msgid "This id is already used by another work."
 msgstr "Cet identifiant est déjà utilisé par une autre œuvre."
 
-#: catalog/views.py:123
+#: catalog/views.py:131
 msgid "Only a book has a publisher and a collection."
 msgstr "Seul un livre a un éditeur et une collection."
 
-#: catalog/views.py:126
+#: catalog/views.py:134
 msgid "Add this book to your list to complete it."
 msgstr "Ajoutez ce livre à votre liste pour le compléter."
 
-#: catalog/views.py:129
+#: catalog/views.py:137
 #, python-format
 msgid "Already filled in: %(fields)s. Report it if it is wrong."
 msgstr "Déjà renseigné : %(fields)s. Signalez-le si c'est faux."
@@ -610,11 +666,11 @@ msgstr "Seuls les films se voient au cinéma."
 msgid "This series has %(count)d seasons."
 msgstr "Cette série a %(count)d saisons."
 
-#: entries/views.py:30 vulubu/pagination.py:27
+#: entries/views.py:32 vulubu/pagination.py:27
 msgid "Invalid cursor."
 msgstr "Curseur invalide."
 
-#: entries/views.py:55
+#: entries/views.py:57
 msgid "Invalid date and time."
 msgstr "Date et heure non valides."
 
@@ -732,46 +788,48 @@ msgstr "recommandation"
 msgid "recommendations"
 msgstr "recommandations"
 
-#: social/serializers.py:105
+#: social/serializers.py:107
 msgid "Report either a user, an entry, a recommendation or a work."
-msgstr "Signalez soit un utilisateur, soit une fiche, soit une recommandation, soit une œuvre."
+msgstr ""
+"Signalez soit un utilisateur, soit une fiche, soit une recommandation, soit "
+"une œuvre."
 
 #
-#: social/views.py:34 stats/views.py:60
+#: social/views.py:35 stats/views.py:60
 msgid "Unknown type."
 msgstr "Type inconnu."
 
-#: social/views.py:63
+#: social/views.py:66
 msgid "This field is required."
 msgstr "Ce champ est obligatoire."
 
 #
 #
-#: social/views.py:64 stats/views.py:62
+#: social/views.py:67 stats/views.py:62
 msgid "Unknown value."
 msgstr "Valeur inconnue."
 
-#: social/views.py:115
+#: social/views.py:120
 msgid "Type at least 2 characters."
 msgstr "Saisissez au moins 2 caractères."
 
-#: social/views.py:155
+#: social/views.py:162
 msgid "You cannot follow yourself."
 msgstr "Vous ne pouvez pas vous suivre vous-même."
 
-#: social/views.py:157
+#: social/views.py:164
 msgid "Unblock this account to follow it."
 msgstr "Débloquez ce compte pour le suivre."
 
-#: social/views.py:193
+#: social/views.py:200
 msgid "You cannot block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
-#: social/views.py:240
+#: social/views.py:247
 msgid "You cannot report yourself."
 msgstr "Vous ne pouvez pas vous signaler vous-même."
 
-#: social/views.py:295
+#: social/views.py:302
 #, python-format
 msgid ""
 "You can only recommend a work to people who follow you back: %(pseudos)s."
@@ -779,7 +837,7 @@ msgstr ""
 "Vous ne pouvez recommander une œuvre qu'aux personnes qui vous suivent en "
 "retour : %(pseudos)s."
 
-#: social/views.py:300
+#: social/views.py:307
 msgid "You have sent too many recommendations today, try again tomorrow."
 msgstr ""
 "Vous avez envoyé trop de recommandations aujourd'hui, réessayez demain."

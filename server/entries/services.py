@@ -76,12 +76,15 @@ def delete_entry(user, entry_id) -> bool:
     return True
 
 
-def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE):
+def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE, types=None):
     """My entries changed since `since`, deletions included, ordered by (updated_at, id).
 
     `after` is the (updated_at, id) of the last row of the previous page.
     """
     entries = Entry.objects.filter(user=user)
+    if types is not None:
+        # Issue #17: an older app does not receive the types it does not know.
+        entries = entries.filter(work_type__in=types)
     if after is not None:
         updated_at, entry_id = after
         entries = entries.filter(Q(updated_at__gt=updated_at) | Q(updated_at=updated_at, id__gt=entry_id))
@@ -89,7 +92,8 @@ def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE):
         entries = entries.filter(updated_at__gt=since - SYNC_OVERLAP)
     rows = list(
         entries.order_by('updated_at', 'id')
-        .select_related('work__artwork', 'work__book_details', 'work__film_details', 'work__series_details')
+        .select_related('work__artwork', 'work__book_details', 'work__film_details', 'work__series_details',
+                        'work__video_details')
         .prefetch_related('tags')[:limit + 1]
     )
     return rows[:limit], len(rows) > limit

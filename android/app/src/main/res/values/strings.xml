@@ -304,4 +304,14 @@
     <string name="book_details_rule">You can fill in what is missing. A value already filled in is changed by the moderators: report it if it is wrong.</string>
     <string name="action_report_wrong_info">Report wrong information</string>
     <string name="report_reason_wrong_info">Wrong information</string>
+    <!-- Issue #17: videos -->
+    <string name="type_video">Video</string>
+    <string name="type_videos">Videos</string>
+    <string name="field_video_url">Video link</string>
+    <string name="video_url_help">A YouTube, Vimeo or Dailymotion link</string>
+    <string name="action_find_video">Find the video</string>
+    <string name="video_not_found">This video cannot be found: it may have been deleted or made private.</string>
+    <string name="video_unavailable">This video is no longer available on its platform.</string>
+    <string name="action_watch_on">Watch on %1$s</string>
+    <string name="share_target_label">Add to vulubu</string>
 </resources>

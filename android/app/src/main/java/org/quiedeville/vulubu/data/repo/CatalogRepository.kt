@@ -66,6 +66,10 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
         isbn = isbn13
     )
 
+    /** Issue #17: a video from its URL (or a shared text that contains it); network only. */
+    suspend fun lookupVideo(url: String): LookupResult =
+        api.lookup(type = WorkType.VIDEO.apiValue, url = url.trim())
+
     /** A catalogued work picked in the results: saved locally, returns its id. */
     suspend fun keep(work: WorkDto): String {
         val existing = works.get(work.id)
@@ -137,6 +141,8 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
                     fields["creators"] = people
                     work.seasonCount?.let { fields["season_count"] = JsonPrimitive(it) }
                 }
+                // Never typed by hand: a video is added from its URL (issue #17).
+                WorkType.VIDEO -> Unit
             }
             return JsonObject(fields)
         }

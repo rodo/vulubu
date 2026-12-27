@@ -26,14 +26,26 @@ data class AddWorkState(
     val notABook: Boolean = false,
     /** The work to write an entry for; the screen navigates, then calls [AddWorkViewModel.consumePicked]. */
     val picked: String? = null,
-    val isbn13: String? = null
+    val isbn13: String? = null,
+    /** Issue #17: the video was shared from another app; its only result is picked at once. */
+    val autoPick: Boolean = false,
+    val videoUrl: String = ""
 )
 
 /** OEU-1 to OEU-6: choose a type, search, scan, pick a result or type the work. */
-class AddWorkViewModel(private val catalog: CatalogRepository, initialType: WorkType?) :
-    ViewModel() {
-    private val _state = MutableStateFlow(AddWorkState(type = initialType))
+class AddWorkViewModel(
+    private val catalog: CatalogRepository,
+    initialType: WorkType?,
+    sharedUrl: String? = null
+) : ViewModel() {
+    private val _state = MutableStateFlow(
+        AddWorkState(type = if (sharedUrl != null) WorkType.VIDEO else initialType)
+    )
     val state: StateFlow<AddWorkState> = _state
+
+    init {
+        if (sharedUrl != null) searchVideo(sharedUrl, autoPick = true)
+    }
 
     fun chooseType(type: WorkType?) {
         _state.value = AddWorkState(type = type)
@@ -43,6 +55,31 @@ class AddWorkViewModel(private val catalog: CatalogRepository, initialType: Work
         val type = _state.value.type ?: return
         if (title.isBlank()) return
         lookup(type, title, author, null)
+    }
+
+    /** Issue #17: a video is found by its URL only. */
+    fun searchVideo(url: String, autoPick: Boolean = false) {
+        if (url.isBlank()) return
+        _state.update {
+            it.copy(
+                invalidIsbn = false,
+                notABook = false,
+                isbn13 = null,
+                autoPick = autoPick,
+                videoUrl = url
+            )
+        }
+        run {
+            val result = catalog.lookupVideo(url)
+            val single = (result.local.size + result.external.size) == 1
+            if (autoPick && single) {
+                val picked = result.local.firstOrNull()?.let { catalog.keep(it) }
+                    ?: catalog.pick(result.external.first(), null)
+                _state.update { it.copy(result = result, picked = picked) }
+            } else {
+                _state.update { it.copy(result = result) }
+            }
+        }
     }
 
     fun searchIsbn(text: String) {

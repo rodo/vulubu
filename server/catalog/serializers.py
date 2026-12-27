@@ -7,7 +7,8 @@ from vulubu.images import media_url
 
 from .models import DETAILS_MODELS, Source, Work, WorkType
 from .normalize import isbn13_to_10, to_isbn13
-from .providers.base import PEOPLE_FIELD
+from .providers.base import people_of
+from .providers.video import URL_MAX_LENGTH, parse_video_url
 
 
 class StrictSerializerMixin:
@@ -43,12 +44,17 @@ DETAILS_RULES = {
     'imdb_id': {'validators': [IMDB]},
     'openlibrary_id': {'max_length': 50},
     'googlebooks_id': {'max_length': 50},
+    'channel': {'max_length': 200},
+    'duration_seconds': {'min_value': 1},
 }
+# Details fields never shown nor accepted: internal bookkeeping.
+HIDDEN_DETAILS_FIELDS = {'checked_at'}
 
 
 def details_serializer_class(work_type):
     model = DETAILS_MODELS[work_type]
-    field_names = [f.name for f in model._meta.get_fields() if f.name not in ('work', 'work_type')]
+    field_names = [f.name for f in model._meta.get_fields()
+                   if f.name not in ('work', 'work_type', *HIDDEN_DETAILS_FIELDS)]
     # The checks of docs/data-model.md § 5.2, so that a bad value is a 400 and
     # not a constraint violation. Duplicates are not an input error:
     # create_work returns the existing work (OEU-5), hence no unique check.
@@ -107,6 +113,10 @@ class ArtworkSerializer(serializers.Serializer):
 @extend_schema_field(ArtworkSerializer)
 class ArtworkField(serializers.Field):
     def to_representation(self, work):
+        if work.type == WorkType.VIDEO:
+            # Issue #17: the platform's image, linked and not stored.
+            thumbnail = getattr(work.details, 'thumbnail_url', None)
+            return {'status': 'ok' if thumbnail else 'none', 'url': thumbnail, 'thumbnail_url': thumbnail}
         artwork = getattr(work, 'artwork', None)
         if artwork is None:
             return {'status': 'none', 'url': None, 'thumbnail_url': None}
@@ -137,7 +147,7 @@ class WorkSerializer(serializers.ModelSerializer):
 
     def get_people(self, work) -> list[str]:
         details = work.details
-        return list(getattr(details, PEOPLE_FIELD[work.type], []) or []) if details else []
+        return people_of(details, work.type) if details else []
 
 
 class ManualWorkSerializer(StrictSerializerMixin, serializers.ModelSerializer):
@@ -175,6 +185,12 @@ class ManualWorkSerializer(StrictSerializerMixin, serializers.ModelSerializer):
             raise serializers.ValidationError(_('Invalid year.'), code='invalid_year')
         return value
 
+    def validate_type(self, value):
+        if value == WorkType.VIDEO:
+            # Issue #17: a video is only added from a recognised URL.
+            raise serializers.ValidationError(_('A video is added from its URL.'), code='video_needs_url')
+        return value
+
     def validate(self, attrs):
         details = DETAILS_SERIALIZERS[attrs['type']](data=attrs.get('details') or {})
         if not details.is_valid():
@@ -206,8 +222,22 @@ class LookupQuerySerializer(serializers.Serializer):
     q = serializers.CharField(required=False, min_length=2, max_length=200)
     author = serializers.CharField(required=False, max_length=200)
     isbn = serializers.CharField(required=False, max_length=20)
+    # Issue #17: the URL of a video, or a shared text that contains it.
+    url = serializers.CharField(required=False, max_length=2 * URL_MAX_LENGTH)
 
     def validate(self, attrs):
+        if attrs['type'] == WorkType.VIDEO:
+            if 'url' not in attrs:
+                raise serializers.ValidationError({'url': [_('Give the URL of the video.')]}, code='required')
+            parsed = parse_video_url(attrs['url'])
+            if parsed is None:
+                raise serializers.ValidationError(
+                    {'non_field_errors': [_('Only YouTube, Vimeo and Dailymotion videos are supported.')]},
+                    code='unsupported_platform')
+            attrs['platform'], attrs['video_id'] = parsed
+            return attrs
+        if 'url' in attrs:
+            raise serializers.ValidationError({'url': [_('Only videos are found by URL.')]}, code='invalid')
         if 'isbn' in attrs:
             if attrs['type'] != WorkType.BOOK:
                 raise serializers.ValidationError({'isbn': [_('Only books have an ISBN.')]}, code='invalid')

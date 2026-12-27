@@ -8,7 +8,16 @@ from django.conf import settings
 from .http import NOT_FOUND, cached_get_json
 
 # Person fields of each type's details: authors, directors, creators.
-PEOPLE_FIELD = {'book': 'authors', 'film': 'directors', 'series': 'creators'}
+PEOPLE_FIELD = {'book': 'authors', 'film': 'directors', 'series': 'creators', 'video': 'channel'}
+
+
+def people_of(details, work_type: str) -> list[str]:
+    """The persons of a details row or dict: a list, or a video's channel (a single string)."""
+    name = PEOPLE_FIELD[work_type]
+    value = details.get(name) if isinstance(details, dict) else getattr(details, name, None)
+    if isinstance(value, str):
+        return [value] if value else []
+    return list(value or [])
 TMDB_LANGUAGES = {'fr': 'fr-FR', 'en': 'en-US'}
 
 
@@ -30,7 +39,7 @@ class Candidate:
 
     @property
     def people(self) -> list[str]:
-        return list(self.details.get(PEOPLE_FIELD[self.type], []))
+        return people_of(self.details, self.type)
 
     def as_dict(self) -> dict:
         return asdict(self)

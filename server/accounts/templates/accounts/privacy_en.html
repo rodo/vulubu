@@ -24,6 +24,11 @@ Your pseudo, bio and avatar are public. Blocking an account hides you from each 
 <ul>
   <li>To find a work, the vulubu <strong>server</strong> queries Open Library, Google Books, TMDB, OMDb and TVmaze with
     the searched text or barcode, never with your account data.</li>
+  <li>To add a video, the <strong>server</strong> queries the platform of the pasted link (YouTube, Vimeo or
+    Dailymotion) with the address of the video, never with your account data. Every night it checks that the
+    videos are still online.</li>
+  <li>A video's thumbnail is loaded by the <strong>app</strong> straight from that platform (YouTube, Vimeo or
+    Dailymotion): the platform then sees your IP address, as when you open the video.</li>
   <li>Barcode scanning goes through Google Play services, on your phone.</li>
   <li>Google sign-in goes through Google (Credential Manager), only if you choose it.</li>
 </ul>

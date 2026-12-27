@@ -6,7 +6,12 @@ import org.junit.Test
 class WorkTypeTest {
     @Test
     fun apiValuesMatchTheServer() {
-        assertEquals(listOf("book", "film", "series"), WorkType.entries.map { it.apiValue })
+        assertEquals(
+            listOf("book", "film", "series", "video"),
+            WorkType.entries.map {
+                it.apiValue
+            }
+        )
     }
 
     @Test
