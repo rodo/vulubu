@@ -382,4 +382,12 @@
     <string name="show_problem_time_needs_date">Une heure demande une date.</string>
     <string name="show_problem_end_needs_start">Une heure de fin demande une heure de début.</string>
     <string name="show_problem_summary">Complétez les champs signalés.</string>
+    <string name="field_town">Ville</string>
+    <string name="show_datatourisme_down">DATAtourisme ne répond pas : seuls les spectacles déjà dans vulubu sont listés. Réessayez plus tard, ou saisissez le spectacle à la main.</string>
+    <string name="show_not_found">Aucun spectacle trouvé avec ce titre dans cette ville.</string>
+    <string name="show_no_next_date">Aucune date à venir</string>
+    <string name="show_from_datatourisme">Pré-rempli depuis DATAtourisme : vérifiez, gardez les dates qui vous concernent, puis ajoutez ce qu\'il ne donne pas : les personnes et le nom du lieu.</string>
+    <string name="datatourisme_source">Données : DATAtourisme</string>
+    <string name="datatourisme_license">Licence Ouverte</string>
+    <string name="venue_use_contact">Utiliser « %1$s »</string>
 </resources>

@@ -18,11 +18,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.quiedeville.vulubu.core.api.AttributionDto
+import org.quiedeville.vulubu.core.api.CandidateDto
+import org.quiedeville.vulubu.core.api.CandidatePerformanceDto
+import org.quiedeville.vulubu.core.api.LookupResult
+import org.quiedeville.vulubu.core.api.PlaceDto
 import org.quiedeville.vulubu.data.local.PerformanceEntity
 import org.quiedeville.vulubu.data.local.VenueEntity
 import org.quiedeville.vulubu.data.local.WorkEntity
@@ -185,5 +193,101 @@ class ShowNavTest {
         assertEquals("p1", entry.performanceId)
         assertEquals("finished", entry.status)
         assertEquals(LocalDate.of(2026, 12, 1).toString(), entry.finishedOn)
+    }
+
+    /* The search by title and town (OEU-14). */
+
+    private val place =
+        PlaceDto(
+            streetAddress = "60 rue du Château",
+            city = "Brest",
+            insee = "29019",
+            latitude = 48.39,
+            longitude = -4.49
+        )
+
+    private val candidate = CandidateDto(
+        type = "show",
+        provider = "datatourisme",
+        externalId = "u1",
+        title = "Feu !",
+        details = buildJsonObject {
+            put("kind", "theatre")
+            put("datatourisme_uuid", "u1")
+        },
+        synopsis = "Une pièce.",
+        contactName = "Le Quartz",
+        performances = listOf(
+            CandidatePerformanceDto("2030-01-15", "20:30:00", null, place = place),
+            CandidatePerformanceDto("2030-01-16", "20:30:00", null, place = place)
+        ),
+        attribution = AttributionDto("DATAtourisme", "Licence Ouverte", "Brest Métropole")
+    )
+
+    private fun search(result: LookupResult) {
+        env.api.lookupResult = result
+        waitForTag("add-entry")
+        composeRule.onNodeWithTag("add-entry").performClick()
+        composeRule.onNodeWithTag("type-show").performClick()
+        composeRule.onNodeWithTag("show-search-title").performTextInput("Feu")
+        composeRule.onNodeWithTag("show-search-city").performTextInput("Brest")
+        click("show-search")
+        composeRule.waitUntil(5_000) { env.api.calls.contains("lookup:show:Feu::Brest") }
+    }
+
+    @Test
+    fun aDatatourismeResultPrefillsTheFormWithItsDatesToCheck() {
+        start()
+        search(LookupResult(external = listOf(candidate), provider = "DATAtourisme"))
+        waitForTag("show-result-u1")
+        click("show-result-u1")
+        waitForRoute(Routes.MANUAL)
+        waitForTag("datatourisme-banner")
+        waitForText("Brest Métropole")
+        // The next date is kept; the other is one line to check.
+        click("performance-1-include")
+        click("performance-0-venue-contact")
+        click("show-save")
+        waitForRoute(Routes.NEW_ENTRY)
+        val work = runBlocking { env.db.works().pending() }.single()
+        assertEquals("Feu !", work.title)
+        assertEquals("Une pièce.", work.synopsis)
+        assertTrue(work.detailsJson.contains("\"datatourisme_uuid\":\"u1\""))
+        val performances = runBlocking { env.db.performances().ofWork(work.id) }
+        assertEquals(2, performances.size)
+        assertEquals(1, performances.map { it.venueId }.distinct().size)
+        val venue = runBlocking { env.db.venues().get(performances.first().venueId) }!!
+        assertEquals("Le Quartz", venue.name)
+        assertEquals("29019", venue.insee)
+    }
+
+    @Test
+    fun withoutDatatourismeTheLocalResultsAnswerAlone() {
+        start()
+        search(LookupResult(providersFailed = true))
+        waitForTag("datatourisme-down")
+        waitForTag("show-not-found")
+    }
+
+    @Test
+    fun aShowAlreadyInTheCatalogueOpensTheEntryForm() {
+        val show = "01940000-0000-7000-8000-0000000000c1"
+        start {
+            env.api.addVenue("v0", "Le Quartz")
+            env.api.addShow(show, venueId = "v0", performanceIds = arrayOf("p0"))
+        }
+        search(LookupResult(local = listOf(env.api.works.getValue(show))))
+        click("show-result-$show")
+        waitForRoute(Routes.NEW_ENTRY)
+        // Its single performance stored with it, and already chosen.
+        waitForTag("performance-p0")
+        click("save")
+        waitForRoute(Routes.ENTRY)
+        assertEquals(
+            "p0",
+            runBlocking {
+                env.db.entries().withState("pending")
+            }.single().performanceId
+        )
     }
 }

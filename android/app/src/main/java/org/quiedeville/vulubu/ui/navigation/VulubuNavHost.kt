@@ -553,10 +553,18 @@ private fun AppNavHost(
         ) { entry ->
             val initial = entry.arguments?.getString("type")?.let(WorkType::fromApiValue)
             val sharedUrl = entry.arguments?.getString("url")
-            val vm = viewModel { AddWorkViewModel(container.catalog, initial, sharedUrl) }
+            val vm =
+                viewModel {
+                    AddWorkViewModel(container.catalog, initial, sharedUrl, container.shows)
+                }
             val state by vm.state.collectAsState()
             val context = LocalContext.current
             val unavailable = stringResource(R.string.scan_unavailable)
+            LaunchedEffect(state.showFormReady) {
+                if (!state.showFormReady) return@LaunchedEffect
+                vm.consumeShowForm()
+                navController.navigate(Routes.manual(WorkType.SHOW.apiValue))
+            }
             LaunchedEffect(state.picked) {
                 val workId = state.picked ?: return@LaunchedEffect
                 // Issue #17: a video already in my list opens its entry. Looked up before
@@ -588,7 +596,9 @@ private fun AppNavHost(
                 onPickCandidate = vm::pick,
                 onManual = { type -> navController.navigate(Routes.manual(type.apiValue)) },
                 onBack = { navController.popBackStack() },
-                onVideoUrl = { vm.searchVideo(it) }
+                onVideoUrl = { vm.searchVideo(it) },
+                onShowSearch = vm::searchShow,
+                onPickShow = vm::pickShow
             )
         }
         composable(
@@ -602,7 +612,8 @@ private fun AppNavHost(
             val type = WorkType.fromApiValue(entry.arguments?.getString("type") ?: "book")
             if (type == WorkType.SHOW) {
                 // Screen 15: a show has its own form, saved offline too (issue #79).
-                val vm = viewModel { ShowFormViewModel(container.shows) }
+                val vm =
+                    viewModel { ShowFormViewModel(container.shows, container.shows.takeDraft()) }
                 val state by vm.state.collectAsState()
                 LaunchedEffect(state.saved) {
                     state.saved?.let {

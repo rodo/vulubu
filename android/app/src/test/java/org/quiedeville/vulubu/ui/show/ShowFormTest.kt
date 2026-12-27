@@ -4,10 +4,16 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.quiedeville.vulubu.core.api.CandidateDto
+import org.quiedeville.vulubu.core.api.CandidatePerformanceDto
+import org.quiedeville.vulubu.core.api.PlaceDto
+import org.quiedeville.vulubu.core.api.VenueDto
 import org.quiedeville.vulubu.core.model.ShowKind
 import org.quiedeville.vulubu.core.model.ShowRole
 import org.quiedeville.vulubu.data.repo.ShowRepository
@@ -99,5 +105,89 @@ class ShowFormTest {
         assertEquals(JsonPrimitive(90), details["duration_minutes"])
         assertEquals(listOf("Pomme"), ShowRepository.people(form))
         assertEquals(listOf("Cie Lune"), ShowRepository.people(valid.copy(company = "Cie Lune")))
+    }
+}
+
+/** OEU-14: screen 15 prefilled from a DATAtourisme result (issue #79). */
+class ShowFormFromCandidateTest {
+    private val place =
+        PlaceDto(
+            streetAddress = "60 rue du Château",
+            postalCode = "29200",
+            city = "Brest",
+            insee = "29019",
+            latitude = 48.39,
+            longitude = -4.49
+        )
+    private val other = place.copy(streetAddress = "1 quai", latitude = 48.38)
+    private val candidate = CandidateDto(
+        type = "show",
+        provider = "datatourisme",
+        externalId = "u1",
+        title = "Feu !",
+        details = buildJsonObject {
+            put("kind", "theatre")
+            put("url", "https://lequartz.com/feu")
+            put("datatourisme_uuid", "u1")
+            put("datatourisme_producer", "Brest Métropole")
+        },
+        synopsis = "Une pièce.",
+        contactName = "Le Quartz",
+        performances = listOf(
+            CandidatePerformanceDto("2027-01-15", "20:30:00", null, place = place),
+            CandidatePerformanceDto("2027-01-16", "20:30:00", null, place = place),
+            CandidatePerformanceDto("2027-02-01", null, null, place = other, venueId = "v9")
+        )
+    )
+
+    @Test
+    fun theNextDateIsCheckedAndEachAddressIsOneVenue() {
+        val form = ShowForm.fromCandidate(
+            candidate,
+            mapOf(
+                "v9" to VenueDto("v9", "La Carène", city = "Brest")
+            )
+        )
+        assertEquals("Feu !", form.title)
+        assertEquals(ShowKind.THEATRE, form.kind)
+        assertEquals("https://lequartz.com/feu", form.url)
+        assertEquals("u1", form.datatourismeUuid)
+        assertEquals("Brest Métropole", form.producer)
+        assertEquals("Le Quartz", form.contactName)
+        assertEquals(listOf(true, false, false), form.performances.map { it.included })
+        val (first, second, third) = form.performances
+        // Same address, same venue: its name is typed once.
+        assertEquals(first.venue!!.id, second.venue!!.id)
+        assertEquals("", first.venue!!.name)
+        assertEquals("29019", first.venue!!.insee)
+        assertEquals(LocalTime.of(20, 30), first.startsAt)
+        // A known venue at the address (the server found it): named already.
+        assertEquals(
+            VenueChoice(id = "v9", name = "La Carène", city = "Brest", known = true),
+            third.venue
+        )
+        // Only the dates kept are checked: here the venue's name is missing.
+        assertEquals(setOf(ShowProblem.VENUE_NAME), form.problems)
+        val named = form.copy(
+            performances = form.performances.map {
+                it.copy(venue = it.venue!!.copy(name = "Le Quartz"))
+            }
+        )
+        assertTrue(named.valid)
+        assertEquals(
+            setOf(ShowProblem.PERFORMANCE_MISSING),
+            named.copy(
+                performances = named.performances.map {
+                    it.copy(included = false)
+                }
+            ).problems
+        )
+    }
+
+    @Test
+    fun aResultWithoutDatesGetsAnEmptyPerformanceToFill() {
+        val form = ShowForm.fromCandidate(candidate.copy(performances = emptyList()))
+        assertEquals(1, form.performances.size)
+        assertEquals(setOf(ShowProblem.VENUE_MISSING), form.problems)
     }
 }

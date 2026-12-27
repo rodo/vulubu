@@ -77,4 +77,65 @@ class ShowRepositoryTest {
         env.api.namesDown = true
         assertEquals(emptyList<String>(), shows.suggestNames("director", "an"))
     }
+
+    @Test
+    fun aShowFromDatatourismeSendsItsRecordApartAndOnlyTheCheckedDates() = runTest {
+        val form = ShowForm(
+            title = "Feu !",
+            datatourismeUuid = "u1",
+            producer = "Brest Métropole",
+            performances = listOf(
+                PerformanceForm(
+                    venue = VenueChoice.new("Le Quartz"),
+                    fromDatatourisme = true,
+                    timezone = "Europe/Paris"
+                ),
+                PerformanceForm(
+                    venue = VenueChoice.new("Le Quartz"),
+                    included = false,
+                    fromDatatourisme = true
+                )
+            )
+        )
+        val id = shows.create(form)
+        assertEquals(1, env.db.performances().ofWork(id).size)
+        Syncer(env.api, env.db).sync()
+        val sent = env.api.lastManual!!
+        assertEquals("u1", sent.datatourismeUuid)
+        // Read-only in `details`: the server fills them from the record it checks.
+        assertEquals(null, sent.details["datatourisme_uuid"])
+        assertEquals(null, sent.details["datatourisme_producer"])
+        assertEquals(1, sent.performances!!.size)
+    }
+
+    @Test
+    fun aPreparedResultNamesTheKnownVenueAtItsAddress() = runTest {
+        env.api.addVenue("v9", "La Carène")
+        env.api.nearby["29019"] = "v9"
+        val place = org.quiedeville.vulubu.core.api.PlaceDto(
+            city = "Brest",
+            insee = "29019",
+            latitude = 48.39,
+            longitude = -4.49
+        )
+        val candidate = org.quiedeville.vulubu.core.api.CandidateDto(
+            type = "show",
+            provider = "datatourisme",
+            externalId = "u1",
+            title = "Feu !",
+            performances = listOf(
+                org.quiedeville.vulubu.core.api.CandidatePerformanceDto(
+                    "2027-01-15",
+                    place = place,
+                    venueId = "v9"
+                )
+            )
+        )
+        val form = shows.prepare(candidate)
+        assertEquals("La Carène", form.performances.single().venue!!.name)
+        assertTrue(form.performances.single().venue!!.known)
+        shows.offer(form)
+        assertEquals(form, shows.takeDraft())
+        assertEquals(null, shows.takeDraft())
+    }
 }

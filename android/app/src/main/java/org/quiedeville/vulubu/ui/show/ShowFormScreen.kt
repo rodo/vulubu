@@ -17,8 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,6 +102,7 @@ fun ShowFormScreen(
             ).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (form.datatourismeUuid != null) DatatourismeBanner(form.producer)
             Field(
                 form.title,
                 { v -> onEdit { it.copy(title = v.take(MAX_TITLE)) } },
@@ -183,16 +186,24 @@ fun ShowFormScreen(
                 ErrorText(R.string.show_problem_performance)
             }
             form.performances.forEachIndexed { index, performance ->
-                PerformanceCard(
-                    index = index,
-                    performance = performance,
-                    problems = if (state.showProblems) performance.problems else emptySet(),
-                    removable = form.performances.size > 1,
-                    onEdit = { transform -> onEditPerformance(performance.id, transform) },
-                    onEditVenue = onEditVenue,
-                    onRemove = { onRemovePerformance(performance.id) },
-                    searchVenues = searchVenues
-                )
+                if (performance.fromDatatourisme && !performance.included) {
+                    // A DATAtourisme date not kept: one line, checked to keep it (issue #79).
+                    DateToCheck(index, performance) {
+                        onEditPerformance(performance.id) { it.copy(included = true) }
+                    }
+                } else {
+                    PerformanceCard(
+                        index = index,
+                        performance = performance,
+                        problems = if (state.showProblems) performance.problems else emptySet(),
+                        removable = !performance.fromDatatourisme && form.kept.size > 1,
+                        onEdit = { transform -> onEditPerformance(performance.id, transform) },
+                        onEditVenue = onEditVenue,
+                        onRemove = { onRemovePerformance(performance.id) },
+                        searchVenues = searchVenues,
+                        contactName = form.contactName
+                    )
+                }
             }
             OutlinedButton(
                 onClick = onAddPerformance,
@@ -221,13 +232,21 @@ private fun PerformanceCard(
     onEdit: ((PerformanceForm) -> PerformanceForm) -> Unit,
     onEditVenue: (VenueChoice) -> Unit,
     onRemove: () -> Unit,
-    searchVenues: suspend (String) -> List<VenueDto>
+    searchVenues: suspend (String) -> List<VenueDto>,
+    contactName: String? = null
 ) {
     var datePicker by rememberSaveable { mutableStateOf(false) }
     var timePicker by rememberSaveable { mutableStateOf<String?>(null) }
     Card(Modifier.fillMaxWidth().testTag("performance-$index")) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (performance.fromDatatourisme) {
+                    Checkbox(
+                        checked = true,
+                        onCheckedChange = { onEdit { it.copy(included = false) } },
+                        modifier = Modifier.testTag("performance-$index-include")
+                    )
+                }
                 Text(
                     stringResource(R.string.performance_number, index + 1),
                     style = MaterialTheme.typography.titleSmall,
@@ -248,7 +267,8 @@ private fun PerformanceCard(
                 problems = problems,
                 onChoose = { venue -> onEdit { it.copy(venue = venue) } },
                 onEditVenue = onEditVenue,
-                searchVenues = searchVenues
+                searchVenues = searchVenues,
+                contactName = contactName
             )
             Field(
                 performance.hall,
@@ -397,7 +417,8 @@ private fun VenueEditor(
     problems: Set<ShowProblem>,
     onChoose: (VenueChoice?) -> Unit,
     onEditVenue: (VenueChoice) -> Unit,
-    searchVenues: suspend (String) -> List<VenueDto>
+    searchVenues: suspend (String) -> List<VenueDto>,
+    contactName: String? = null
 ) {
     if (venue == null) {
         var query by rememberSaveable(index) { mutableStateOf("") }
@@ -456,6 +477,14 @@ private fun VenueEditor(
             "performance-$index-venue-name",
             R.string.show_problem_venue_name.takeIf { ShowProblem.VENUE_NAME in problems }
         )
+        // OEU-17: DATAtourisme gives no venue name; its contact is often the venue.
+        if (venue.name.isBlank() && contactName != null) {
+            AssistChip(
+                onClick = { onEditVenue(venue.copy(name = contactName.take(MAX_TEXT))) },
+                label = { Text(stringResource(R.string.venue_use_contact, contactName)) },
+                modifier = Modifier.testTag("performance-$index-venue-contact")
+            )
+        }
         Field(venue.city, {
             onEditVenue(venue.copy(city = it.take(MAX_TEXT)))
         }, stringResource(R.string.venue_city), "performance-$index-venue-city", null)
@@ -480,6 +509,49 @@ private fun VenueEditor(
             "performance-$index-venue-website",
             R.string.show_problem_venue_website.takeIf { ShowProblem.VENUE_WEBSITE in problems },
             KeyboardType.Uri
+        )
+    }
+}
+
+/** What comes from DATAtourisme, what is left to fill, and the credit its licence asks for. */
+@Composable
+private fun DatatourismeBanner(producer: String?) {
+    Card(Modifier.fillMaxWidth().testTag("datatourisme-banner")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.show_from_datatourisme),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                listOfNotNull(
+                    stringResource(R.string.datatourisme_source),
+                    producer,
+                    stringResource(R.string.datatourisme_license)
+                )
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+/** A DATAtourisme date left out: its date and place, and a box to keep it. */
+@Composable
+private fun DateToCheck(index: Int, performance: PerformanceForm, onCheck: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Checkbox(checked = false, onCheckedChange = {
+            onCheck()
+        }, modifier = Modifier.testTag("performance-$index-include"))
+        Text(
+            listOfNotNull(
+                whenText(performance.date, performance.startsAt, performance.endsAt)
+                    ?: stringResource(R.string.performance_no_date),
+                performance.venue?.let { v ->
+                    listOf(v.name, v.city).filter { it.isNotBlank() }.joinToString(", ")
+                }
+                    ?.takeIf { it.isNotEmpty() }
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium
         )
     }
 }

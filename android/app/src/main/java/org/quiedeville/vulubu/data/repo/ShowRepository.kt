@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.quiedeville.vulubu.core.api.CandidateDto
 import org.quiedeville.vulubu.core.api.VenueDto
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
@@ -48,11 +49,47 @@ class ShowRepository(
         return quietly { api.searchVenues(query.trim(), city?.trim()?.takeIf { it.isNotEmpty() }) }
     }
 
+    private var draft: ShowForm? = null
+
+    /** OEU-14: a DATAtourisme result made into screen 15's form, with the known venues named. */
+    suspend fun prepare(candidate: CandidateDto): ShowForm {
+        val known = mutableMapOf<String, VenueDto>()
+        for (p in candidate.performances.distinctBy { it.venueId }) {
+            val place = p.place ?: continue
+            if (p.venueId == null ||
+                place.insee == null ||
+                place.latitude == null ||
+                place.longitude == null
+            ) {
+                continue
+            }
+            // The search gives the venue's id only: its name comes from the same nearby lookup.
+            nearby(place.insee!!, place.latitude!!, place.longitude!!)?.let { known[it.id] = it }
+        }
+        return ShowForm.fromCandidate(candidate, known)
+    }
+
+    private suspend fun nearby(insee: String, latitude: Double, longitude: Double): VenueDto? =
+        try {
+            api.nearbyVenue(insee, latitude, longitude).body()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
+    /** Hands a prepared form to screen 15, which takes it once. */
+    fun offer(form: ShowForm) {
+        draft = form
+    }
+
+    fun takeDraft(): ShowForm? = draft.also { draft = null }
+
     /** Creates the show, its new venues and its performances locally; returns the show's id. */
     suspend fun create(form: ShowForm): String {
         val id = Uuid7.next().toString()
         val zone = ZoneId.systemDefault().id
-        val venues = form.performances.mapNotNull { it.venue }.distinctBy { it.id }
+        val venues = form.kept.mapNotNull { it.venue }.distinctBy { it.id }
         db.withTransaction {
             db.works().upsert(
                 WorkEntity(
@@ -71,7 +108,7 @@ class ShowRepository(
                 db.venues().upsert(venue.toEntity())
             }
             db.performances().upsertAll(
-                form.performances.map { p ->
+                form.kept.map { p ->
                     PerformanceEntity(
                         id = p.id,
                         workId = id,
@@ -80,7 +117,7 @@ class ShowRepository(
                         startsOn = p.date?.toString(),
                         startsAt = p.startsAt?.toString()?.let(::withSeconds),
                         endsAt = p.endsAt?.toString()?.let(::withSeconds),
-                        timezone = zone,
+                        timezone = p.timezone ?: zone,
                         syncState = SyncState.PENDING.value
                     )
                 }
@@ -99,6 +136,9 @@ class ShowRepository(
     }
 
     companion object {
+        const val DATATOURISME_UUID = "datatourisme_uuid"
+        const val DATATOURISME_PRODUCER = "datatourisme_producer"
+
         /** The details sent to the server: only the fields typed, the names of the kind. */
         fun details(form: ShowForm): JsonObject {
             val fields = mutableMapOf<String, JsonElement>()
@@ -113,6 +153,9 @@ class ShowRepository(
             }
             form.durationMinutes?.let { fields["duration_minutes"] = JsonPrimitive(it) }
             form.url.trim().takeIf { it.isNotEmpty() }?.let { fields["url"] = JsonPrimitive(it) }
+            // Kept here until the sync, which sends the record apart (the server checks it).
+            form.datatourismeUuid?.let { fields[DATATOURISME_UUID] = JsonPrimitive(it) }
+            form.producer?.let { fields[DATATOURISME_PRODUCER] = JsonPrimitive(it) }
             return JsonObject(fields)
         }
 
@@ -134,6 +177,9 @@ class ShowRepository(
             postalCode = postalCode.trim().uppercase().takeIf { it.isNotEmpty() },
             city = city.trim().takeIf { it.isNotEmpty() },
             website = website.trim().takeIf { it.isNotEmpty() },
+            insee = insee,
+            latitude = latitude,
+            longitude = longitude,
             // A known venue comes from the server; a new one waits for the sync.
             syncState = if (known) SyncState.SYNCED.value else SyncState.PENDING.value
         )

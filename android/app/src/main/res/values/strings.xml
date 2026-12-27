@@ -371,4 +371,12 @@
     <string name="show_problem_time_needs_date">A time needs a date.</string>
     <string name="show_problem_end_needs_start">An end time needs a start time.</string>
     <string name="show_problem_summary">Complete the highlighted fields.</string>
+    <string name="field_town">Town</string>
+    <string name="show_datatourisme_down">DATAtourisme is not answering: only the shows already in vulubu are listed. Try again later, or enter the show by hand.</string>
+    <string name="show_not_found">No show found with this title in this town.</string>
+    <string name="show_no_next_date">No date to come</string>
+    <string name="show_from_datatourisme">Pre-filled from DATAtourisme: check it, keep the dates that matter to you, then add what it does not give: the people and the venue\'s name.</string>
+    <string name="datatourisme_source">Data: DATAtourisme</string>
+    <string name="datatourisme_license">Licence Ouverte</string>
+    <string name="venue_use_contact">Use “%1$s”</string>
 </resources>
