@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import Profile, User
+from .models import Profile, SocialAccount, User
 
 
 class ProfileInline(admin.StackedInline):
@@ -12,10 +12,22 @@ class ProfileInline(admin.StackedInline):
     readonly_fields = ['last_seen_at']
 
 
+class SocialAccountInline(admin.TabularInline):
+    """CPT-5: the Google identity linked to the account; deleting it unlinks Google."""
+
+    model = SocialAccount
+    extra = 0
+    fields = ['provider', 'subject', 'created_at']
+    readonly_fields = ['provider', 'subject', 'created_at']
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     ordering = ['email']
-    inlines = [ProfileInline]
+    inlines = [ProfileInline, SocialAccountInline]
     list_display = ['email', 'is_staff', 'is_active', 'date_joined']
     search_fields = ['email', 'profile__pseudo']
     fieldsets = [

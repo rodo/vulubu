@@ -189,6 +189,14 @@ AVATAR_SIZE = 256
 # Always set from the environment in settings.dist.py, never hard-coded.
 SITE_URL = 'http://localhost:8000'
 
+# Contact address shown on the privacy policy and account deletion pages
+# (Play Store requirement). Set from the environment; empty: not shown.
+CONTACT_EMAIL = ''
+
+# Google sign-in (CPT-5): the OAuth "Web" client ID, audience of the ID tokens
+# the app sends. Empty: Google sign-in is off. Set from the environment.
+GOOGLE_OAUTH_CLIENT_ID = ''
+
 # Community rankings: minimum number of shared entries for a work to be
 # ranked (specifications.md, SOC-5).
 RANKINGS_MIN_ENTRIES = 2

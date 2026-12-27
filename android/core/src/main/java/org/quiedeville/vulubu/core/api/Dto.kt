@@ -1,5 +1,7 @@
 package org.quiedeville.vulubu.core.api
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -8,6 +10,18 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class LoginRequest(val email: String, val password: String)
+
+/** CPT-5: POST auth/google/; `pseudo` only to create the account, after `pseudo_required`. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class GoogleSignInRequest(
+    @SerialName("id_token") val idToken: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pseudo: String? = null,
+    val language: String = "fr"
+)
+
+@Serializable
+data class GoogleTokens(val access: String, val refresh: String, val created: Boolean = false)
 
 @Serializable
 data class RegisterRequest(
@@ -35,7 +49,9 @@ data class Me(
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("default_visibility") val defaultVisibility: String = "private",
     val language: String = "fr",
-    @SerialName("is_staff") val isStaff: Boolean = false
+    @SerialName("is_staff") val isStaff: Boolean = false,
+    /** False for an account created with Google: deleting it asks the pseudo (CPT-6). */
+    @SerialName("has_password") val hasPassword: Boolean = true
 )
 
 /** Error body: `{"detail": "...", "code": "...", "errors": {...}}`. */

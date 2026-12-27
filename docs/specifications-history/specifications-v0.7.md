@@ -1,0 +1,484 @@
+# vulubu — Spécifications
+
+> Statut : **v0.7**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+
+## 1. Objet
+
+vulubu est une application Android qui sert à **suivre ses livres, films et séries** à toutes les étapes : ceux qu'on veut **lire ou voir**, ceux qu'on a **en cours**, et ceux qu'on a **lus ou vus** (ou abandonnés), à les noter et les classer, et à partager ces fiches avec d'autres utilisateurs.
+
+- La liste « à lire / à voir » fait partie du cœur de l'application, au même titre que les œuvres finies : ajouter une œuvre, c'est d'abord la mettre dans cette liste, puis la faire avancer jusqu'à *fini*.
+
+- Les trois types d'œuvres sont gérés **de la même façon**. Pour chaque œuvre, l'utilisateur remplit une **fiche** : l'œuvre, son statut (à lire ou à voir, en cours, fini, abandonné) et, s'il le souhaite, la date à laquelle il l'a finie, **deux notes** (une note objective et une note personnelle), un **avis**, visible de lui seul, et une **note partagée**, visible de ceux qui peuvent voir la fiche.
+- Chaque type d'œuvre a ses **caractéristiques propres** (ISBN et auteurs pour un livre, réalisateur et durée pour un film, saisons pour une série…), décrites en § 3.2.
+- Le **visuel de l'œuvre** (couverture d'un livre, affiche d'un film ou d'une série) est **récupéré en ligne par le serveur**, dans une base adaptée à chaque type. Il est stocké une seule fois par œuvre et partagé entre tous les utilisateurs. L'application le garde en cache local.
+- Les données sont synchronisées avec une **API sur un serveur en ligne**, ce qui permet de voir les fiches des autres utilisateurs.
+
+Vocabulaire du document :
+
+| Terme | Sens |
+|---|---|
+| œuvre | un livre, un film ou une série du catalogue partagé (`Work`) |
+| type | `book`, `film` ou `series` |
+| fiche | ce qu'un utilisateur écrit sur une œuvre : statut, date, notes, avis, note partagée (`Entry`) |
+| avis | texte libre d'une fiche, **visible de son seul auteur** |
+| note partagée | texte libre d'une fiche, visible de ceux qui peuvent voir la fiche (abonnés ou tout le monde, selon sa visibilité) |
+| visuel | la couverture d'un livre ou l'affiche d'un film ou d'une série (`Artwork`) |
+
+### Hors périmètre (v1)
+
+- Application iOS et client web complet. Le serveur n'expose qu'une page publique minimale et l'admin Django. L'administration courante passe par l'app Android d'admin (§ 6.4).
+- Autres types d'œuvres (jeux vidéo, BD en tant que type distinct, albums de musique, podcasts). Le modèle doit permettre d'en ajouter un sans refonte.
+- Fiche par épisode ou par saison d'une série : une série a une seule œuvre et une fiche par visionnage, avec les saisons vues (FIC-7).
+- Publicité, abonnement payant ou toute autre exploitation commerciale : vulubu est **gratuit et sans publicité** (condition d'usage de TMDB, § 7).
+- Vente, liens d'affiliation, « où regarder » (plateformes de streaming).
+- Messagerie entre utilisateurs.
+- Import Goodreads / Babelio / Letterboxd / TV Time (envisagé en v2).
+
+## 2. Architecture générale
+
+```
+┌──────────────────────┐    HTTPS / JSON (JWT)    ┌────────────────────────────┐
+│  App Android (Kotlin)│ ───────────────────────► │  API Django + DRF          │
+│  Compose · Room      │ ◄─────────────────────── │  PostgreSQL · procrastinate│
+│  WorkManager · Coil  │   images (visuels)       │  visuels sur disque local  │
+└──────────────────────┘                          └──────────────┬─────────────┘
+┌──────────────────────┐   /api/v1/admin/ (staff)                │
+│  App Android :admin  │ ────────────────────────────────────────┤
+└──────────────────────┘                                         │ HTTP
+                          ┌──────────────────────────────────────┼──────────────────────────┐
+                          │ Livres                │ Films                 │ Séries            │
+                          │ Open Library          │ TMDB                  │ TMDB              │
+                          │ Google Books (repli)  │ OMDb (repli)          │ TVmaze (repli)    │
+                          └─────────────────────────────────────────────────────────────────┘
+```
+
+Monorepo, sur le modèle de batosurlo :
+
+```
+vulubu/
+├── android/            # projet Gradle : modules :core, :app et :admin
+├── server/             # projet Django (manage.py, pyproject.toml, requirements*.txt, apps, locale/)
+├── gatling/            # tests de charge (Java/Maven)
+├── docs/               # specifications.md, api.md, gatling.md, semgrep.md
+├── tools/              # check_android_strings.py, scripts divers
+├── .github/workflows/  # tests.yml, android.yml, semgrep.yml, gatling.yml, release.yml
+├── .githooks/          # pre-commit
+├── .semgrep/           # règles maison
+└── renovate.json
+```
+
+## 3. Fonctionnalités
+
+Priorités : **M** = indispensable en v1, **S** = souhaitable en v1, **C** = plus tard.
+
+### 3.1 Compte
+
+| ID | Fonction | Prio |
+|---|---|---|
+| CPT-1 | Inscription par e-mail et mot de passe, avec vérification de l'e-mail | M |
+| CPT-2 | Connexion et déconnexion, session conservée (JWT access + refresh) | M |
+| CPT-3 | Mot de passe oublié (lien par e-mail) | M |
+| CPT-4 | Profil : pseudo unique, avatar, courte bio, visibilité par défaut des fiches | M |
+| CPT-5 | Connexion Google (Credential Manager) | S |
+| CPT-6 | Export de ses données (JSON) et suppression du compte (RGPD) | M |
+
+### 3.2 Types d'œuvres et caractéristiques
+
+Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractéristiques propres.
+
+**Tronc commun** : type, titre, titre original, année, langue originale, genres, synopsis court, visuel, source et identifiants externes, créateur de l'entrée et date de création.
+
+| Caractéristique | Livre | Film | Série |
+|---|---|---|---|
+| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze |
+| Personnes | auteurs, traducteur | réalisateurs, 5 acteurs principaux | créateurs, 5 acteurs principaux |
+| Édition / production | éditeur, collection | pays de production | chaîne ou plateforme d'origine, pays |
+| Dates | année de publication | année de sortie | année de début et année de fin |
+| Taille | nombre de pages | durée (minutes) | nombre de saisons, nombre d'épisodes, durée moyenne d'un épisode |
+| État | | | en cours / terminée / annulée (à la source) |
+| Visuel | couverture | affiche | affiche |
+| Libellés dans l'app | « à lire », « lu », « lecteurs » | « à voir », « vu », « spectateurs » | « à voir », « vue », « spectateurs » |
+
+- Les **mini-séries** sont des *séries* et les **téléfilms** des *films*, comme dans TMDB. Aucun traitement à part.
+- Le dédoublonnage du catalogue (OEU-5) utilise l'identifiant le plus fiable de chaque type : ISBN-13 pour un livre, id TMDB pour un film ou une série, puis le titre normalisé + l'année + la première personne (auteur ou réalisateur).
+- Ajouter un type plus tard revient à créer une nouvelle table de détails, un fournisseur de recherche et de visuel, et ses libellés. Les fiches, notes, classements et règles de partage ne changent pas.
+
+### 3.3 Recherche et identification d'une œuvre
+
+| ID | Fonction | Prio |
+|---|---|---|
+| OEU-1 | Choix du type (livre, film, série), puis recherche par titre (et auteur pour un livre), avec une liste de résultats et leurs visuels | M |
+| OEU-2 | Livre : recherche par ISBN saisi à la main (ISBN-10 ou ISBN-13, clé de contrôle vérifiée) | M |
+| OEU-3 | Livre : scan du code-barres EAN-13 avec la caméra (voir règles ci-dessous) | M |
+| OEU-4 | Saisie manuelle d'une œuvre introuvable, avec les champs de son type | M |
+| OEU-5 | Une œuvre déjà présente dans le catalogue partagé est réutilisée, sans doublon (§ 3.2) | M |
+| OEU-6 | Film et série : les résultats affichent l'année et le réalisateur ou le créateur, pour distinguer les homonymes et les remakes | M |
+| OEU-7 | Livre : scan en série (plusieurs livres à la suite sans quitter la caméra) | C |
+| OEU-8 | Film : scan du code-barres d'un DVD ou Blu-ray | C |
+
+Règles du scan (OEU-3) :
+
+1. Le décodage se fait sur l'appareil, sans réseau.
+2. v1 : **Google Code Scanner** (ML Kit via Google Play services, `GmsBarcodeScanning`). L'écran de scan est fourni par Play services, donc l'app n'a **pas besoin de la permission CAMERA**. Le scan est limité au format `FORMAT_EAN_13`.
+3. Le code est accepté s'il commence par **978 ou 979** et si sa clé de contrôle est valide. Il est alors utilisé comme ISBN-13 pour `works/lookup/?type=book&isbn=`. Sinon : message « ce n'est pas un code de livre », puis retour à la recherche.
+4. Le code complémentaire à 5 chiffres (prix), parfois imprimé à côté de l'EAN, est ignoré.
+5. Un ISBN valide mais introuvable mène à la saisie manuelle (OEU-4), avec l'ISBN déjà rempli.
+6. Si Google Play services est absent, ou si le module de scan est indisponible ou refuse de s'installer, le bouton de scan est masqué et la saisie de l'ISBN reste possible.
+7. Évolution prévue : CameraX + ML Kit Barcode Scanning (modèle intégré à l'APK, avec la permission CAMERA). Elle donne un aperçu intégré à l'app, le scan en série (OEU-7) et la prise en charge des appareils sans Google Play services.
+
+### 3.4 Visuels (couvertures et affiches)
+
+| ID | Fonction | Prio |
+|---|---|---|
+| VIS-1 | Récupération automatique du visuel par le serveur, auprès du fournisseur du type (tableau ci-dessous) | M |
+| VIS-2 | Le visuel est stocké sur le serveur (une seule fois par œuvre) et en cache local sur l'appareil, pour la consultation hors ligne | M |
+| VIS-3 | Sans visuel trouvé : un visuel généré (titre, auteur ou réalisateur, sur un fond dont la couleur dépend du type), jamais une image cassée | M |
+| VIS-4 | L'utilisateur peut photographier ou choisir une image pour une œuvre qui n'a pas de visuel | S |
+| VIS-5 | Signaler un mauvais visuel (modération dans l'admin) | C |
+
+Fournisseurs par type :
+
+| Type | Recherche et métadonnées | Visuel | Repli |
+|---|---|---|---|
+| Livre | Open Library (`search.json`), Google Books | `covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false` (404 = pas de couverture) ; sans ISBN : `cover_i` de la recherche Open Library | Google Books, champ `imageLinks` (la plus grande taille) |
+| Film | **TMDB** (`search/movie`, `movie/{id}` avec `append_to_response=credits,external_ids`), langue `fr-FR` puis titre original | `poster_path` de TMDB, servi par `image.tmdb.org` (taille `w780`) ; l'affiche en français est préférée, sinon l'affiche originale | **OMDb**, recherche par id IMDb, champ `Poster` |
+| Série | **TMDB** (`search/tv`, `tv/{id}` avec `credits,external_ids`) | `poster_path` de TMDB (taille `w780`) | **TVmaze** (`search/shows`, `shows/{id}`), champ `image.original` |
+
+Règles de récupération (côté serveur, tâche procrastinate, queue `artwork`) :
+
+1. Le fournisseur principal du type est essayé, puis le repli.
+2. Une image de moins de 1×1 px ou de moins de 1 Ko est rejetée (pixel de remplacement).
+3. L'image est normalisée en JPEG/WebP, avec une largeur maximale de 600 px, plus une vignette de 200 px. Les couvertures et les affiches gardent leur rapport largeur/hauteur. L'interface les affiche dans un cadre 2:3.
+4. Les erreurs 429 et 5xx entraînent une remise en file avec un délai (`Retry-After` s'il est fourni), comme dans le planner de batosurlo. Les autres erreurs : 3 essais au maximum.
+5. User-Agent identifiant l'application. Les clés (`GOOGLE_BOOKS_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`) restent dans les settings et ne sont jamais commitées. Un fournisseur sans clé configurée est simplement sauté.
+6. Les URL de base des fournisseurs (dont `TMDB_IMAGE_BASE_URL`) sont des valeurs de configuration.
+
+### 3.5 Fiche
+
+Une fiche fonctionne de la même façon pour les trois types. Seuls quelques champs dépendent du type.
+
+| ID | Fonction | Prio |
+|---|---|---|
+| FIC-1 | Créer une fiche à partir d'une œuvre : seule l'œuvre est demandée ; statut (*à lire / à voir* par défaut), date de fin (vide par défaut), note objective, note personnelle, avis et note partagée sont facultatifs | M |
+| FIC-2 | Modifier et supprimer sa fiche | M |
+| FIC-3 | Statut : *à lire / à voir* (par défaut), *en cours*, *fini*, *abandonné* ; affiché « à lire / à voir » et « lu / vu / vue » selon le type | S |
+| FIC-4 | Relecture ou revisionnage : plusieurs fiches possibles pour la même œuvre et le même utilisateur | S |
+| FIC-5 | Visibilité par fiche : *privée*, *abonnés*, *publique* | M |
+| FIC-6 | Fonctionne hors ligne, avec synchronisation dès que le réseau revient | M |
+| FIC-7 | Série : une seule fiche par série (par visionnage), avec le champ « saisons vues » pour indiquer la partie regardée | M |
+
+Champs communs :
+
+| Champ | Type | Obligatoire | Remarque |
+|---|---|---|---|
+| œuvre | référence | oui | son type détermine les champs spécifiques |
+| date de fin | date | non | **vide par défaut**, jamais pré-remplie ; pas dans le futur ; « fini le » ou date du dernier épisode vu ; toujours vide quand le statut est *à lire / à voir* |
+| note objective | entier de 0 à 5 | non | vide = *non notée* ; la qualité de l'œuvre selon l'utilisateur, indépendamment de son goût |
+| note personnelle | entier de 0 à 5 | non | vide = *non notée* ; ce que l'utilisateur a ressenti : plaisir, coup de cœur |
+| avis | texte, 5000 caractères au maximum | non | **visible de l'auteur seul**, jamais montré aux autres ni agrégé, quelle que soit la visibilité de la fiche |
+| note partagée | texte, 5000 caractères au maximum | non | visible de ceux qui peuvent voir la fiche : rien pour une fiche *privée*, les abonnés pour *abonnés*, tout utilisateur connecté pour *publique* |
+| citation ou réplique préférée | texte, 500 caractères au maximum | non | |
+| tags | liste de libellés libres | non | ex. « polar », « vacances », « au ciné avec Léa » |
+| statut | à lire (livre) ou à voir (film, série) / en cours / fini / abandonné | oui | défaut *à lire / à voir* |
+| visibilité | privée / abonnés / publique | oui | défaut repris du profil, lui-même **privée** par défaut |
+
+Champs spécifiques :
+
+| Type | Champ | Valeurs | Obligatoire |
+|---|---|---|---|
+| Livre | format | papier / numérique / audio | non |
+| Film | support | cinéma / télévision / streaming / DVD ou Blu-ray | non |
+| Film | version | VO / VF / VOST | non |
+| Série | saisons vues | liste de numéros de saison (ex. 1, 2, 3), bornée par le nombre de saisons connu | non (vide = toute la série) |
+| Série | support | télévision / streaming / DVD ou Blu-ray | non |
+| Série | version | VO / VF / VOST | non |
+
+Règles des notes :
+
+- Deux notes indépendantes, **entières de 0 à 5**, toutes les deux **facultatives** : une fiche peut n'avoir aucune note, une seule, ou les deux. Une œuvre peut recevoir 5 en objectif et 2 en personnel (« un chef-d'œuvre, mais pas pour moi »), ou l'inverse.
+- *Non notée* et 0 sont deux choses différentes : 0 est une note (la plus basse), *non notée* est l'absence de note.
+- Affichage : deux rangées de 5 symboles pleins ou vides, avec des libellés distincts et une icône différente (une étoile pour l'objective, un cœur pour la personnelle). 0 = aucun symbole plein. Une note absente est affichée « non notée » (symboles grisés en saisie, rangée masquée en lecture).
+- Saisie : une nouvelle fiche part *non notée*. Toucher un symbole donne la note, toucher le premier symbole déjà sélectionné revient à 0, et un bouton « effacer » à côté de la rangée revient à *non notée*. Un texte d'aide d'une ligne sous chaque rangée explique la différence entre les deux notes.
+- Les moyennes (personnelles et communautaires), les écarts et les classements par note ne comptent que les fiches qui ont la note concernée ; une fiche non notée n'est jamais comptée comme un 0.
+- Les mêmes règles s'appliquent aux trois types.
+
+### 3.6 Classement et consultation
+
+| ID | Fonction | Prio |
+|---|---|---|
+| CLA-1 | « Mes fiches » : liste des dernières fiches, la plus récente en premier (par date de fin, ou par date de création pour une fiche sans date de fin), avec un filtre par type (tout / livres / films / séries) et un filtre rapide par statut (tout / à lire ou à voir / en cours / finis) | M |
+| CLA-2 | Tri par date, note objective, note personnelle, titre, ou auteur / réalisateur ; filtres par type, année, tag, statut, note objective ou personnelle minimale | M |
+| CLA-3 | « Mon classement » : un top personnel **par type**, ordonné par note personnelle (ou objective, au choix), l'utilisateur départageant les égalités par glisser-déposer | S |
+| CLA-4 | Statistiques personnelles par type : œuvres finies par mois et par année (fiches *fini* avec une date de fin), moyennes des deux notes, écart moyen entre note objective et note personnelle, auteurs ou réalisateurs les plus fréquents, pages lues et heures de films et de séries vues | S |
+| CLA-5 | Recherche plein texte dans ses propres fiches | C |
+
+### 3.7 Partage et social
+
+| ID | Fonction | Prio |
+|---|---|---|
+| SOC-1 | Suivre et ne plus suivre un utilisateur (modèle asymétrique « abonnements ») | M |
+| SOC-2 | Fil : les dernières fiches visibles des comptes suivis, tous types confondus, avec un filtre par type | M |
+| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs (fiches *fini*), notes partagées visibles | M |
+| SOC-4 | Page d'un utilisateur : profil et fiches visibles, filtrables par type | M |
+| SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période (fiches *fini* dont la date de fin tombe dans la période). Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
+| SOC-6 | Profil privé : les abonnements doivent être acceptés | C |
+| SOC-7 | J'aime et commentaires sur une fiche | C |
+| SOC-8 | Bloquer un utilisateur ; signaler un utilisateur ou une fiche (sa note partagée) | S |
+
+Règles de visibilité, appliquées **par le serveur** et jamais seulement par l'application :
+
+- *privée* : visible seulement par l'auteur.
+- *abonnés* : visible par l'auteur et par les utilisateurs qui le suivent.
+- *publique* : visible par tout utilisateur connecté.
+- L'**avis** et les **tags** d'une fiche ne sont jamais montrés à un autre utilisateur, quelle que soit sa visibilité. Les autres voient la **note partagée**, les notes, le statut, la date et la citation.
+- Un blocage, dans un sens ou dans l'autre, cache les fiches et le profil de chacun à l'autre, et empêche de s'abonner (SOC-8).
+- Les moyennes communautaires ne comptent que les fiches *publiques* et *abonnés*. Les fiches privées ne sont jamais agrégées.
+- Une nouvelle fiche est **privée par défaut**. Pour que le partage vive malgré tout, l'écran d'édition affiche la visibilité bien en vue, avec un sélecteur en un geste. Au premier lancement, l'app propose aussi de changer la visibilité par défaut dans le profil, sans rien imposer.
+- Les classements ne mélangent jamais les types : un livre n'est pas comparé à un film.
+
+## 4. Modèle de données (serveur)
+
+Le modèle de données détaillé (tables PostgreSQL, colonnes, contraintes, index, cycle de vie, modèle local Room) est dans un document à part : **[data-model.md](data-model.md)**.
+
+En résumé :
+
+- `catalog_work` porte le tronc commun des œuvres. Il y a une table de détails par type (`catalog_book_details`, `catalog_film_details`, `catalog_series_details`), dont la cohérence avec le type de l'œuvre est garantie par une clé étrangère composite `(work_id, work_type)`.
+- `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours).
+- `entries_entry` porte les fiches : identifiant UUID généré par l'app, deux notes `smallint` de 0 à 5 facultatives (`NULL` = non notée), date de fin facultative, champs spécifiques au type contrôlés par des contraintes `CHECK`, suppression logique (`deleted_at`) et `updated_at` comme curseur de synchronisation.
+- `accounts_user` est un modèle utilisateur Django personnalisé (connexion par e-mail), `accounts_profile` porte le pseudo et la visibilité par défaut. Les tables `social_*` portent les abonnements, les blocages et les signalements.
+
+## 5. API REST
+
+Préfixe `/api/v1/`, JSON, authentification `Authorization: Bearer <access>` (djangorestframework-simplejwt). Le contrat détaillé (OpenAPI générée par drf-spectacular) se trouvera dans `docs/api.md`.
+
+Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le contenu dépend de `type`. Une fiche est renvoyée avec ses champs communs et les champs spécifiques de son type.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| POST | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/logout/`, `auth/password/reset/`, `auth/verify-email/resend/` | compte ; la connexion est refusée tant que l'e-mail n'est pas vérifié (`email_not_verified`) |
+| PUT/DELETE | `me/avatar/` | avatar (image ré-encodée en WebP carré de 256 px) |
+| GET/PATCH/DELETE | `me/` | mon profil ; `DELETE` supprime le compte, avec `{"password"}` redemandé (CPT-6) |
+| GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, abonnements, abonnés) |
+| GET | `me/following/`, `me/followers/` | mes abonnements, mes abonnés |
+| GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
+| POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
+| GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) des comptes actifs ; le nombre de lecteurs ne compte que les fiches terminées |
+| GET | `works/{id}/entries/?cursor=` | fiches visibles sur cette œuvre (avec leur note partagée), les plus récentes d'abord |
+| POST | `works/{id}/artwork/` | téléverser un visuel (VIS-4) |
+| GET | `entries/?since=<curseur>` puis `&after=<next>` | mes fiches modifiées depuis le curseur, suppressions comprises (synchronisation) ; réponse `{results, cursor, next}`, chaque fiche avec son œuvre (`work`) et `deleted` |
+| GET | `entries/{uuid}/` | une de mes fiches |
+| PUT | `entries/{uuid}/` | créer ou remplacer une fiche (idempotent : 201 puis 200) ; la visibilité par défaut est celle du profil ; un `PUT` sur une fiche supprimée la restaure |
+| DELETE | `entries/{uuid}/` | suppression logique |
+| GET | `feed/?type=` | fil des comptes suivis (pagination par curseur), filtrable par type |
+| GET | `users/?q=` | recherche par début de pseudo (2 caractères au moins) |
+| GET | `users/{pseudo}/`, `users/{pseudo}/entries/?type=&cursor=` | profil (nombres de fiches visibles par type, abonnés, abonnements, `is_following`, `is_me`) et fiches visibles ; pseudo insensible à la casse |
+| POST/DELETE | `users/{pseudo}/block/` | bloquer (idempotent : 201 puis 200 ; supprime les abonnements dans les deux sens) / débloquer (204) (SOC-8) |
+| GET | `me/blocked/` | les comptes que j'ai bloqués |
+| POST | `reports/` | signaler un utilisateur (`pseudo`) ou une fiche (`entry_id`), avec un motif (`spam`, `abuse`, `spoiler`, `other`) et un commentaire facultatif ; traité dans l'admin Django |
+| POST/DELETE | `users/{pseudo}/follow/` | suivre (idempotent : 201 puis 200 ; se suivre soi-même → 400 `follow_self`) / ne plus suivre (204) |
+| GET | `rankings/?type=book\|film\|series&period=month\|year\|all&by=objective\|personal\|count` | classements communautaires (`type` obligatoire) |
+| GET | `app/version/` | dernière version Android (build, version), comme `android_version.py` dans batosurlo |
+| GET | `admin/stats/?period=7d\|30d\|365d` | statistiques pour l'app d'admin (§ 6.4) ; réservé à `is_staff` (`IsAdminUser`) |
+| GET | `admin/artwork/?type=&status=error\|none` | œuvres dont le visuel est absent ou en erreur |
+| POST | `admin/artwork/{work_id}/retry/` | relancer la récupération d'un visuel |
+
+Conventions :
+
+- Pagination par curseur, 20 éléments par page : réponse `{results, next}`, `next` (opaque) à repasser en `cursor` ; tri du plus récent au plus ancien sur `(created_at, id)`.
+- Erreurs au format `{"detail": "...", "code": "..."}`, avec les codes HTTP standards.
+- Limitation de débit DRF : `works/lookup` à 30 requêtes par minute et par utilisateur, authentification à 10 par minute et par IP.
+- Les URL de visuel renvoyées sont absolues et immuables (nom de fichier = hash du contenu), donc cacheables indéfiniment.
+
+## 6. Application Android
+
+### 6.1 Socle technique (repris de batosurlo)
+
+| Sujet | Choix |
+|---|---|
+| Langage / UI | Kotlin, Jetpack Compose, Material 3 |
+| SDK | `minSdk 26`, `targetSdk` = le plus récent, Java 17 |
+| Navigation | navigation-compose |
+| Réseau | Retrofit + OkHttp + kotlinx-serialization (classes scellées pour les détails par type) |
+| Persistance | Room (source de vérité locale) |
+| Synchronisation | WorkManager (périodique et à la demande, contrainte réseau) |
+| Images | Coil 3 (cache disque) |
+| Jetons | stockage chiffré (EncryptedSharedPreferences / DataStore + Keystore) |
+| Code-barres | Google Code Scanner (`play-services-code-scanner`) en v1, CameraX + ML Kit ensuite (OEU-3, OEU-7) |
+| Modules | `:core` (modèles, client API, logique pure), `:app` (application publique) et `:admin` (application d'admin, § 6.4) |
+| Package | `org.quiedeville.vulubu` ; admin : `org.quiedeville.vulubu.admin` |
+| URL de l'API | `BuildConfig.API_BASE_URL`, lue par Gradle dans la propriété `vulubu.apiBaseUrl` (`gradle.properties`, `local.properties` ou `-P`). Défaut de la variante release : `https://vulubu.quiedeville.org/api/v1/`. En debug, on peut viser un serveur local (`http://10.0.2.2:8000/api/v1/`). Jamais en dur dans le code Kotlin. |
+| Version | `android/app/version.properties` (major/minor/patch/build), incrémenté par `assembleDebug/Release` ; `-PskipVersionBump` en CI |
+
+Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`). Les écrans communs (liste, fiche, notes, classements) ne dépendent que du tronc commun ; seuls les blocs « caractéristiques » et « champs spécifiques » ont une variante par type.
+
+### 6.2 Écrans
+
+1. **Accueil / connexion** : inscription, connexion, mot de passe oublié.
+2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ».
+3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
+4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
+5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, notes partagées des autres utilisateurs.
+7. **Fil** : fiches des comptes suivis, filtre par type.
+8. **Classements** : mon top et top communautaire, par type.
+9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches.
+10. **Réglages** : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) et version.
+
+### 6.3 Hors ligne et synchronisation
+
+- Toute écriture se fait d'abord dans Room, avec un indicateur `syncState` (`synced`, `pending`, `deleting`).
+- Le worker de synchronisation envoie d'abord les œuvres saisies à la main hors ligne (`POST works/` avec l'identifiant choisi par l'app ; si le serveur répond avec une œuvre déjà cataloguée, les fiches sont rattachées à celle-ci), puis les fiches `pending` (`PUT`, idempotent) et les suppressions (`DELETE`), puis tire `entries/?since=`.
+- Le curseur `since` est le `updated_at` de la dernière fiche reçue ; le serveur le recule d'une minute (les écritures concurrentes ne sont jamais perdues, l'app fusionne les doublons). Une page pleine renvoie `next`, à passer en `after` : la pagination se fait sur `(updated_at, id)`, sans recouvrement.
+- Une fiche locale `pending` ou `deleting` n'est pas écrasée par la version tirée : elle est plus récente et sera envoyée au prochain passage. Une fiche refusée par le serveur (400) reste locale, avec la raison affichée sur la fiche.
+- Une fiche jamais envoyée et supprimée est simplement effacée de Room. À la connexion d'un autre compte, les données locales sont effacées.
+- Conflit : **la dernière écriture gagne** (`updated_at`). Une fiche n'est modifiée que par son auteur, donc les conflits ne surviennent qu'entre deux appareils du même utilisateur.
+- Les visuels affichés sont gardés dans le cache disque de Coil. Ceux de *mes* fiches sont aussi copiés dans le stockage interne de l'app, pour rester disponibles hors ligne même après une purge du cache.
+- La recherche d'œuvres et le fil demandent le réseau, avec un message clair hors ligne. Une œuvre saisie à la main hors ligne est créée localement et rattachée au serveur à la synchronisation.
+
+### 6.4 Application d'admin (`:admin`)
+
+Application Android distincte, comme le module `:admin` de batosurlo. Elle n'est pas publiée sur le Play Store (distribution par Firebase App Distribution). Seuls les comptes `is_staff` peuvent s'y connecter : un compte ordinaire est refusé à la connexion, et le serveur renvoie 403 sur `admin/*`.
+
+| ID | Fonction | Prio |
+|---|---|---|
+| ADM-1 | Tableau de bord : utilisateurs (total, nouveaux, actifs sur la période), fiches créées par type (par jour ou par semaine, graphique), œuvres au catalogue par type | M |
+| ADM-2 | Visuels : répartition ok / aucun / erreur / en attente par type, taux de réussite par fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze) | M |
+| ADM-3 | Liste des visuels absents ou en erreur, filtrable par type, avec relance de la récupération | S |
+| ADM-4 | Top des œuvres par type (les plus lues ou vues, les mieux notées) sur la période | S |
+| ADM-5 | File procrastinate : jobs en attente et en échec par queue | S |
+| ADM-6 | Répartition des fiches par visibilité (privée / abonnés / publique) | S |
+
+- Graphiques avec Vico, comme dans batosurlo.
+- Les statistiques sont calculées par des requêtes d'agrégation SQL et gardées en cache 5 minutes côté serveur. Elles ne contiennent aucune donnée de contenu des fiches privées : seulement des comptes.
+- Les actions de modération (suspendre un compte, retirer un visuel) restent dans l'admin Django en v1.
+
+### 6.5 Internationalisation
+
+Comme dans batosurlo : la langue source est l'**anglais** (`res/values/strings.xml`), le français est dans `res/values-fr/`. Aucun texte non anglais dans `res/values/`. La complétude des traductions est vérifiée par `tools/check_android_strings.py` (hook et CI). Les libellés qui dépendent du type (« lu », « vu », « vue ») sont des chaînes distinctes, pas des concaténations. Côté serveur, les messages et e-mails passent par gettext (en, fr). Les métadonnées des films et des séries sont demandées à TMDB dans la langue de l'utilisateur (`fr-FR` ou `en-US`), avec le titre original en repli.
+
+## 7. Exigences non fonctionnelles
+
+| Sujet | Exigence |
+|---|---|
+| Performance | p95 inférieur à 300 ms sur les routes de lecture de l'API, hors `works/lookup`, à vérifier par Gatling ; liste de 500 fiches fluide (LazyColumn, pagination Room) |
+| Sécurité | HTTPS obligatoire ; JWT access 15 min / refresh 30 jours avec rotation ; visibilité contrôlée côté serveur et testée ; images téléversées revérifiées (type réel, taille ≤ 5 Mo, ré-encodées) ; aucun secret dans le dépôt ; Semgrep en CI |
+| Vie privée | RGPD : export, suppression du compte (fiches supprimées, œuvres du catalogue conservées sans `created_by`), pas de tracker tiers |
+| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
+| Disponibilité | l'application reste utilisable hors ligne pour ses propres fiches |
+| Accessibilité | contentDescription sur les visuels et les notes (« note objective : 4 sur 5 »), tailles de police dynamiques, contraste Material 3 |
+
+## 8. Serveur
+
+- Code dans `server/` : `manage.py`, projet `server/vulubu/` (settings, urls, `android_version.py`), apps Django à côté. Les commandes se lancent depuis `server/` (`uv run python manage.py …`).
+- Python 3.12+, Django, Django REST Framework, simplejwt, django-cors-headers, procrastinate (tâches de fond : visuels, e-mails, purges), Pillow, **PostgreSQL 18** (extension `pg_trgm`). Dépendances gérées par uv, avec un `requirements.txt` épinglé pour la CI.
+- Apps Django : `accounts`, `catalog` (œuvres, détails par type, visuels, lookup), `entries` (fiches), `social` (follow, feed, rankings), `stats` (API de l'app d'admin).
+- Dans `catalog`, un **fournisseur** par source (`OpenLibraryProvider`, `GoogleBooksProvider`, `TmdbMovieProvider`, `TmdbTvProvider`, `OmdbProvider`, `TvmazeProvider`) derrière une interface commune (`search`, `details`, `artwork_url`). Une chaîne de fournisseurs par type, définie dans les settings.
+- Visuels sur le **disque local** du serveur (`MEDIA_ROOT/artwork/`, nom de fichier = hash du contenu), servis directement par nginx avec un cache long (`Cache-Control: immutable`). Ils sont inclus dans la sauvegarde du serveur, avec la base.
+- `settings.dist.py` commité, `settings.py` local non commité ; variables `.env.example` (`DJANGO_SECRET_KEY`, `DB_*`, `SITE_URL`, `ALLOWED_HOSTS`, `GOOGLE_BOOKS_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`).
+- Le domaine est une **valeur de configuration**, jamais écrite en dur dans le code. En production : `SITE_URL=https://vulubu.quiedeville.org` et `ALLOWED_HOSTS=vulubu.quiedeville.org`. Les URL absolues renvoyées par l'API (visuels, avatars) et les liens des e-mails sont construits à partir de `SITE_URL`.
+- Queues procrastinate : `default` (e-mails, purges) et `artwork` (appels aux fournisseurs de métadonnées et de visuels).
+- Déploiement comme batosurlo : gunicorn + service systemd + nginx (qui sert `/media/` directement). Fichiers dans `deploy/`.
+
+## 9. Qualité, tests et CI
+
+Le tout est calqué sur batosurlo.
+
+### 9.1 Règles de dépôt (`CLAUDE.md` et hook `pre-commit`)
+
+- Pas de commit sur `main` : toujours une branche `<type>/<description>` (`feat/…`, `fix/…`, `chore/…`). Le hook `.githooks/pre-commit` le bloque (`git config core.hooksPath .githooks`).
+- Le hook vérifie aussi que `android/app/version.properties` et `server/vulubu/android_version.py` (dernière version publiée, exposée par `app/version/`) sont alignés.
+- Si un `strings.xml` est en staging, le hook lance `tools/check_android_strings.py`.
+- `version.properties` est toujours commité.
+- `docs/gatling.md` est mis à jour à chaque ajout ou modification de scénario Gatling.
+
+### 9.2 Tests serveur
+
+- `manage.py test --parallel auto` sous `coverage` (`parallel = true`, puis `coverage combine`).
+- Chaque app a ses tests : modèles, sérialiseurs, permissions et **matrice de visibilité** (privée / abonnés / publique × auteur / abonné / autre / anonyme), synchronisation (`since`, suppressions, idempotence de `PUT`), tâches de visuel.
+- **Les trois types sont testés** : création et dédoublonnage d'une œuvre par type, refus d'un champ spécifique hors de son type (contraintes et sérialiseurs), classements qui ne mélangent pas les types.
+- Les routes `admin/*` sont testées pour vérifier qu'elles sont refusées à un compte non staff (403) et à un anonyme (401).
+- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze) est simulé avec des réponses enregistrées dans des fixtures JSON et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
+- Fixture `test_data` (livres, films et séries) pour Gatling et le développement local.
+
+### 9.3 Tests Android
+
+- Tests unitaires JVM : JUnit 4, MockK, kotlinx-coroutines-test ; ViewModels, repositories, logique de `:core` (validation ISBN, validation et moyennes des deux notes, champs spécifiques par type, tri et filtres, résolution de conflits).
+- `:admin` : tests unitaires des ViewModels et de la mise en forme des statistiques ; refus d'un compte non staff.
+- Couche réseau testée avec MockWebServer (sérialisation des trois types, erreurs, refresh du JWT).
+- Room testé sous Robolectric (DAO, migrations).
+- **Tests de navigation et d'UI Compose sous Robolectric**, dans le package `…ui.navigation`, isolés par la propriété Gradle `-Ppartition=nav|other` (deux jobs CI en parallèle, comme dans batosurlo). Le parcours d'ajout est testé pour chacun des trois types.
+- Couverture JaCoCo (`jacocoTestReport`), commentée sur la PR.
+- ktlint et Android Lint.
+
+### 9.4 Workflows GitHub Actions
+
+Toutes les actions sont épinglées par SHA (mises à jour par Renovate). Groupe de `concurrency` qui annule l'exécution précédente sur une PR.
+
+| Workflow | Déclencheur | Contenu |
+|---|---|---|
+| `tests.yml` | push `main` et PR sur `server/**` (et le workflow lui-même) ; `working-directory: server` | service PostgreSQL, install des dépendances (avec cache pip), `migrate`, `compilemessages`, tests + coverage, commentaire de couverture sur la PR |
+| `android.yml` | push `main` et PR sur `android/**` | job `i18n-strings`, puis `build-app` (assembleDebug, tests `partition=other`, JaCoCo + commentaire PR, ktlint, lint, rapports en artefacts) ; job `build-admin` (assembleDebug, tests, ktlint, lint) ; job `navigation-tests` (`partition=nav`) en parallèle |
+| `semgrep.yml` | PR, push `main`, manuel | règles `.semgrep/` ; sur une PR, seuls les nouveaux résultats bloquent (`--baseline-commit`) ; sur `main`, scan complet non bloquant |
+| `gatling.yml` | PR sur `server/**` ou `gatling/**` | serveur Django + fixtures, `mvn gatling:test -DbaseUrl=…`, résultats (OK/KO, moyenne, p95, p99) en commentaire épinglé sur la PR |
+| `release.yml` | push `main` | lit `version.properties` et crée le tag et la release GitHub `vX.Y.Z` s'ils n'existent pas |
+
+### 9.5 Tests de charge (Gatling)
+
+- Projet Maven dans `gatling/`, `baseUrl` toujours passé par `-DbaseUrl=…`, jamais en dur.
+- Scénarios v1 : connexion + chargement de « Mes fiches », synchronisation (`PUT` + `GET since`), fil, page d'une œuvre (des trois types), classements par type. `works/lookup` est exclu (il dépend d'API externes) ou fait avec un fournisseur simulé.
+- Seuils d'échec : 0 % de KO, p95 inférieur à 300 ms.
+
+### 9.6 Dépendances
+
+Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["* 0-5 * * 2"]`), mises à jour mineures groupées, 7 jours d'ancienneté minimum pour pip, mises à jour majeures soumises à approbation dans le Dependency Dashboard.
+
+## 10. Lots de livraison
+
+| Lot | Contenu | Critère de fin |
+|---|---|---|
+| L0 | Squelette du monorepo, CI complète au vert (tests vides), hook, Renovate, Semgrep | PR verte sur tous les workflows |
+| L1 | Comptes (CPT-1 à 4) ; catalogue des trois types, lookup et visuels côté serveur (OEU-1, 2, 4, 5, 6 ; VIS-1 à 3) | tests serveur et visibilité OK pour les trois types |
+| L2 | App : connexion, ajout d'une œuvre des trois types (recherche, scan pour les livres), fiche avec champs spécifiques dont les saisons vues (FIC-7), « Mes fiches » hors ligne + synchronisation (OEU-3 ; FIC-1, 2, 5, 6 ; CLA-1, 2) | utilisable seul, de bout en bout, pour les trois types |
+| L3 | Social : follow, fil, page d'une œuvre, page utilisateur (SOC-1 à 4) ; RGPD (CPT-6) ; app d'admin, tableau de bord et visuels (ADM-1, 2) | bêta fermée (Firebase App Distribution) |
+| L4 | Souhaitables : top personnel, statistiques, classements communautaires, Google Sign-In, blocage/signalement, admin (ADM-3 à 6) | publication sur le Play Store |
+
+## 11. Décisions et questions ouvertes
+
+### 11.1 Décisions
+
+| # | Date | Sujet | Décision |
+|---|---|---|---|
+| 1 | 2026-12-26 | Récupération des visuels | Par le **serveur**. L'image est stockée une seule fois par œuvre et partagée entre tous les utilisateurs ; l'app la met en cache localement (§ 3.4). |
+| 2 | 2026-12-26 | Notes | **Deux notes par fiche**, une **objective** et une **personnelle**, **entières de 0 à 5**, pour les trois types. Pas de critères secondaires. |
+| 3 | 2026-12-26 | Modèle social | Abonnements **asymétriques** (SOC-1) |
+| 4 | 2026-12-26 | Visibilité par défaut | **Privée** (§ 3.5, § 3.7) |
+| 5 | 2026-12-26 | Package Android | `org.quiedeville.vulubu` (admin : `org.quiedeville.vulubu.admin`) |
+| 6 | 2026-12-26 | Disposition du serveur | Dans **`server/`** (§ 2, § 8) |
+| 7 | 2026-12-26 | Administration | App Android **`:admin`** avec des statistiques (§ 6.4) ; l'admin Django reste pour la modération |
+| 8 | 2026-12-26 | Stockage des médias | **Disque local** servi par nginx (§ 8) |
+| 9 | 2026-12-26 | Domaine | `vulubu.quiedeville.org`, défini en configuration (`SITE_URL` et `ALLOWED_HOSTS` côté serveur, `vulubu.apiBaseUrl` côté Android, `-DbaseUrl` pour Gatling) |
+| 10 | 2026-12-26 | Seuil des classements communautaires | **2 fiches partagées** au lancement, réglable par `RANKINGS_MIN_ENTRIES` (SOC-5) |
+| 11 | 2026-12-26 | Types d'œuvres | **Livres, films et séries**, avec des fiches gérées de la même façon et des caractéristiques propres à chaque type (§ 3.2) |
+| 12 | 2026-12-26 | Usage | **Gratuit et sans publicité** : usage non commercial, compatible avec les conditions de TMDB (attribution dans « À propos ») |
+| 13 | 2026-12-26 | Granularité des séries | **Une fiche par série**, avec le champ « saisons vues » (FIC-7, indispensable) |
+| 14 | 2026-12-26 | Mini-séries et téléfilms | Rangés dans *série* et *film*, comme dans TMDB |
+| 15 | 2026-12-26 | Notes facultatives | Les deux notes sont **facultatives** à l'ajout d'une œuvre ; *non notée* (`NULL`) est distinct de 0 et n'entre dans aucune moyenne (§ 3.5). Remplace en partie la décision 2 |
+| 16 | 2026-12-26 | Date de fin facultative | La date de fin est **facultative** et **vide par défaut** (plus de pré-remplissage à la date du jour) (§ 3.5) |
+| 17 | 2026-12-26 | Statut *à lire / à voir* | Nouveau statut **à lire** (livre) / **à voir** (film, série), **statut par défaut** d'une nouvelle fiche à la place de *fini* ; une fiche dans ce statut n'a pas de date de fin (FIC-3) |
+| 18 | 2026-12-26 | Périmètre | L'application recense les œuvres **à lire / à voir** et **en cours**, pas seulement celles **lues ou vues** (§ 1) |
+| 19 | 2026-12-27 | Périodes des classements | Fenêtres **glissantes** : « mois » = les 30 derniers jours, « année » = les 365 derniers jours, ou depuis toujours (SOC-5) |
+| 20 | 2026-12-27 | Avis privé, note partagée | L'**avis** devient **visible de son seul auteur**. Une nouvelle **note partagée** (texte libre, facultatif) est ce que voient les autres quand la fiche est partagée. Les avis déjà écrits restent privés : ils ne sont pas recopiés dans la note partagée (§ 3.5, § 3.7) |
+
+### 11.2 Questions ouvertes
+
+Aucune pour l'instant.
+
+## 12. Historique des versions
+
+Chaque version précédente est archivée telle quelle dans [specifications-history/](specifications-history/), pour suivre l'évolution du document.
+
+| Version | Date | Changements | Archive |
+|---|---|---|---|
+| v0.5 | 2026-12-26 | Livres, films et séries ; deux notes obligatoires ; date de fin pré-remplie ; statut *fini* par défaut | [specifications-v0.5.md](specifications-history/specifications-v0.5.md) |
+| v0.6 | 2026-12-26 | Notes et date de fin facultatives ; statut *à lire / à voir* par défaut ; périmètre élargi aux œuvres à lire / à voir et en cours (décisions 15 à 18) | [specifications-v0.6.md](specifications-history/specifications-v0.6.md) |
+| v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | version actuelle |

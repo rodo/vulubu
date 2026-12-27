@@ -265,4 +265,11 @@
     <string name="report_reason_other">Other</string>
     <string name="report_comment">Comment (optional)</string>
     <string name="report_sent">Thank you, the moderators will look at it.</string>
+    <string name="login_google">Continue with Google</string>
+    <string name="login_google_unavailable">Google sign-in is not available on this device.</string>
+    <string name="login_or">or with your e-mail address</string>
+    <string name="google_pseudo_title">Welcome!</string>
+    <string name="google_pseudo_text">Choose the pseudo others will see to create your account.</string>
+    <string name="google_pseudo_submit">Create my account</string>
+    <string name="delete_type_pseudo">Type your pseudo to confirm</string>
 </resources>

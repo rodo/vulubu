@@ -63,14 +63,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           API_BASE_URL: ${{ vars.VULUBU_API_BASE_URL }}
+          GOOGLE_CLIENT_ID: ${{ vars.VULUBU_GOOGLE_CLIENT_ID }}
         # The API base URL is the default one of build.gradle.kts, or the
-        # repository variable VULUBU_API_BASE_URL when set.
+        # repository variable VULUBU_API_BASE_URL when set. Without
+        # VULUBU_GOOGLE_CLIENT_ID the app has no Google sign-in button.
         run: |
-          if [ -n "$API_BASE_URL" ]; then
-            ./gradlew :app:assembleRelease :admin:assembleRelease -PskipVersionBump "-Pvulubu.apiBaseUrl=$API_BASE_URL"
-          else
-            ./gradlew :app:assembleRelease :admin:assembleRelease -PskipVersionBump
-          fi
+          args=(:app:assembleRelease :admin:assembleRelease -PskipVersionBump)
+          [ -n "$API_BASE_URL" ] && args+=("-Pvulubu.apiBaseUrl=$API_BASE_URL")
+          [ -n "$GOOGLE_CLIENT_ID" ] && args+=("-Pvulubu.googleClientId=$GOOGLE_CLIENT_ID")
+          ./gradlew "${args[@]}"
 
       - name: Send to Firebase App Distribution
         env:

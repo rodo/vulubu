@@ -1,0 +1,38 @@
+{% extends "accounts/legal_base.html" %}
+{% block title %}vulubu — Privacy policy{% endblock %}
+{% block content %}
+<h1>vulubu privacy policy</h1>
+<p>vulubu is an app to track, rate and share the books, films and series you read or watch.
+This page says which data it handles, why, and how to delete it.</p>
+
+<h2>Data handled</h2>
+<ul>
+  <li><strong>Account</strong>: e-mail address, password (stored hashed, never in clear), pseudo, short bio, avatar,
+    language and default visibility of your entries. With Google sign-in: your e-mail address and the identifier of your Google account.</li>
+  <li><strong>Your entries</strong>: works, status, dates, ratings, review, shared note, quote, tags, personal ranking and visibility.</li>
+  <li><strong>Social</strong>: the accounts you follow, who follows you, the accounts you block and the reports you send.</li>
+  <li><strong>Technical</strong>: the date of your last visit (activity statistics) and the server logs needed for its security.</li>
+</ul>
+
+<h2>What others see</h2>
+<p>An entry is <strong>private by default</strong>. A "followers" entry is seen by the people who follow you;
+a "public" entry by every user. Your <strong>review</strong> and your
+<strong>tags</strong> are never shown to others; only the <strong>shared note</strong> is, with the entry.
+Your pseudo, bio and avatar are public. Blocking an account hides you from each other.</p>
+
+<h2>Third-party services</h2>
+<ul>
+  <li>To find a work, the vulubu <strong>server</strong> queries Open Library, Google Books, TMDB, OMDb and TVmaze with
+    the searched text or barcode, never with your account data.</li>
+  <li>Barcode scanning goes through Google Play services, on your phone.</li>
+  <li>Google sign-in goes through Google (Credential Manager), only if you choose it.</li>
+</ul>
+<p>vulubu shows no ads, uses no audience measurement tool and neither sells nor gives away your data.</p>
+
+<h2>Your rights</h2>
+<p>From the app (Profile), you can <strong>export</strong> all your data (JSON file) and <strong>delete</strong>
+your account. Deletion is immediate: account, profile, entries, tags, follows and blocks are erased. Works of the
+shared catalogue stay, with no link to you, and the reports you sent stay, without your name.
+See also the <a href="{% url 'accounts:account-deletion' %}?lang=en">Delete your account</a> page.</p>
+{% if contact %}<p>For any question about your data: <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>{% endif %}
+{% endblock %}

@@ -54,3 +54,6 @@ android/captures/
 *~
 *.swp
 .DS_Store
+
+# OAuth client exports from Google Cloud (they hold the client secret)
+client_secret_*.json

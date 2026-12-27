@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.ui.common.UiError
@@ -111,11 +112,37 @@ fun LoginScreen(
     onLogin: (String, String) -> Unit,
     onResend: (String) -> Unit,
     onRegister: () -> Unit,
-    onForgot: () -> Unit
+    onForgot: () -> Unit,
+    onGoogle: (() -> Unit)? = null,
+    onGoogleCreate: (String, String) -> Unit = { _, _ -> },
+    onGoogleCancel: () -> Unit = {}
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    if (state.googleToken != null) {
+        GooglePseudo(state, onGoogleCreate, onGoogleCancel)
+        return
+    }
     AuthFrame(stringResource(R.string.login_title)) {
+        if (onGoogle != null) {
+            OutlinedButton(
+                onClick = onGoogle,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().testTag("google-sign-in")
+            ) { Text(stringResource(R.string.login_google)) }
+            if (state.googleUnavailable) {
+                Text(
+                    stringResource(R.string.login_google_unavailable),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            Text(
+                stringResource(R.string.login_or),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+        }
         EmailField(email) { email = it }
         PasswordField(password) { password = it }
         ErrorText(state.error)
@@ -197,5 +224,36 @@ fun ForgotPasswordScreen(state: AuthState, onSend: (String) -> Unit, onBack: () 
             onSend(email)
         }
         TextButton(onClick = onBack) { Text(stringResource(R.string.register_to_login)) }
+    }
+}
+
+/** CPT-5: a first Google sign-in creates the account, which needs a pseudo. */
+@Composable
+private fun GooglePseudo(
+    state: AuthState,
+    onCreate: (String, String) -> Unit,
+    onCancel: () -> Unit
+) {
+    var pseudo by rememberSaveable { mutableStateOf("") }
+    val language = if (LocalLocale.current.platformLocale.language == "fr") "fr" else "en"
+    AuthFrame(stringResource(R.string.google_pseudo_title)) {
+        Text(stringResource(R.string.google_pseudo_text))
+        OutlinedTextField(
+            pseudo,
+            { pseudo = it },
+            label = { Text(stringResource(R.string.field_pseudo)) },
+            supportingText = { Text(stringResource(R.string.field_pseudo_help)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("google-pseudo")
+        )
+        ErrorText(state.error)
+        SubmitButton(
+            stringResource(R.string.google_pseudo_submit),
+            state.busy,
+            pseudo.isNotBlank()
+        ) {
+            onCreate(pseudo, language)
+        }
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
     }
 }

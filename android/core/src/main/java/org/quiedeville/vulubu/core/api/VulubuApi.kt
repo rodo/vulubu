@@ -21,6 +21,9 @@ interface VulubuApi {
     @POST("auth/token/")
     suspend fun login(@Body body: LoginRequest): TokenPair
 
+    @POST("auth/google/")
+    suspend fun googleSignIn(@Body body: GoogleSignInRequest): GoogleTokens
+
     @POST("auth/logout/")
     suspend fun logout(@Body body: RefreshRequest): Response<Unit>
 
@@ -70,7 +73,7 @@ interface VulubuApi {
 
     /** CPT-6: the password is asked again. */
     @HTTP(method = "DELETE", path = "me/", hasBody = true)
-    suspend fun deleteAccount(@Body body: PasswordRequest): Response<Unit>
+    suspend fun deleteAccount(@Body body: DeleteAccountRequest): Response<Unit>
 
     @Streaming
     @GET("me/export/")

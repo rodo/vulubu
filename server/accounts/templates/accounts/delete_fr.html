@@ -1,0 +1,21 @@
+{% extends "accounts/legal_base.html" %}
+{% block title %}vulubu — Supprimer son compte{% endblock %}
+{% block content %}
+<h1>Supprimer son compte vulubu</h1>
+<h2>Depuis l'application</h2>
+<ol>
+  <li>Ouvrez l'onglet <strong>Profil</strong>.</li>
+  <li>Touchez <strong>Supprimer mon compte</strong>.</li>
+  <li>Confirmez avec votre mot de passe, ou avec votre pseudo si vous vous connectez avec Google.</li>
+</ol>
+<p>Pensez à <strong>exporter vos données</strong> avant (Profil → Exporter mes données) si vous voulez les garder.</p>
+{% if contact %}
+<h2>Sans accès à l'application</h2>
+<p>Écrivez à <a href="mailto:{{ contact }}">{{ contact }}</a> depuis l'adresse e-mail de votre compte, en demandant sa suppression.</p>
+{% endif %}
+<h2>Ce qui est supprimé</h2>
+<p>Immédiatement et définitivement : votre compte, votre profil (pseudo, bio, avatar), vos fiches, avis, notes partagées et
+étiquettes, vos abonnements, vos abonnés et vos blocages. Restent, sans lien avec vous : les œuvres que vous avez ajoutées au
+catalogue partagé et les signalements que vous avez envoyés.</p>
+<p><a href="{% url 'accounts:privacy' %}?lang=fr">Politique de confidentialité</a></p>
+{% endblock %}

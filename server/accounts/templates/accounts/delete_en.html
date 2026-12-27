@@ -1,0 +1,21 @@
+{% extends "accounts/legal_base.html" %}
+{% block title %}vulubu — Delete your account{% endblock %}
+{% block content %}
+<h1>Delete your vulubu account</h1>
+<h2>From the app</h2>
+<ol>
+  <li>Open the <strong>Profile</strong> tab.</li>
+  <li>Tap <strong>Delete my account</strong>.</li>
+  <li>Confirm with your password, or with your pseudo if you sign in with Google.</li>
+</ol>
+<p>Remember to <strong>export your data</strong> first (Profile → Export my data) if you want to keep it.</p>
+{% if contact %}
+<h2>Without access to the app</h2>
+<p>Write to <a href="mailto:{{ contact }}">{{ contact }}</a> from the e-mail address of your account, asking for its deletion.</p>
+{% endif %}
+<h2>What is deleted</h2>
+<p>At once and for good: your account, your profile (pseudo, bio, avatar), your entries, reviews, shared notes and tags,
+your follows, your followers and your blocks. What stays, with no link to you: the works you added to the shared
+catalogue and the reports you sent.</p>
+<p><a href="{% url 'accounts:privacy' %}?lang=en">Privacy policy</a></p>
+{% endblock %}

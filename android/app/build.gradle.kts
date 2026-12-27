@@ -27,6 +27,14 @@ val apiBaseUrl: String = providers.gradleProperty("vulubu.apiBaseUrl").orNull
     ?: localProps.getProperty("vulubu.apiBaseUrl")
     ?: "https://vulubu.quiedeville.org/api/v1/"
 
+// Google sign-in (CPT-5): the OAuth "Web" client ID of the Google Cloud project,
+// the audience the server checks. A configuration value: set
+// `vulubu.googleClientId` with -P, in gradle.properties or in local.properties.
+// Empty: the "Continue with Google" button is hidden.
+val googleClientId: String = providers.gradleProperty("vulubu.googleClientId").orNull
+    ?: localProps.getProperty("vulubu.googleClientId")
+    ?: ""
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -53,6 +61,7 @@ android {
         versionName = "$vMajor.$vMinor.$vPatch"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
         buildConfigField("String", "VERSION_FULL", "\"$vMajor.$vMinor.$vPatch+$vBuild\"")
     }
 
@@ -75,6 +84,9 @@ android {
 
     buildTypes {
         debug {
+            // Its own package: Google Cloud wants one Android OAuth client per package
+            // (debug signing key), and debug and release can sit side by side.
+            applicationIdSuffix = ".debug"
             enableUnitTestCoverage = true
         }
         release {
@@ -218,6 +230,11 @@ dependencies {
 
     // Barcode scan through Google Play services (OEU-3): no CAMERA permission
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+
+    // Google sign-in through Credential Manager (CPT-5)
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
     // Testing
     testImplementation("junit:junit:4.13.2")

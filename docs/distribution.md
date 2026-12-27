@@ -32,8 +32,10 @@ voulue (en général `main`), avec des notes de version facultatives.
 | `FIREBASE_APP_ID_ADMIN` | ID d'application Firebase de l'app d'admin |
 
 Variables facultatives (pas des secrets) : `FIREBASE_TESTER_GROUPS_APP`
-(défaut `beta`), `FIREBASE_TESTER_GROUPS_ADMIN` (défaut `staff`) et
-`VULUBU_API_BASE_URL` (défaut : l'URL de `android/app/build.gradle.kts`).
+(défaut `beta`), `FIREBASE_TESTER_GROUPS_ADMIN` (défaut `staff`),
+`VULUBU_API_BASE_URL` (défaut : l'URL de `android/app/build.gradle.kts`) et
+`VULUBU_GOOGLE_CLIENT_ID` (Client ID OAuth Web ; sans lui, pas de connexion Google,
+voir [play-store.md](play-store.md)).
 
 Sans ces secrets, le workflow s'arrête tout de suite avec une erreur explicite.
 
