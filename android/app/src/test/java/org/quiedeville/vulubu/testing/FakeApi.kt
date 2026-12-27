@@ -25,6 +25,8 @@ import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.MissingArtwork
+import org.quiedeville.vulubu.core.api.PerformanceDto
+import org.quiedeville.vulubu.core.api.PerformanceWrite
 import org.quiedeville.vulubu.core.api.PublicProfile
 import org.quiedeville.vulubu.core.api.RankingRow
 import org.quiedeville.vulubu.core.api.RecommendRequest
@@ -39,6 +41,8 @@ import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.SyncPage
 import org.quiedeville.vulubu.core.api.TokenPair
 import org.quiedeville.vulubu.core.api.UserSummary
+import org.quiedeville.vulubu.core.api.VenueDto
+import org.quiedeville.vulubu.core.api.VenueWrite
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.WorkDto
 import retrofit2.HttpException
@@ -56,6 +60,50 @@ class FakeApi : VulubuApi {
 
     /** Server answer to a manual work: an existing work id, to test the id swap. */
     var manualWorkAnswer: String? = null
+
+    /** Issue #78: the venues the server knows. */
+    val venues = mutableMapOf<String, VenueDto>()
+
+    /** Server answer to a new venue: a venue it already knew, to test the id swap. */
+    var venueAnswer: String? = null
+
+    /** Performances whose id another show already uses: refused for good. */
+    val refusedPerformances = mutableSetOf<String>()
+
+    /** Server answer to a new performance: the show's same performance, under its own id. */
+    var performanceAnswer: String? = null
+
+    fun addVenue(id: String, name: String = "Le Quartz", city: String = "Brest") =
+        VenueDto(id, name, city = city).also { venues[id] = it }
+
+    /** A show on the server, with one performance per given id (venues added by [addVenue]). */
+    fun addShow(
+        id: String,
+        title: String = "Feu !",
+        venueId: String,
+        vararg performanceIds: String
+    ) = WorkDto(
+        id = id,
+        type = "show",
+        title = title,
+        performances = performanceIds.map {
+            PerformanceDto(it, venues.getValue(venueId), startsOn = "2027-01-15")
+        }
+    ).also { works[id] = it }
+
+    private fun performance(body: PerformanceWrite): PerformanceDto {
+        val venue = venues[body.venueId]
+            ?: httpError(400, """{"detail":"Unknown venue.","code":"unknown_venue"}""")
+        return PerformanceDto(
+            body.id,
+            venue,
+            body.hall,
+            body.startsOn,
+            body.startsAt,
+            body.endsAt,
+            body.timezone
+        )
+    }
 
     private fun tick(): String {
         clock = clock.plusSeconds(1)
@@ -77,13 +125,15 @@ class FakeApi : VulubuApi {
         id: String,
         workId: String,
         rating: Int = 3,
-        deleted: Boolean = false
+        deleted: Boolean = false,
+        performanceId: String? = null
     ): EntryDto {
         val work = works.getValue(workId)
         return EntryDto(
             id = id, work = work, workType = work.type, finishedOn = "2026-11-30",
             ratingObjective = rating,
-            ratingPersonal = rating, updatedAt = tick(), deleted = deleted, tags = listOf("polar")
+            ratingPersonal = rating, updatedAt = tick(), deleted = deleted, tags = listOf("polar"),
+            performanceId = performanceId
         ).also { entries[id] = it }
     }
 
@@ -179,11 +229,18 @@ class FakeApi : VulubuApi {
     override suspend fun createManualWork(body: ManualWorkRequest): WorkDto {
         calls += "createManual:${body.id}"
         manualWorkAnswer?.let { return works.getValue(it) }
+        if (body.type == "show" && body.performances.isNullOrEmpty()) {
+            httpError(
+                400,
+                """{"detail":"A show needs at least one performance.","code":"invalid"}"""
+            )
+        }
         return WorkDto(
             id = body.id,
             type = body.type,
             title = body.title,
-            details = body.details
+            details = body.details,
+            performances = body.performances.orEmpty().map(::performance)
         ).also {
             works[it.id] =
                 it
@@ -204,6 +261,30 @@ class FakeApi : VulubuApi {
         body.details.publisher?.let { details.putIfAbsent("publisher", JsonPrimitive(it)) }
         body.details.collection?.let { details.putIfAbsent("collection", JsonPrimitive(it)) }
         return work.copy(details = JsonObject(details)).also { works[id] = it }
+    }
+
+    override suspend fun createVenue(body: VenueWrite): VenueDto {
+        calls += "createVenue:${body.id}"
+        venueAnswer?.let { return venues.getValue(it) }
+        return venues.getOrPut(body.id) { VenueDto(body.id, body.name, city = body.city) }
+    }
+
+    override suspend fun addPerformance(workId: String, body: PerformanceWrite): PerformanceDto {
+        calls += "addPerformance:${body.id}"
+        if (body.id in refusedPerformances) {
+            httpError(
+                400,
+                """{"detail":"This id is already used by another show.","code":"conflict"}"""
+            )
+        }
+        val work = works[workId] ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+        performanceAnswer?.let { same ->
+            return work.performances.first { it.id == same }.copy(code = "already_exists")
+        }
+        work.performances.firstOrNull { it.id == body.id }?.let { return it }
+        return performance(body).also {
+            works[workId] = work.copy(performances = work.performances + it)
+        }
     }
 
     override suspend fun syncEntries(since: String?, after: String?): SyncPage {
@@ -245,6 +326,9 @@ class FakeApi : VulubuApi {
         }
         val work =
             works[body.workId] ?: httpError(400, """{"detail":"Unknown work.","code":"invalid"}""")
+        if (body.performanceId != null && work.performances.none { it.id == body.performanceId }) {
+            httpError(400, """{"detail":"Not a performance of this show.","code":"invalid"}""")
+        }
         return EntryDto(
             id = id, work = work, workType = work.type, finishedOn = body.finishedOn,
             status = body.status,
@@ -253,6 +337,7 @@ class FakeApi : VulubuApi {
             visibility = body.visibility,
             bookFormat = body.bookFormat, medium = body.medium,
             languageVersion = body.languageVersion, seasonsWatched = body.seasonsWatched,
+            performanceId = body.performanceId,
             tags = body.tags.sortedBy { it.lowercase() }, updatedAt = tick()
         ).also { entries[id] = it }
     }

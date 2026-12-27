@@ -318,6 +318,8 @@
     <!-- Issue #17 : vidéos -->
     <string name="type_video">Vidéo</string>
     <string name="type_videos">Vidéos</string>
+    <string name="type_show">Spectacle</string>
+    <string name="type_shows">Spectacles</string>
     <string name="field_video_url">Lien de la vidéo</string>
     <string name="video_url_help">Un lien YouTube, Vimeo ou Dailymotion</string>
     <string name="action_find_video">Trouver la vidéo</string>

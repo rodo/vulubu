@@ -123,7 +123,8 @@ fun AddWorkScreen(
 private fun TypeChoice(onType: (WorkType) -> Unit) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.add_choose_type), style = MaterialTheme.typography.titleMedium)
-        WorkType.entries.forEach { type ->
+        // A show is added with its own screens (issue #79), not offered here before them.
+        WorkType.entries.filter { it != WorkType.SHOW }.forEach { type ->
             Card(
                 Modifier.fillMaxWidth().clickable {
                     onType(type)

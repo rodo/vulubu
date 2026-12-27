@@ -7,7 +7,10 @@ enum class WorkType(val apiValue: String) {
     SERIES("series"),
 
     /** Issue #17: an online video (YouTube, Vimeo, Dailymotion), added from its URL. */
-    VIDEO("video")
+    VIDEO("video"),
+
+    /** Issue #78: a show (theatre, concert…), seen at one of its performances. */
+    SHOW("show")
     ;
 
     companion object {

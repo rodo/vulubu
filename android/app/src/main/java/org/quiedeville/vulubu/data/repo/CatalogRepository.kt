@@ -152,8 +152,9 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
                     fields["creators"] = people
                     work.seasonCount?.let { fields["season_count"] = JsonPrimitive(it) }
                 }
-                // Never typed by hand: a video is added from its URL (issue #17).
-                WorkType.VIDEO -> Unit
+                // Never typed by hand: a video is added from its URL (issue #17); a show
+                // has its own form (issue #79).
+                WorkType.VIDEO, WorkType.SHOW -> Unit
             }
             return JsonObject(fields)
         }

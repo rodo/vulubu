@@ -59,6 +59,17 @@ interface VulubuApi {
     @PATCH("works/{id}/")
     suspend fun fillBookDetails(@Path("id") id: String, @Body body: BookDetailsFill): WorkDto
 
+    /** Issue #78: a venue created offline; sent again, the server returns the same venue. */
+    @POST("venues/")
+    suspend fun createVenue(@Body body: VenueWrite): VenueDto
+
+    /** Issue #78: a performance added offline to a show already on the server (idempotent on its id). */
+    @POST("works/{id}/performances/")
+    suspend fun addPerformance(
+        @Path("id") workId: String,
+        @Body body: PerformanceWrite
+    ): PerformanceDto
+
     @GET("entries/")
     suspend fun syncEntries(
         @Query("since") since: String? = null,

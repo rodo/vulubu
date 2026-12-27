@@ -7,7 +7,7 @@ class WorkTypeTest {
     @Test
     fun apiValuesMatchTheServer() {
         assertEquals(
-            listOf("book", "film", "series", "video"),
+            listOf("book", "film", "series", "video", "show"),
             WorkType.entries.map {
                 it.apiValue
             }

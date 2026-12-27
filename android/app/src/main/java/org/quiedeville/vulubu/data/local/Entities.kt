@@ -30,6 +30,59 @@ data class WorkEntity(
     @ColumnInfo(name = "sync_state") val syncState: String = "synced"
 )
 
+/** A venue of my shows' performances (issue #78), or one created offline (`pending`). */
+@Entity(tableName = "venue", indices = [Index("sync_state")])
+data class VenueEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    @ColumnInfo(name = "street_address") val streetAddress: String? = null,
+    @ColumnInfo(name = "postal_code") val postalCode: String? = null,
+    val city: String? = null,
+    val insee: String? = null,
+    val country: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val website: String? = null,
+    @ColumnInfo(name = "datatourisme_uuid") val datatourismeUuid: String? = null,
+    @ColumnInfo(name = "sync_state") val syncState: String = "synced"
+)
+
+/**
+ * A performance of a show of my entries (issue #78), or one added offline (`pending`).
+ * Removed with its show; a venue cannot go while a performance holds it.
+ */
+@Entity(
+    tableName = "performance",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["work_id"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = VenueEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["venue_id"]
+        )
+    ],
+    indices = [Index("work_id"), Index("venue_id"), Index("sync_state")]
+)
+data class PerformanceEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "work_id") val workId: String,
+    @ColumnInfo(name = "venue_id") val venueId: String,
+    val hall: String? = null,
+    /** ISO date (yyyy-mm-dd); null when unknown. */
+    @ColumnInfo(name = "starts_on") val startsOn: String? = null,
+    /** Local time (hh:mm:ss) in [timezone]. */
+    @ColumnInfo(name = "starts_at") val startsAt: String? = null,
+    @ColumnInfo(name = "ends_at") val endsAt: String? = null,
+    val timezone: String = "Europe/Paris",
+    val canceled: Boolean = false,
+    @ColumnInfo(name = "sync_state") val syncState: String = "synced"
+)
+
 @Entity(
     tableName = "entry",
     foreignKeys = [
@@ -37,9 +90,22 @@ data class WorkEntity(
             entity = WorkEntity::class,
             parentColumns = ["id"],
             childColumns = ["work_id"]
+        ),
+        // A performance that goes (refused by the server, removed from the show) leaves the
+        // entry without performance.
+        ForeignKey(
+            entity = PerformanceEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["performance_id"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index("work_id"), Index("work_type", "finished_on"), Index("sync_state")]
+    indices = [
+        Index("work_id"),
+        Index("work_type", "finished_on"),
+        Index("sync_state"),
+        Index("performance_id")
+    ]
 )
 data class EntryEntity(
     @PrimaryKey val id: String,
@@ -63,6 +129,8 @@ data class EntryEntity(
     @ColumnInfo(name = "seasons_watched") val seasonsWatched: List<Int>? = null,
     /** My order between works of equal rating in my top (CLA-3), smallest first. */
     @ColumnInfo(name = "top_rank") val topRank: Int? = null,
+    /** Issue #78: the performance of the show I saw; null for the other types. */
+    @ColumnInfo(name = "performance_id") val performanceId: String? = null,
     /** Server `updated_at` of the last version known; null until first pushed. */
     @ColumnInfo(name = "updated_at") val updatedAt: String? = null,
     @ColumnInfo(name = "sync_state") val syncState: String = "pending",
