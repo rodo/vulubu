@@ -25,7 +25,9 @@ import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.AppContainer
 import org.quiedeville.vulubu.BuildConfig
 import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.ui.add.AddWorkScreen
 import org.quiedeville.vulubu.ui.add.AddWorkViewModel
 import org.quiedeville.vulubu.ui.add.BarcodeScanner
@@ -41,6 +43,7 @@ import org.quiedeville.vulubu.ui.common.ReportScreen
 import org.quiedeville.vulubu.ui.common.ReportTarget
 import org.quiedeville.vulubu.ui.common.ReportViewModel
 import org.quiedeville.vulubu.ui.common.TopLevel
+import org.quiedeville.vulubu.ui.common.rememberQuickAdd
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
 import org.quiedeville.vulubu.ui.entry.EntryDetailScreen
@@ -149,7 +152,8 @@ fun VulubuNavHost(
                 onWork = { navController.navigate(Routes.work(it)) },
                 onSearchPeople = { navController.navigate(Routes.people(PeopleMode.SEARCH.name)) },
                 onNavigate = { navController.goTop(it) },
-                onReport = { navController.navigate(Routes.reportEntry(it)) }
+                onReport = { navController.navigate(Routes.reportEntry(it)) },
+                quickAdd = rememberAppQuickAdd(container, navController)
             )
         }
         composable(Routes.RANKINGS) {
@@ -239,7 +243,8 @@ fun VulubuNavHost(
                 onAuthor = { navController.navigate(Routes.user(it)) },
                 onBack = { navController.popBackStack() },
                 onReport = { navController.navigate(Routes.reportEntry(it)) },
-                me = container.tokens.pseudo
+                me = container.tokens.pseudo,
+                quickAdd = rememberAppQuickAdd(container, navController)
             )
         }
         composable(
@@ -270,7 +275,8 @@ fun VulubuNavHost(
                 onLoadMore = vm.pager::loadMore,
                 onRetry = vm::refresh,
                 onWork = { navController.navigate(Routes.work(it)) },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                quickAdd = rememberAppQuickAdd(container, navController)
             )
         }
         composable(
@@ -464,6 +470,19 @@ fun VulubuNavHost(
         }
     }
 }
+
+/** SOC-9: the quick-add of the feed, user and work pages; Edit opens the entry form. */
+@Composable
+private fun rememberAppQuickAdd(container: AppContainer, navController: NavHostController) =
+    rememberQuickAdd(
+        container.entries,
+        defaultVisibility = {
+            (fromApi<Visibility>(container.tokens.defaultVisibility) ?: Visibility.PRIVATE)
+                .apiValue
+        },
+        onEdit = { navController.navigate(Routes.editEntry(it)) },
+        onOpen = { navController.navigate(Routes.entry(it)) }
+    )
 
 /** Switch between the tabs of the bottom bar, keeping a single copy of each. */
 private fun NavHostController.goTop(target: TopLevel) {

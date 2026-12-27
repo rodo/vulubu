@@ -52,7 +52,8 @@ fun SharedEntryCard(
     showWork: Boolean,
     onAuthor: (String) -> Unit,
     onWork: (String) -> Unit,
-    onReport: ((String) -> Unit)? = null
+    onReport: ((String) -> Unit)? = null,
+    quickAdd: QuickAdd? = null
 ) {
     val type = WorkType.fromApiValue(entry.workType)
     val work = entry.work
@@ -131,13 +132,25 @@ fun SharedEntryCard(
             )
         }
         if (entry.quote.isNotBlank()) Text("« ${entry.quote} »", fontStyle = FontStyle.Italic)
-        if (onReport != null) {
-            TextButton(
-                onClick = { onReport(entry.id) },
-                modifier = Modifier.align(Alignment.End).testTag("report-${entry.id}")
+        if (onReport != null || quickAdd != null) {
+            Row(
+                Modifier.align(Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Outlined.Flag, null, Modifier.size(16.dp))
-                Text(stringResource(R.string.action_report), Modifier.padding(start = 4.dp))
+                if (quickAdd != null) CardQuickAdd(work, entry.id, quickAdd)
+                if (onReport != null) {
+                    TextButton(
+                        onClick = { onReport(entry.id) },
+                        modifier = Modifier.testTag("report-${entry.id}")
+                    ) {
+                        Icon(Icons.Outlined.Flag, null, Modifier.size(16.dp))
+                        Text(
+                            stringResource(R.string.action_report),
+                            Modifier.padding(start = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -157,6 +170,7 @@ fun SharedEntryList(
     modifier: Modifier = Modifier,
     onReport: ((String) -> Unit)? = null,
     reportable: (SharedEntryDto) -> Boolean = { true },
+    quickAdd: QuickAdd? = null,
     header: (LazyListScope.() -> Unit)? = null
 ) {
     val listState = rememberLazyListState()
@@ -182,7 +196,8 @@ fun SharedEntryList(
                 showWork,
                 onAuthor,
                 onWork,
-                onReport.takeIf { reportable(entry) }
+                onReport.takeIf { reportable(entry) },
+                quickAdd
             )
             HorizontalDivider()
         }

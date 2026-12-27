@@ -183,6 +183,58 @@ class SocialNavTest {
         waitForRoute(Routes.USER)
     }
 
+    private fun pendingEntries() = runBlocking { env.db.entries().withState("pending") }
+
+    @Test
+    fun theWorkPageAddsTheWorkToMyListInOneTap() {
+        start()
+        env.tokens.defaultVisibility = "followers"
+        env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
+        runBlocking { navController.navigate(Routes.work(dune)) }
+        waitForTag("work-add-planned")
+        val syncs = env.scheduler.now
+        composeRule.onNodeWithTag("work-add-planned").performClick()
+        composeRule.waitUntil(5_000) { pendingEntries().size == 1 }
+        val entry = pendingEntries().single()
+        assertEquals(dune, entry.workId)
+        assertEquals("planned", entry.status)
+        // No form: no end date (decision 16), my default visibility.
+        assertNull(entry.finishedOn)
+        assertEquals("followers", entry.visibility)
+        assertTrue(env.scheduler.now > syncs)
+        // The buttons give way to my status, also on the review of the same work.
+        waitForText("In your list: To read")
+        composeRule.onNodeWithTag("work-add-finished").assertDoesNotExist()
+        composeRule.onNodeWithTag("quick-add-s1").assertDoesNotExist()
+        // The snackbar offers to complete the entry.
+        waitForText("Added to your list: To read")
+        composeRule.onNodeWithText("Edit").performClick()
+        waitForRoute(Routes.EDIT_ENTRY)
+    }
+
+    @Test
+    fun aFeedCardAddsTheWorkAsWatchedThenLeadsToMyEntry() {
+        start()
+        env.api.following += "alice"
+        env.api.sharedEntry("s1", "alice", alien, note = "Still scary")
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        waitForTag("quick-add-s1")
+        composeRule.onNodeWithTag("quick-add-s1").performClick()
+        composeRule.onNodeWithTag("quick-add-finished").performClick()
+        composeRule.waitUntil(5_000) { pendingEntries().size == 1 }
+        val entry = pendingEntries().single()
+        assertEquals("finished", entry.status)
+        assertEquals("film", entry.workType)
+        assertNull(entry.finishedOn)
+        assertEquals("private", entry.visibility)
+        // The work is copied into Room so that my entry can show it offline.
+        assertEquals("Alien", runBlocking { env.db.works().get(alien) }?.title)
+        waitForTag("my-entry-s1")
+        composeRule.onNodeWithTag("my-entry-s1").assert(hasText("In your list: Watched"))
+        composeRule.onNodeWithTag("my-entry-s1").performClick()
+        waitForRoute(Routes.ENTRY)
+    }
+
     @Test
     fun profileSettingsAndAttributions() {
         start()

@@ -142,6 +142,10 @@
     <string name="status_planned">To read / to watch</string>
     <string name="status_planned_book">To read</string>
     <string name="status_planned_screen">To watch</string>
+    <!-- SOC-9: add a work seen on someone else's page to my list. -->
+    <string name="quick_add">Add to my list</string>
+    <string name="quick_add_done">Added to your list: %1$s</string>
+    <string name="quick_add_in_list">In your list: %1$s</string>
     <string name="rating_not_rated">Not rated</string>
     <string name="rating_none">%1$s: not rated</string>
     <string name="rating_clear">Clear</string>

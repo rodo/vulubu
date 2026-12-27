@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.9**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.10**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -218,12 +218,13 @@ Règles des notes :
 |---|---|---|
 | SOC-1 | Suivre et ne plus suivre un utilisateur (modèle asymétrique « abonnements ») | M |
 | SOC-2 | Fil : les dernières fiches visibles des comptes suivis, tous types confondus, avec un filtre par type | M |
-| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs (fiches *fini*), notes partagées visibles | M |
+| SOC-3 | Page d'une œuvre : visuel, caractéristiques du type, moyennes communautaires de la note objective et de la note personnelle (une décimale), nombre de lecteurs ou de spectateurs (fiches *fini*), notes partagées visibles ; ajout en un geste à ma liste (SOC-9) | M |
 | SOC-4 | Page d'un utilisateur : profil et fiches visibles, filtrables par type | M |
 | SOC-5 | Classements communautaires **par type** : œuvres les mieux notées (en note objective ou en note personnelle) et les plus lues ou vues sur une période (fiches *fini* dont la date de fin tombe dans la période). Une œuvre n'y figure qu'avec au moins N fiches partagées (*abonnés* ou *publique*). N est réglé par `RANKINGS_MIN_ENTRIES` : **2 au lancement**, à relever quand le volume le permettra | S |
 | SOC-6 | Profil privé : les abonnements doivent être acceptés | C |
 | SOC-7 | J'aime et commentaires sur une fiche | C |
 | SOC-8 | Bloquer un utilisateur ; signaler un utilisateur ou une fiche (sa note partagée) | S |
+| SOC-9 | Ajouter à ma liste une œuvre vue chez les autres, en un geste : deux boutons dans l'en-tête de la page de l'œuvre, un « + » avec un menu sur chaque fiche du fil et des pages utilisateur. *À lire / à voir* crée une fiche au statut *à lire / à voir*, *lu / vu* une fiche au statut *fini* **sans date de fin** (décision 16). La fiche est créée tout de suite, sans formulaire, avec la visibilité par défaut, hors ligne comme toute fiche (FIC-6) ; un message la confirme et propose « Modifier », qui ouvre le formulaire de la fiche. Si j'ai déjà une fiche pour l'œuvre, les boutons laissent place à « Dans votre liste : &lt;statut&gt; » (statut de ma fiche la plus récente), qui ouvre ma fiche. L'app le sait par ses propres fiches (base locale), sans champ ajouté à l'API (décision 24) | S |
 
 Règles de visibilité, appliquées **par le serveur** et jamais seulement par l'application :
 
@@ -319,10 +320,10 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule, avec les boutons modifier et supprimer.
-6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, notes partagées des autres utilisateurs.
-7. **Fil** : fiches des comptes suivis, filtre par type.
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), notes partagées des autres utilisateurs.
+7. **Fil** : fiches des comptes suivis, filtre par type ; sur chaque fiche, un « + » pour ajouter l'œuvre à ma liste (SOC-9).
 8. **Classements** : mon top et top communautaire, par type.
-9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches. Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
+9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches (avec le « + » de SOC-9). Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
 10. **Réglages** (dans mon profil) : visibilité par défaut, langue, export, suppression du compte, à propos (avec les attributions des fournisseurs) ; la déconnexion et la version sont en bas de page.
 
 ### 6.3 Hors ligne et synchronisation
@@ -472,6 +473,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 21 | 2026-12-27 | Connexion Google | Le serveur vérifie le jeton d'identité (signature, émetteur, expiration, audience = Client ID **Web**) et exige une adresse vérifiée par Google. L'identité est retrouvée par le `sub` Google ; sinon elle est **reliée au compte qui a la même adresse** ; si cette adresse n'avait jamais été vérifiée chez vulubu, le mot de passe de ce compte est supprimé (celui qui l'a créé n'en est peut-être pas le propriétaire). Un compte créé avec Google n'a pas de mot de passe : sa suppression demande le pseudo |
 | 22 | 2026-12-27 | Paquet de la version debug | `org.quiedeville.vulubu.debug` : Google Cloud n'accepte qu'un client OAuth Android par nom de paquet, et chacun n'a qu'un SHA-1 |
 | 23 | 2026-12-27 | Publication | Bundle signé construit par le workflow *Play Store bundle* et envoyé à la main dans la Play Console, avec *Play App Signing* ; politique de confidentialité et page de suppression du compte servies par le serveur (`accounts/privacy/`, `accounts/delete/`) ; procédure dans [play-store.md](play-store.md) |
+| 24 | 2026-12-27 | Ajout rapide d'une œuvre (issue #31) | Sur la page d'une œuvre et sur les fiches des autres, *à lire / à voir* ou *lu / vu* crée la fiche en un geste (SOC-9). *Lu / vu* ne met **pas** de date de fin : la décision 16 vaut aussi ici, la date se complète par « Modifier ». Mon statut pour une œuvre vient des fiches de la **base locale** de l'app, pas d'un champ `my_status` ajouté à l'API : il marche hors ligne et change dès l'ajout. Sur la page d'une œuvre, l'ajout n'est que dans l'en-tête : les fiches affichées dessous portent toutes sur la même œuvre |
 
 ### 11.2 Questions ouvertes
 
@@ -487,4 +489,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.6 | 2026-12-26 | Notes et date de fin facultatives ; statut *à lire / à voir* par défaut ; périmètre élargi aux œuvres à lire / à voir et en cours (décisions 15 à 18) | [specifications-v0.6.md](specifications-history/specifications-v0.6.md) |
 | v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | [specifications-v0.7.md](specifications-history/specifications-v0.7.md) |
 | v0.8 | 2026-12-27 | Connexion Google (CPT-5, décision 21) ; paquet de la version debug (décision 22) ; publication sur le Play Store et pages publiques (décision 23) | [specifications-v0.8.md](specifications-history/specifications-v0.8.md) |
-| v0.9 | 2026-12-27 | Déconnexion et version déplacées de la barre de « Mes fiches » vers le bas du profil (écrans 2, 9 et 10, issue #16) | version actuelle |
+| v0.9 | 2026-12-27 | Déconnexion et version déplacées de la barre de « Mes fiches » vers le bas du profil (écrans 2, 9 et 10, issue #16) | [specifications-v0.9.md](specifications-history/specifications-v0.9.md) |
+| v0.10 | 2026-12-27 | Ajout rapide à ma liste depuis la page d'une œuvre et les fiches des autres (SOC-9, écrans 6, 7 et 9, décision 24, issue #31) | version actuelle |

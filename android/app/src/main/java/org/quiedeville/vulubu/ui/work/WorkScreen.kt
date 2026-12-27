@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -37,9 +38,11 @@ import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
+import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.WorkArtwork
+import org.quiedeville.vulubu.ui.common.WorkQuickAdd
 import org.quiedeville.vulubu.ui.common.label
 
 /** SOC-3: a work, its averages and the reviews I may read. */
@@ -92,9 +95,11 @@ fun WorkScreen(
     onAuthor: (String) -> Unit,
     onBack: () -> Unit,
     onReport: ((String) -> Unit)? = null,
-    me: String? = null
+    me: String? = null,
+    quickAdd: QuickAdd? = null
 ) {
     Scaffold(
+        snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
         topBar = {
             TopAppBar(
                 title = { Text(work?.title.orEmpty()) },
@@ -124,7 +129,7 @@ fun WorkScreen(
             header = {
                 item {
                     ErrorText(error)
-                    if (work != null) WorkHeader(work, locale)
+                    if (work != null) WorkHeader(work, locale, quickAdd)
                     HorizontalDivider()
                 }
             }
@@ -133,7 +138,7 @@ fun WorkScreen(
 }
 
 @Composable
-private fun WorkHeader(work: WorkDto, locale: Locale) {
+private fun WorkHeader(work: WorkDto, locale: Locale, quickAdd: QuickAdd?) {
     val type = WorkType.fromApiValue(work.type)
     Row(
         Modifier.fillMaxWidth().padding(16.dp),
@@ -180,6 +185,8 @@ private fun WorkHeader(work: WorkDto, locale: Locale) {
             )
         }
     }
+    // SOC-9: the header carries the quick-add; the reviews below are all about this work.
+    if (quickAdd != null) WorkQuickAdd(work, quickAdd, Modifier.padding(horizontal = 16.dp))
     if (work.synopsis.isNotBlank()) {
         Text(
             work.synopsis,

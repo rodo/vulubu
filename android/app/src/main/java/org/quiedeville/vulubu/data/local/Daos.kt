@@ -61,6 +61,10 @@ interface EntryDao {
 
     @Query("SELECT count(*) FROM entry WHERE sync_state != 'synced'")
     fun observeUnsynced(): Flow<Int>
+
+    /** Oldest first: the last row of a work is my latest entry for it (ids are UUIDv7). */
+    @Query("SELECT id, work_id, status FROM entry WHERE sync_state != 'deleting' ORDER BY id")
+    fun observeMine(): Flow<List<MyEntry>>
 }
 
 @Dao

@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -26,6 +27,7 @@ import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
+import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.common.VulubuBottomBar
@@ -61,9 +63,11 @@ fun FeedScreen(
     onWork: (String) -> Unit,
     onSearchPeople: () -> Unit,
     onNavigate: (TopLevel) -> Unit,
-    onReport: ((String) -> Unit)? = null
+    onReport: ((String) -> Unit)? = null,
+    quickAdd: QuickAdd? = null
 ) {
     Scaffold(
+        snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.feed_title)) },
@@ -101,7 +105,8 @@ fun FeedScreen(
                 onWork = onWork,
                 onLoadMore = onLoadMore,
                 onRetry = onRefresh,
-                onReport = onReport
+                onReport = onReport,
+                quickAdd = quickAdd
             )
         }
     }
