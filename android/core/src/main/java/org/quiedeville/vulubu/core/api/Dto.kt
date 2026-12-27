@@ -89,7 +89,80 @@ data class WorkDto(
     val details: JsonObject = JsonObject(emptyMap()),
     val artwork: ArtworkDto = ArtworkDto(),
     @SerialName("updated_at") val updatedAt: String? = null,
-    val stats: WorkStatsDto? = null
+    val stats: WorkStatsDto? = null,
+    /** Issue #78: a show's performances, each with its venue; empty for the other types. */
+    val performances: List<PerformanceDto> = emptyList(),
+    /** A show from DATAtourisme: the credit its licence asks for. */
+    val attribution: AttributionDto? = null
+)
+
+@Serializable
+data class AttributionDto(val source: String, val license: String, val producer: String? = null)
+
+/** A venue (OEU-17): a theatre, a concert hall… only the name is sure. */
+@Serializable
+data class VenueDto(
+    val id: String,
+    val name: String,
+    @SerialName("street_address") val streetAddress: String? = null,
+    @SerialName("postal_code") val postalCode: String? = null,
+    val city: String? = null,
+    val insee: String? = null,
+    val country: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val website: String? = null,
+    @SerialName("datatourisme_uuid") val datatourismeUuid: String? = null
+)
+
+/** POST venues/: the id comes from the phone (offline creation); sent again, the same venue. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class VenueWrite(
+    val id: String,
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("street_address")
+    val streetAddress: String? = null,
+    @EncodeDefault(
+        EncodeDefault.Mode.NEVER
+    ) @SerialName("postal_code") val postalCode: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val city: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val insee: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val country: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val latitude: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val longitude: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val website: String? = null
+)
+
+/** A performance of a show (decision 33): the venue is sure, the date and times may not be. */
+@Serializable
+data class PerformanceDto(
+    val id: String,
+    val venue: VenueDto,
+    val hall: String? = null,
+    /** ISO date (yyyy-mm-dd). */
+    @SerialName("starts_on") val startsOn: String? = null,
+    /** Local time (hh:mm:ss) in [timezone]. */
+    @SerialName("starts_at") val startsAt: String? = null,
+    @SerialName("ends_at") val endsAt: String? = null,
+    val timezone: String = "Europe/Paris",
+    val canceled: Boolean = false,
+    /** `already_exists`: the show already had this performance, under another id. */
+    val code: String? = null
+)
+
+/** A performance sent by the phone, with a show or alone (POST works/{id}/performances/). */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class PerformanceWrite(
+    val id: String,
+    @SerialName("venue_id") val venueId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hall: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("starts_on") val startsOn: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("starts_at") val startsAt: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("ends_at") val endsAt: String? = null,
+    val timezone: String = "Europe/Paris"
 )
 
 @Serializable
@@ -135,6 +208,7 @@ data class BookDetailsFill(val details: Values) {
     )
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ManualWorkRequest(
     val id: String,
@@ -142,7 +216,9 @@ data class ManualWorkRequest(
     val title: String,
     @SerialName("original_title") val originalTitle: String? = null,
     val year: Int? = null,
-    val details: JsonObject = JsonObject(emptyMap())
+    val details: JsonObject = JsonObject(emptyMap()),
+    /** A show only, and at least one (issue #78); left out for the other types. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val performances: List<PerformanceWrite>? = null
 )
 
 @Serializable
@@ -165,6 +241,8 @@ data class EntryDto(
     @SerialName("language_version") val languageVersion: String? = null,
     @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
     @SerialName("top_rank") val topRank: Int? = null,
+    /** Issue #78: the performance of the show I saw. */
+    @SerialName("performance_id") val performanceId: String? = null,
     val tags: List<String> = emptyList(),
     @SerialName("updated_at") val updatedAt: String,
     val deleted: Boolean = false
@@ -188,6 +266,8 @@ data class EntryWrite(
     @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
     /** My order between works of equal rating in my top (CLA-3); private. */
     @SerialName("top_rank") val topRank: Int? = null,
+    /** Issue #78: a performance of the entry's show; null for the other types. */
+    @SerialName("performance_id") val performanceId: String? = null,
     val tags: List<String> = emptyList()
 )
 

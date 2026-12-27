@@ -32,6 +32,7 @@ private fun WorkType.hue(): Float = when (this) {
     WorkType.FILM -> 222f
     WorkType.SERIES -> 152f
     WorkType.VIDEO -> 280f
+    WorkType.SHOW -> 340f
 }
 
 /** Background colour of a generated artwork: by type, a little different for each title (VIS-3). */

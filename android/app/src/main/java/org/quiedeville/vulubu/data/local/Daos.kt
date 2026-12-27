@@ -56,6 +56,10 @@ interface EntryDao {
     @Query("UPDATE entry SET work_id = :newId WHERE work_id = :oldId")
     suspend fun moveToWork(oldId: String, newId: String)
 
+    /** Issue #78: the server already had this performance under another id. */
+    @Query("UPDATE entry SET performance_id = :newId WHERE performance_id = :oldId")
+    suspend fun moveToPerformance(oldId: String, newId: String)
+
     @Query("DELETE FROM entry WHERE id = :id")
     suspend fun delete(id: String)
 
@@ -93,6 +97,56 @@ interface TagDao {
         insertTags(tags)
         insertLinks(tags.map { EntryTagEntity(entryId, it.key) })
     }
+}
+
+@Dao
+interface VenueDao {
+    @Upsert
+    suspend fun upsert(venue: VenueEntity)
+
+    @Upsert
+    suspend fun upsertAll(venues: List<VenueEntity>)
+
+    @Query("SELECT * FROM venue WHERE id = :id")
+    suspend fun get(id: String): VenueEntity?
+
+    @Query("SELECT * FROM venue WHERE sync_state = 'pending'")
+    suspend fun pending(): List<VenueEntity>
+
+    @Query("DELETE FROM venue WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface PerformanceDao {
+    @Upsert
+    suspend fun upsertAll(performances: List<PerformanceEntity>)
+
+    @Query("SELECT * FROM performance WHERE id = :id")
+    suspend fun get(id: String): PerformanceEntity?
+
+    /** A show's performances, the dated ones first, soonest first. */
+    @Query(
+        "SELECT * FROM performance WHERE work_id = :workId " +
+            "ORDER BY starts_on IS NULL, starts_on, starts_at IS NULL, starts_at, id"
+    )
+    suspend fun ofWork(workId: String): List<PerformanceEntity>
+
+    @Query("SELECT * FROM performance WHERE sync_state = 'pending'")
+    suspend fun pending(): List<PerformanceEntity>
+
+    @Query("UPDATE performance SET venue_id = :newId WHERE venue_id = :oldId")
+    suspend fun moveToVenue(oldId: String, newId: String)
+
+    /** The performances the server no longer lists for a show; the pending ones stay. */
+    @Query(
+        "DELETE FROM performance WHERE work_id = :workId AND sync_state = 'synced' " +
+            "AND id NOT IN (:keep)"
+    )
+    suspend fun deleteSyncedExcept(workId: String, keep: List<String>)
+
+    @Query("DELETE FROM performance WHERE id = :id")
+    suspend fun delete(id: String)
 }
 
 @Dao

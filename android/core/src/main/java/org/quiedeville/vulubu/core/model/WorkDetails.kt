@@ -72,6 +72,24 @@ sealed interface WorkDetails {
             }
     }
 
+    /** Issue #78: a show; its performances and their venues are stored apart (Room). */
+    data class Show(
+        /** `theatre`, `concert`, `dance`, `opera`, `musical`, `comedy`, `circus`, `puppetry`, `other`. */
+        val kind: String? = null,
+        val playwrights: List<String> = emptyList(),
+        val directors: List<String> = emptyList(),
+        val cast: List<String> = emptyList(),
+        val performers: List<String> = emptyList(),
+        val openingActs: List<String> = emptyList(),
+        val company: String? = null,
+        val durationMinutes: Int? = null,
+        /** The URL of the show's page: organiser, agenda, ticketing. */
+        val url: String? = null,
+        val datatourismeUuid: String? = null,
+        /** Who published the DATAtourisme record, to credit (Etalab licence). */
+        val datatourismeProducer: String? = null
+    ) : WorkDetails
+
     companion object {
         fun parse(type: WorkType, json: JsonObject): WorkDetails = when (type) {
             WorkType.BOOK -> Book(
@@ -108,6 +126,19 @@ sealed interface WorkDetails {
                 publishedOn = json.string("published_on"),
                 thumbnailUrl = json.string("thumbnail_url"),
                 unavailableAt = json.string("unavailable_at")
+            )
+            WorkType.SHOW -> Show(
+                kind = json.string("kind"),
+                playwrights = json.strings("playwrights"),
+                directors = json.strings("directors"),
+                cast = json.strings("cast_members"),
+                performers = json.strings("performers"),
+                openingActs = json.strings("opening_acts"),
+                company = json.string("company"),
+                durationMinutes = json.int("duration_minutes"),
+                url = json.string("url"),
+                datatourismeUuid = json.string("datatourisme_uuid"),
+                datatourismeProducer = json.string("datatourisme_producer")
             )
         }
 

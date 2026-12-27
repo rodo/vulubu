@@ -7,8 +7,11 @@ import org.quiedeville.vulubu.core.api.ApiClient
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
+import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.api.apiError
 import org.quiedeville.vulubu.core.model.SyncState
+import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.SyncMetaEntity
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.repo.toEntity
@@ -16,8 +19,11 @@ import org.quiedeville.vulubu.data.repo.toWrite
 import retrofit2.HttpException
 
 /**
- * One synchronisation (specifications.md § 6.3): push manual works, pending
- * entries and deletions, then pull `entries/?since=` and merge (last write wins).
+ * One synchronisation (specifications.md § 6.3): push the venues created offline, the manual
+ * works (a show with its performances), the performances added offline to a show already on
+ * the server, pending entries and deletions, then pull `entries/?since=` and merge (last write
+ * wins). Each step needs what the one before sent: a performance cites a venue, an entry a
+ * performance.
  */
 class Syncer(
     private val api: VulubuApi,
@@ -25,7 +31,9 @@ class Syncer(
     private val artwork: ArtworkStore? = null
 ) {
     suspend fun sync() {
+        pushVenues()
         pushWorks()
+        pushPerformances()
         pushEntries()
         pushDeletions()
         pull()
@@ -33,9 +41,30 @@ class Syncer(
         artwork?.copyMissing()
     }
 
+    private suspend fun pushVenues() {
+        for (venue in db.venues().pending()) {
+            // Idempotent on the id: sent again after a lost answer, the same venue comes back.
+            val saved = api.createVenue(venue.toWrite())
+            db.withTransaction {
+                db.venues().upsert(saved.toEntity())
+                if (saved.id != venue.id) {
+                    // A venue the server already knew replaces mine.
+                    db.performances().moveToVenue(venue.id, saved.id)
+                    db.venues().delete(venue.id)
+                }
+            }
+        }
+    }
+
     private suspend fun pushWorks() {
         for (work in db.works().pending()) {
             val details = VulubuJson.decodeFromString(JsonObject.serializer(), work.detailsJson)
+            // A show goes with its performances: the server wants one at least.
+            val performances = if (work.type == WorkType.SHOW.apiValue) {
+                db.performances().ofWork(work.id).map { it.toWrite() }
+            } else {
+                null
+            }
             val created = api.createManualWork(
                 ManualWorkRequest(
                     work.id,
@@ -43,16 +72,43 @@ class Syncer(
                     work.title,
                     work.originalTitle,
                     work.year,
-                    details
+                    details,
+                    performances
                 )
             )
             db.withTransaction {
                 // The server may answer with a work already in the catalogue (same ISBN).
-                db.works().upsert(created.toEntity())
+                storeWork(created)
                 if (created.id != work.id) {
+                    // Its performances go with it; the entries that cited one lose it.
                     db.entries().moveToWork(work.id, created.id)
                     db.works().delete(work.id)
                 }
+            }
+        }
+    }
+
+    private suspend fun pushPerformances() {
+        for (performance in db.performances().pending()) {
+            // A show not on the server yet sends its performances itself (pushWorks).
+            if (db.works().get(performance.workId)?.syncState != SyncState.SYNCED.value) continue
+            try {
+                val saved = api.addPerformance(performance.workId, performance.toWrite())
+                db.withTransaction {
+                    db.venues().upsert(saved.venue.toEntity())
+                    db.performances().upsertAll(listOf(saved.toEntity(performance.workId)))
+                    if (saved.id != performance.id) {
+                        // The show already had it (same venue, date and time): the entries
+                        // that cite mine move to the server's.
+                        db.entries().moveToPerformance(performance.id, saved.id)
+                        db.performances().delete(performance.id)
+                    }
+                }
+            } catch (e: HttpException) {
+                if (!refusedForGood(e)) throw e
+                // Refused for good (its id taken by another show, the show gone): dropped; the
+                // entries that cite it lose it (ON DELETE SET NULL).
+                db.performances().delete(performance.id)
             }
         }
     }
@@ -63,17 +119,15 @@ class Syncer(
             try {
                 val saved = api.putEntry(entry.id, entry.toWrite(tags))
                 db.withTransaction {
-                    db.works().upsert(
-                        saved.work.toEntity(db.works().get(saved.work.id)?.localArtwork)
-                    )
+                    storeWork(saved.work)
                     // Written again meanwhile? Keep the newer local version pending.
                     if (db.entries().get(entry.id) == entry) {
-                        db.entries().upsert(saved.toEntity())
+                        db.entries().upsert(withKnownPerformance(saved.toEntity()))
                         db.tags().setTags(saved.id, saved.tags)
                     }
                 }
             } catch (e: HttpException) {
-                if (e.code() in 400..499 && e.code() != 401 && e.code() != 429) {
+                if (refusedForGood(e)) {
                     // Refused for good (validation, not mine): keep it local, say why.
                     val reason = e.apiError()?.detail ?: "HTTP ${e.code()}"
                     db.entries().upsert(entry.copy(syncError = reason))
@@ -111,10 +165,8 @@ class Syncer(
                         if (local != null) db.entries().delete(remote.id)
                         continue
                     }
-                    db.works().upsert(
-                        remote.work.toEntity(db.works().get(remote.work.id)?.localArtwork)
-                    )
-                    db.entries().upsert(remote.toEntity())
+                    storeWork(remote.work)
+                    db.entries().upsert(withKnownPerformance(remote.toEntity()))
                     db.tags().setTags(remote.id, remote.tags)
                 }
                 page.cursor?.let {
@@ -126,6 +178,28 @@ class Syncer(
             page = api.syncEntries(after = next)
         }
     }
+
+    /**
+     * A work from the server, kept with its local artwork; a show's performances and their
+     * venues with it, and the performances the server no longer lists go (the pending stay).
+     */
+    private suspend fun storeWork(work: WorkDto) {
+        db.works().upsert(work.toEntity(db.works().get(work.id)?.localArtwork))
+        if (work.type != WorkType.SHOW.apiValue) return
+        db.venues().upsertAll(work.performances.map { it.venue.toEntity() }.distinctBy { it.id })
+        db.performances().upsertAll(work.performances.map { it.toEntity(work.id) })
+        db.performances().deleteSyncedExcept(work.id, work.performances.map { it.id })
+    }
+
+    /** An entry whose performance is not stored (never expected) is kept without it. */
+    private suspend fun withKnownPerformance(entry: EntryEntity): EntryEntity {
+        val id = entry.performanceId ?: return entry
+        return if (db.performances().get(id) == null) entry.copy(performanceId = null) else entry
+    }
+
+    /** A 4xx that sending again will not change; 401 (session) and 429 (quota) will. */
+    private fun refusedForGood(e: HttpException) =
+        e.code() in 400..499 && e.code() != 401 && e.code() != 429
 
     companion object {
         const val CURSOR = "cursor"

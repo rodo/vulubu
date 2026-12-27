@@ -101,7 +101,8 @@ fun ManualWorkScreen(
             val peopleLabel = when (type) {
                 WorkType.BOOK -> R.string.field_authors
                 WorkType.FILM -> R.string.field_directors
-                WorkType.SERIES, WorkType.VIDEO -> R.string.field_creators
+                // A show has its own form (issue #79): never typed here.
+                WorkType.SERIES, WorkType.VIDEO, WorkType.SHOW -> R.string.field_creators
             }
             OutlinedTextField(
                 people,
@@ -169,7 +170,7 @@ fun ManualWorkScreen(
             val numberLabel = when (type) {
                 WorkType.BOOK -> R.string.field_page_count
                 WorkType.FILM -> R.string.field_runtime
-                WorkType.SERIES, WorkType.VIDEO -> R.string.field_season_count
+                WorkType.SERIES, WorkType.VIDEO, WorkType.SHOW -> R.string.field_season_count
             }
             OutlinedTextField(
                 number,

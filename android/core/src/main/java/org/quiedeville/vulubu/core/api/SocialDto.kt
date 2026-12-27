@@ -52,7 +52,8 @@ data class EntryCounts(
     val book: Int = 0,
     val film: Int = 0,
     val series: Int = 0,
-    val video: Int = 0
+    val video: Int = 0,
+    val show: Int = 0
 )
 
 @Serializable

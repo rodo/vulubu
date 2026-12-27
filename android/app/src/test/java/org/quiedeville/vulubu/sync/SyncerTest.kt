@@ -12,6 +12,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.local.PerformanceEntity
+import org.quiedeville.vulubu.data.local.VenueEntity
+import org.quiedeville.vulubu.data.local.WorkEntity
 import org.quiedeville.vulubu.data.repo.ManualWork
 import org.quiedeville.vulubu.data.repo.toEntity
 import org.quiedeville.vulubu.testing.TestEnv
@@ -81,7 +84,7 @@ class SyncerTest {
         )
         syncer.sync()
         assertTrue(api.calls.contains("sync::"))
-        assertEquals("book,film,series,video", db.syncMeta().get(Syncer.TYPES))
+        assertEquals("book,film,series,video,show", db.syncMeta().get(Syncer.TYPES))
         val cursor = db.syncMeta().get(Syncer.CURSOR)
         syncer.sync()
         assertTrue(api.calls.contains("sync:$cursor:"))
@@ -182,5 +185,173 @@ class SyncerTest {
         assertEquals("The rating must be 0 to 5.", bad.syncError)
         assertEquals("synced", db.entries().get("good")!!.syncState)
         assertNotNull(db.syncMeta().get(Syncer.LAST_SYNC))
+    }
+
+    /* Issue #78: shows, their venues and performances. */
+
+    private val showId = "01940000-0000-7000-8000-0000000000s1"
+
+    private suspend fun offlineShow(venueState: String = "pending") {
+        db.works().upsert(WorkEntity(showId, "show", "Feu !", syncState = "pending"))
+        db.venues().upsert(VenueEntity("v1", "Le Quartz", city = "Brest", syncState = venueState))
+        db.performances().upsertAll(
+            listOf(
+                PerformanceEntity(
+                    "p1",
+                    showId,
+                    "v1",
+                    startsOn = "2027-01-15",
+                    syncState = "pending"
+                )
+            )
+        )
+    }
+
+    private fun showEntry(id: String, performanceId: String?) = EntryEntity(
+        id = id,
+        workId = showId,
+        workType = "show",
+        status = "finished",
+        finishedOn = "2026-12-01",
+        performanceId = performanceId
+    )
+
+    @Test
+    fun aShowCreatedOfflineGoesVenueFirstThenShowThenEntry() = runTest {
+        offlineShow()
+        db.entries().upsert(showEntry("e1", "p1"))
+        syncer.sync()
+        assertEquals(
+            listOf("createVenue:v1", "createManual:$showId", "put:e1"),
+            api.calls.filter { !it.startsWith("sync") }
+        )
+        // The show went with its performance: nothing more to send.
+        assertEquals("p1", api.works.getValue(showId).performances.single().id)
+        assertEquals("p1", api.entries.getValue("e1").performanceId)
+        assertEquals("synced", db.venues().get("v1")!!.syncState)
+        assertEquals("synced", db.performances().get("p1")!!.syncState)
+        assertEquals("p1", db.entries().get("e1")!!.performanceId)
+        // Sent again, nothing happens twice.
+        api.calls.clear()
+        syncer.sync()
+        assertTrue(api.calls.all { it.startsWith("sync") })
+    }
+
+    @Test
+    fun aKnownVenueReplacesTheOneCreatedOffline() = runTest {
+        api.addVenue("v0")
+        api.venueAnswer = "v0"
+        offlineShow()
+        syncer.sync()
+        assertNull(db.venues().get("v1"))
+        assertEquals("v0", db.performances().get("p1")!!.venueId)
+        assertEquals("v0", api.works.getValue(showId).performances.single().venue.id)
+    }
+
+    @Test
+    fun aPerformanceAddedOfflineToAShowOnTheServer() = runTest {
+        api.addVenue("v1")
+        api.addShow(showId, venueId = "v1", performanceIds = arrayOf("p0"))
+        api.remoteEntry("r1", showId)
+        syncer.sync()
+        db.performances().upsertAll(
+            listOf(
+                PerformanceEntity(
+                    "p2",
+                    showId,
+                    "v1",
+                    startsOn = "2027-02-01",
+                    syncState = "pending"
+                )
+            )
+        )
+        repo.save(showEntry("e1", "p2"), emptyList())
+        api.calls.clear()
+        syncer.sync()
+        assertEquals(
+            listOf("addPerformance:p2", "put:e1"),
+            api.calls.filter {
+                !it.startsWith("sync")
+            }
+        )
+        assertEquals("synced", db.performances().get("p2")!!.syncState)
+        assertEquals("p2", api.entries.getValue("e1").performanceId)
+    }
+
+    @Test
+    fun aPerformanceTheShowAlreadyHadMovesItsEntries() = runTest {
+        api.addVenue("v1")
+        api.addShow(showId, venueId = "v1", performanceIds = arrayOf("p0"))
+        api.remoteEntry("r1", showId)
+        syncer.sync()
+        api.performanceAnswer = "p0"
+        db.performances().upsertAll(
+            listOf(
+                PerformanceEntity(
+                    "p2",
+                    showId,
+                    "v1",
+                    startsOn = "2027-01-15",
+                    syncState = "pending"
+                )
+            )
+        )
+        repo.save(showEntry("e1", "p2"), emptyList())
+        syncer.sync()
+        assertNull(db.performances().get("p2"))
+        assertEquals("p0", db.entries().get("e1")!!.performanceId)
+        assertEquals("p0", api.entries.getValue("e1").performanceId)
+    }
+
+    @Test
+    fun aPerformanceRefusedForGoodIsDroppedAndTheEntryStillGoes() = runTest {
+        api.addVenue("v1")
+        api.addShow(showId, venueId = "v1", performanceIds = arrayOf("p0"))
+        api.remoteEntry("r1", showId)
+        syncer.sync()
+        api.refusedPerformances += "p2"
+        db.performances().upsertAll(
+            listOf(PerformanceEntity("p2", showId, "v1", syncState = "pending"))
+        )
+        repo.save(showEntry("e1", "p2"), emptyList())
+        syncer.sync()
+        assertNull(db.performances().get("p2"))
+        assertNull(db.entries().get("e1")!!.performanceId)
+        assertEquals("synced", db.entries().get("e1")!!.syncState)
+        assertNull(api.entries.getValue("e1").performanceId)
+    }
+
+    @Test
+    fun pulledShowsBringTheirPerformancesAndDropTheRemovedOnes() = runTest {
+        api.addVenue("v1")
+        api.addShow(showId, venueId = "v1", performanceIds = arrayOf("p0", "p1"))
+        api.remoteEntry("r1", showId, performanceId = "p1")
+        syncer.sync()
+        assertEquals(listOf("p0", "p1"), db.performances().ofWork(showId).map { it.id }.sorted())
+        assertEquals("Le Quartz", db.venues().get("v1")!!.name)
+        assertEquals("p1", db.entries().get("r1")!!.performanceId)
+        // Removed on the server: it goes here too, and the entry loses it.
+        api.works[showId] = api.works.getValue(showId).let { w ->
+            w.copy(performances = w.performances.filter { it.id == "p0" })
+        }
+        api.remoteEntry("r1", showId)
+        syncer.sync()
+        assertNull(db.performances().get("p1"))
+        assertNull(db.entries().get("r1")!!.performanceId)
+        assertEquals("p0", db.performances().get("p0")!!.id)
+    }
+
+    @Test
+    fun aPerformanceStillToSendSurvivesThePull() = runTest {
+        api.addVenue("v1")
+        api.addShow(showId, venueId = "v1", performanceIds = arrayOf("p0"))
+        api.remoteEntry("r1", showId)
+        syncer.sync()
+        db.performances().upsertAll(
+            listOf(PerformanceEntity("mine", showId, "v1", syncState = "pending"))
+        )
+        db.performances().deleteSyncedExcept(showId, emptyList())
+        assertNull(db.performances().get("p0"))
+        assertEquals("pending", db.performances().get("mine")!!.syncState)
     }
 }

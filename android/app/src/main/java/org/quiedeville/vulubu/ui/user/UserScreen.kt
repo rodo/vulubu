@@ -274,6 +274,7 @@ fun ProfileHeader(
                     WorkType.FILM -> counts.film
                     WorkType.SERIES -> counts.series
                     WorkType.VIDEO -> counts.video
+                    WorkType.SHOW -> counts.show
                 }
                 FilterChip(
                     selected = type == t,

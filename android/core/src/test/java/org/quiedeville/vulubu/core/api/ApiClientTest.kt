@@ -82,8 +82,73 @@ class ApiClientTest {
         api.login(LoginRequest("a@example.org", "secret"))
         api.me()
         repeat(2) {
-            assertEquals("book,film,series,video", server.takeRequest().headers["X-Vulubu-Types"])
+            assertEquals(
+                "book,film,series,video,show",
+                server.takeRequest().headers["X-Vulubu-Types"]
+            )
         }
+    }
+
+    @Test
+    fun aShowComesWithItsPerformancesAndTheirVenues() = runTest {
+        // Issue #78: the shape of WorkSerializer for a show (decision 33).
+        server.enqueue(
+            json(
+                200,
+                """{"id": "w1", "type": "show", "title": "Feu !", "source": "datatourisme",
+                "details": {"kind": "theatre", "directors": ["Ana"], "duration_minutes": 90,
+                  "url": "http://lequartz.com/feu", "datatourisme_uuid": "u1",
+                  "datatourisme_producer": "Brest Métropole"},
+                "performances": [{"id": "p1", "hall": "Grande salle", "starts_on": "2027-01-15",
+                  "starts_at": "20:30:00", "ends_at": null, "timezone": "Europe/Paris",
+                  "canceled": false,
+                  "venue": {"id": "v1", "name": "Le Quartz", "street_address": "60 rue du Château",
+                    "postal_code": "29200", "city": "Brest", "insee": "29019", "country": "FR",
+                    "latitude": 48.39, "longitude": -4.49, "website": null,
+                    "datatourisme_uuid": null}}],
+                "attribution": {"source": "DATAtourisme", "license": "Licence Ouverte",
+                  "producer": "Brest Métropole"},
+                "artwork": {"status": "none"}}"""
+            )
+        )
+        val work = api.work("w1")
+        val performance = work.performances.single()
+        assertEquals("20:30:00", performance.startsAt)
+        assertEquals("Grande salle", performance.hall)
+        assertEquals("Le Quartz", performance.venue.name)
+        assertEquals(-4.49, performance.venue.longitude!!, 0.0)
+        assertEquals("Brest Métropole", work.attribution?.producer)
+        val details = org.quiedeville.vulubu.core.model.WorkDetails.parse(
+            org.quiedeville.vulubu.core.model.WorkType.SHOW,
+            work.details
+        ) as org.quiedeville.vulubu.core.model.WorkDetails.Show
+        assertEquals("theatre", details.kind)
+        assertEquals(listOf("Ana"), details.directors)
+        assertEquals(90, details.durationMinutes)
+        assertEquals("http://lequartz.com/feu", details.url)
+        assertEquals("u1", details.datatourismeUuid)
+    }
+
+    @Test
+    fun aPerformanceAddedTwiceReturnsTheExistingOne() = runTest {
+        // Issue #78: 200 with `code` when the show already had it, under another id.
+        server.enqueue(
+            json(
+                200,
+                """{"id": "p0", "venue": {"id": "v1", "name": "Le Quartz"},
+                "starts_on": "2027-01-15", "timezone": "Europe/Paris", "canceled": false,
+                "code": "already_exists"}"""
+            )
+        )
+        val saved = api.addPerformance("w1", PerformanceWrite("p1", "v1", startsOn = "2027-01-15"))
+        val request = server.takeRequest()
+        assertEquals("/api/v1/works/w1/performances/", request.url.encodedPath)
+        assertEquals(
+            """{"id":"p1","venue_id":"v1","starts_on":"2027-01-15","timezone":"Europe/Paris"}""",
+            request.body?.utf8()
+        )
+        assertEquals("p0", saved.id)
+        assertEquals("already_exists", saved.code)
     }
 
     @Test

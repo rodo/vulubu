@@ -3,10 +3,16 @@ package org.quiedeville.vulubu.data.repo
 import kotlinx.serialization.json.JsonObject
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
+import org.quiedeville.vulubu.core.api.PerformanceDto
+import org.quiedeville.vulubu.core.api.PerformanceWrite
+import org.quiedeville.vulubu.core.api.VenueDto
+import org.quiedeville.vulubu.core.api.VenueWrite
 import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.local.PerformanceEntity
+import org.quiedeville.vulubu.data.local.VenueEntity
 import org.quiedeville.vulubu.data.local.WorkEntity
 
 fun WorkDto.toEntity(localArtwork: String? = null) = WorkEntity(
@@ -41,6 +47,7 @@ fun EntryDto.toEntity() = EntryEntity(
     languageVersion = languageVersion,
     seasonsWatched = seasonsWatched,
     topRank = topRank,
+    performanceId = performanceId,
     updatedAt = updatedAt,
     syncState = SyncState.SYNCED.value
 )
@@ -60,5 +67,57 @@ fun EntryEntity.toWrite(tags: List<String>) = EntryWrite(
     languageVersion = languageVersion,
     seasonsWatched = seasonsWatched?.takeIf { it.isNotEmpty() },
     topRank = topRank,
+    performanceId = performanceId,
     tags = tags
+)
+
+fun VenueDto.toEntity() = VenueEntity(
+    id = id,
+    name = name,
+    streetAddress = streetAddress,
+    postalCode = postalCode,
+    city = city,
+    insee = insee,
+    country = country,
+    latitude = latitude,
+    longitude = longitude,
+    website = website,
+    datatourismeUuid = datatourismeUuid,
+    syncState = SyncState.SYNCED.value
+)
+
+fun VenueEntity.toWrite() = VenueWrite(
+    id = id,
+    name = name,
+    streetAddress = streetAddress,
+    postalCode = postalCode,
+    city = city,
+    insee = insee,
+    country = country,
+    latitude = latitude,
+    longitude = longitude,
+    website = website
+)
+
+fun PerformanceDto.toEntity(workId: String) = PerformanceEntity(
+    id = id,
+    workId = workId,
+    venueId = venue.id,
+    hall = hall,
+    startsOn = startsOn,
+    startsAt = startsAt,
+    endsAt = endsAt,
+    timezone = timezone,
+    canceled = canceled,
+    syncState = SyncState.SYNCED.value
+)
+
+fun PerformanceEntity.toWrite() = PerformanceWrite(
+    id = id,
+    venueId = venueId,
+    hall = hall,
+    startsOn = startsOn,
+    startsAt = startsAt,
+    endsAt = endsAt,
+    timezone = timezone
 )

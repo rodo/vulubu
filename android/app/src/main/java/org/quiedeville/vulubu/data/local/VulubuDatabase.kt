@@ -13,17 +13,21 @@ import androidx.room.TypeConverters
         EntryEntity::class,
         TagEntity::class,
         EntryTagEntity::class,
-        SyncMetaEntity::class
+        SyncMetaEntity::class,
+        VenueEntity::class,
+        PerformanceEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
     // 3: top_rank, my order in my top (CLA-3).
     // 4: shared_note, the text others see of a shared entry (decision 20).
+    // 5: shows (issue #78): venue and performance tables, entry.performance_id.
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 3, to = 4)
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5)
     ]
 )
 @TypeConverters(Converters::class)
@@ -35,6 +39,10 @@ abstract class VulubuDatabase : RoomDatabase() {
     abstract fun tags(): TagDao
 
     abstract fun syncMeta(): SyncMetaDao
+
+    abstract fun venues(): VenueDao
+
+    abstract fun performances(): PerformanceDao
 
     companion object {
         const val NAME = "vulubu.db"

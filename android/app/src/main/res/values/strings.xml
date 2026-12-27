@@ -307,6 +307,8 @@
     <!-- Issue #17: videos -->
     <string name="type_video">Video</string>
     <string name="type_videos">Videos</string>
+    <string name="type_show">Show</string>
+    <string name="type_shows">Shows</string>
     <string name="field_video_url">Video link</string>
     <string name="video_url_help">A YouTube, Vimeo or Dailymotion link</string>
     <string name="action_find_video">Find the video</string>

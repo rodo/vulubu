@@ -320,6 +320,10 @@ private fun DetailsLine(details: WorkDetails) {
             details.seasonCount?.let { pluralStringResource(R.plurals.detail_season_count, it, it) }
         )
         is WorkDetails.Video -> videoFacts(details)
+        is WorkDetails.Show -> listOfNotNull(
+            details.company,
+            details.durationMinutes?.let { stringResource(R.string.detail_minutes, it) }
+        )
     }.joinToString(" · ")
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall)
 }

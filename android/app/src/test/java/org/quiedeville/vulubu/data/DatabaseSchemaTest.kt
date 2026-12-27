@@ -122,4 +122,49 @@ class DatabaseSchemaTest {
             }
         }
     }
+
+    /** 4 → 5: shows (issue #78); the entries are kept, without performance. */
+    @Test
+    fun version4MigratesTo5WithShows() {
+        helper.createDatabase("migration-5", 4).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state) VALUES ('w', 'book', 'Dune', '[]', '{}', 'none', 'synced')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, status, review, shared_note, quote, " +
+                    "visibility, sync_state) " +
+                    "VALUES ('e', 'w', 'book', 'planned', '', '', '', 'private', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-5", 5, true).use { db ->
+            db.query("SELECT performance_id FROM entry WHERE id = 'e'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertTrue(c.isNull(0))
+            }
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state) VALUES ('s', 'show', 'Feu !', '[]', '{}', 'none', 'pending')"
+            )
+            db.execSQL(
+                "INSERT INTO venue (id, name, sync_state) VALUES ('v', 'Le Quartz', 'pending')"
+            )
+            db.execSQL(
+                "INSERT INTO performance (id, work_id, venue_id, timezone, canceled, sync_state) " +
+                    "VALUES ('p', 's', 'v', 'Europe/Paris', 0, 'pending')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, status, review, shared_note, quote, " +
+                    "visibility, sync_state, performance_id) " +
+                    "VALUES ('f', 's', 'show', 'finished', '', '', '', 'private', 'pending', 'p')"
+            )
+            // A performance that goes leaves its entries without performance.
+            db.execSQL("DELETE FROM performance WHERE id = 'p'")
+            db.query("SELECT performance_id FROM entry WHERE id = 'f'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertTrue(c.isNull(0))
+            }
+        }
+    }
 }
