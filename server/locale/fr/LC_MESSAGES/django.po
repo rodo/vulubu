@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 19:01+0100\n"
+"POT-Creation-Date: 2026-12-27 20:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -46,7 +46,7 @@ msgstr "utilisateur"
 msgid "users"
 msgstr "utilisateurs"
 
-#: accounts/models.py:77
+#: accounts/models.py:77 bibliographies/models.py:19
 msgid "private"
 msgstr "privée"
 
@@ -54,15 +54,15 @@ msgstr "privée"
 msgid "followers"
 msgstr "abonnés"
 
-#: accounts/models.py:79
+#: accounts/models.py:79 bibliographies/models.py:20
 msgid "public"
 msgstr "publique"
 
-#: accounts/models.py:83 vulubu/settings_base.py:81
+#: accounts/models.py:83 vulubu/settings_base.py:82
 msgid "French"
 msgstr "Français"
 
-#: accounts/models.py:84 vulubu/settings_base.py:80
+#: accounts/models.py:84 vulubu/settings_base.py:81
 msgid "English"
 msgstr "Anglais"
 
@@ -255,6 +255,58 @@ msgstr "Mot de passe incorrect."
 msgid "Type your pseudo to confirm."
 msgstr "Saisissez votre pseudo pour confirmer."
 
+#: bibliographies/apps.py:8
+msgid "Bibliographies"
+msgstr "Bibliographies"
+
+#: bibliographies/models.py:29 catalog/models.py:51
+msgid "title"
+msgstr "titre"
+
+#: bibliographies/models.py:30
+msgid "public note"
+msgstr "note publique"
+
+#: bibliographies/models.py:31
+msgid "private note"
+msgstr "note privée"
+
+#: bibliographies/models.py:32
+msgid "visibility"
+msgstr "visibilité"
+
+#: bibliographies/models.py:44
+msgid "bibliography"
+msgstr "bibliographie"
+
+#: bibliographies/models.py:45
+msgid "bibliographies"
+msgstr "bibliographies"
+
+#: bibliographies/models.py:77
+msgid "bibliography author"
+msgstr "auteur de bibliographie"
+
+#: bibliographies/models.py:93
+msgid "position"
+msgstr "position"
+
+#: bibliographies/models.py:94 social/models.py:82
+msgid "comment"
+msgstr "commentaire"
+
+#: bibliographies/models.py:101
+msgid "bibliography item"
+msgstr "œuvre de bibliographie"
+
+#: bibliographies/models.py:124
+msgid "label"
+msgstr "libellé"
+
+#: bibliographies/models.py:129
+msgid "bibliography tag"
+msgstr "tag de bibliographie"
+
 #: catalog/apps.py:8
 msgid "Catalogue"
 msgstr "Catalogue"
@@ -282,10 +334,6 @@ msgstr "saisie manuelle"
 #: catalog/models.py:50
 msgid "type"
 msgstr "type"
-
-#: catalog/models.py:51
-msgid "title"
-msgstr "titre"
 
 #: catalog/models.py:53
 msgid "original title"
@@ -747,10 +795,6 @@ msgstr "traité"
 #: social/models.py:81
 msgid "reason"
 msgstr "motif"
-
-#: social/models.py:82
-msgid "comment"
-msgstr "commentaire"
 
 #: social/models.py:85
 msgid "resolved at"
