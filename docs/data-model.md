@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.10**, 2026-12-27 (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.11**, 2026-12-27 (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -41,6 +41,11 @@ erDiagram
     catalog_work ||--o| catalog_film_details : "si type = film"
     catalog_work ||--o| catalog_series_details : "si type = series"
     catalog_work ||--o| catalog_video_details : "si type = video"
+    catalog_work ||--o| catalog_show_details : "si type = show"
+    catalog_work ||--o{ catalog_show_performance : "représentations (type = show)"
+    catalog_venue ||--o{ catalog_show_performance : "accueille"
+    catalog_show_performance |o--o{ entries_entry : "j'y suis allé"
+    accounts_user |o--o{ catalog_venue : "a créé"
     catalog_work ||--o| catalog_artwork : "visuel"
     catalog_work ||--o{ entries_entry : "fiches"
     catalog_work ||--o{ social_recommendation : "recommandée"
@@ -60,7 +65,7 @@ erDiagram
 |---|---|
 | `accounts` | `accounts_user`, `accounts_profile`, `accounts_social_account` |
 | `social` | `social_follow`, `social_block`, `social_report`, `social_recommendation` |
-| `catalog` | `catalog_work`, `catalog_book_details`, `catalog_film_details`, `catalog_series_details`, `catalog_video_details`, `catalog_artwork`, `catalog_lookup_cache` |
+| `catalog` | `catalog_work`, `catalog_book_details`, `catalog_film_details`, `catalog_series_details`, `catalog_video_details`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, `catalog_artwork`, `catalog_lookup_cache` |
 | `entries` | `entries_entry`, `entries_tag`, `entries_entry_tags` |
 | `bibliographies` | `bibliographies_bibliography`, `bibliographies_author`, `bibliographies_item`, `bibliographies_tag` (§ 12) |
 | `stats` | `stats_login_version` (§ 11) ; le reste en requêtes d'agrégation sur les tables ci-dessus |
@@ -227,7 +232,7 @@ CREATE INDEX social_reco_work_idx ON social_recommendation (work_id);
 ```sql
 CREATE TABLE catalog_work (
     id                 uuid PRIMARY KEY DEFAULT uuidv7(),
-    type               text NOT NULL CHECK (type IN ('book', 'film', 'series', 'video')),
+    type               text NOT NULL CHECK (type IN ('book', 'film', 'series', 'video', 'show')),
     title              text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 500),
     title_normalized   text NOT NULL,            -- minuscules, sans accents ni ponctuation, calculé par l'app
     original_title     text CHECK (char_length(original_title) <= 500),
@@ -237,7 +242,7 @@ CREATE TABLE catalog_work (
     synopsis           text NOT NULL DEFAULT '' CHECK (char_length(synopsis) <= 2000),
     source             text NOT NULL
                        CHECK (source IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze',
-                                         'youtube', 'vimeo', 'dailymotion', 'manual')),
+                                         'youtube', 'vimeo', 'dailymotion', 'datatourisme', 'manual')),
     created_by_id      bigint REFERENCES accounts_user (id) ON DELETE SET NULL,
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
@@ -338,10 +343,39 @@ CREATE TABLE catalog_video_details (
     CONSTRAINT catalog_video_platform_id_uniq UNIQUE (platform, video_id)
 );
 CREATE INDEX catalog_video_checked_idx ON catalog_video_details (checked_at ASC NULLS FIRST);
+
+-- Décision 33 : un spectacle, une œuvre pour toutes ses représentations (§ 5.6) ; tout est facultatif ici.
+CREATE TABLE catalog_show_details (
+    work_id                uuid PRIMARY KEY,
+    work_type              text NOT NULL DEFAULT 'show' CHECK (work_type = 'show'),
+    kind                   text CHECK (kind IN ('theatre', 'concert', 'dance', 'opera', 'musical',
+                                                'comedy', 'circus', 'puppetry', 'other')),   -- NULL = non précisé
+    playwrights            text[] NOT NULL DEFAULT '{}',   -- auteurs de la pièce ou du livret
+    directors              text[] NOT NULL DEFAULT '{}',   -- metteurs en scène
+    cast_members           text[] NOT NULL DEFAULT '{}',   -- acteurs principaux, dans l'ordre de l'affiche
+    performers             text[] NOT NULL DEFAULT '{}',   -- artistes ou groupes en tête d'affiche
+    opening_acts           text[] NOT NULL DEFAULT '{}',   -- premières parties
+    company                text CHECK (char_length(company) <= 200),
+    duration_minutes       integer CHECK (duration_minutes > 0),
+    datatourisme_uuid      uuid,
+    datatourisme_producer  text CHECK (char_length(datatourisme_producer) <= 200),   -- attribution (Licence Ouverte)
+    FOREIGN KEY (work_id, work_type) REFERENCES catalog_work (id, type) ON DELETE CASCADE,
+    -- Les champs d'un genre ne vont pas sur un autre ; sans genre, tout est permis
+    CONSTRAINT catalog_show_stage_fields CHECK (
+        kind IS NULL OR kind IN ('theatre', 'opera', 'musical')
+        OR (cardinality(playwrights) = 0 AND cardinality(directors) = 0)),
+    CONSTRAINT catalog_show_concert_fields CHECK (
+        kind IS NULL OR kind = 'concert' OR cardinality(opening_acts) = 0),
+    CONSTRAINT catalog_show_people_max CHECK (
+        cardinality(playwrights) <= 20 AND cardinality(directors) <= 20 AND cardinality(cast_members) <= 20
+        AND cardinality(performers) <= 20 AND cardinality(opening_acts) <= 20)
+);
+CREATE UNIQUE INDEX catalog_show_datatourisme_uniq ON catalog_show_details (datatourisme_uuid);
 ```
 
 - Les index uniques sur les identifiants externes portent le **dédoublonnage** (OEU-5) : un même film TMDB ne peut exister qu'une fois, une même vidéo (plateforme, id) aussi. Ils servent aussi d'index de recherche par identifiant.
 - Les métadonnées des films et des séries (nombre de saisons, état) sont **rafraîchies** par une tâche périodique pour les séries `ongoing` (une fois par semaine), ce qui met à jour `catalog_work.updated_at`.
+- Spectacles : la longueur de chaque nom (200 caractères au plus) est vérifiée par le sérialiseur, une contrainte `CHECK` ne sachant pas parcourir un tableau sans fonction. Changer de genre vers un genre qui n'admet pas un champ rempli est refusé par la contrainte : l'app vide le champ d'abord, après confirmation. Un spectacle sans représentation est refusé par l'API (`performance_required`), pas par la base : une contrainte ne lit pas une autre table.
 - Les œuvres saisies à la main (`source = 'manual'`) n'ont pas d'identifiant externe. Elles sont dédoublonnées par l'app sur `(type, title_normalized, year)` avec confirmation de l'utilisateur, sans contrainte en base : deux œuvres différentes peuvent avoir le même titre et la même année.
 
 ### 5.3 `catalog_artwork` : couvertures et affiches
@@ -372,7 +406,7 @@ CREATE INDEX catalog_artwork_todo_idx ON catalog_artwork (updated_at) WHERE stat
 CREATE INDEX catalog_artwork_uploader_idx ON catalog_artwork (uploaded_by_id);
 ```
 
-- `kind` vaut `cover` pour un livre et `poster` pour un film ou une série. L'app le déduit aussi du type, mais le garder ici simplifie l'admin.
+- `kind` vaut `cover` pour un livre et `poster` pour un film, une série ou un spectacle. Un spectacle n'a de visuel que téléversé (`provider = 'upload'`, VIS-4) en v1 : aucune ligne n'est créée en `pending` pour lui. L'app le déduit aussi du type, mais le garder ici simplifie l'admin.
 - La ligne est créée en `pending` avec l'œuvre, puis la tâche procrastinate la passe à `ok`, `none` (aucun fournisseur n'a de visuel) ou `error` (après 3 essais).
 - Le nom du fichier est le hash du contenu : un visuel remplacé change d'URL, ce qui permet un cache `immutable` côté nginx et côté app. Les anciens fichiers sont supprimés par une tâche de nettoyage.
 - Les statistiques ADM-2 (taux de réussite par fournisseur) se calculent par `GROUP BY provider, status`.
@@ -384,10 +418,10 @@ Cache des réponses brutes des fournisseurs pendant 30 jours, pour limiter les a
 ```sql
 CREATE TABLE catalog_lookup_cache (
     id          bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-    work_type   text NOT NULL CHECK (work_type IN ('book', 'film', 'series', 'video')),
+    work_type   text NOT NULL CHECK (work_type IN ('book', 'film', 'series', 'video', 'show')),
     provider    text NOT NULL CHECK (provider IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze',
-                                                  'youtube', 'vimeo', 'dailymotion')),
-    query_key   text NOT NULL,          -- requête normalisée : « isbn:9782070612758 », « q:dune|lang:fr »…
+                                                  'youtube', 'vimeo', 'dailymotion', 'datatourisme')),
+    query_key   text NOT NULL,          -- requête normalisée : « isbn:9782070612758 », « q:dune|lang:fr », « q:feu|city:brest »…
     payload     jsonb NOT NULL CHECK (jsonb_typeof(payload) IN ('object', 'array')),
     fetched_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT catalog_lookup_cache_uniq UNIQUE (work_type, provider, query_key)
@@ -396,8 +430,93 @@ CREATE INDEX catalog_lookup_fetched_idx ON catalog_lookup_cache (fetched_at);   
 ```
 
 - Écriture par `INSERT … ON CONFLICT (work_type, provider, query_key) DO UPDATE`.
-- La purge des entrées de plus de 30 jours tourne chaque nuit.
+- La purge des entrées de plus de 30 jours tourne chaque nuit. Pour DATAtourisme, la durée est de **24 heures** : une entrée plus ancienne est ignorée à la lecture et purgée la nuit (un agenda change vite). La durée est un réglage par fournisseur, pas une colonne.
 - La table peut être déclarée `UNLOGGED` (perdue en cas de crash, sans conséquence pour un cache) si les écritures deviennent coûteuses. Ce n'est pas nécessaire en v1.
+
+### 5.5 `catalog_venue` : les lieux des spectacles
+
+```sql
+CREATE TABLE catalog_venue (
+    id                 uuid PRIMARY KEY DEFAULT uuidv7(),       -- l'app le choisit pour un lieu créé hors ligne
+    name               text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 200),   -- « Le Quartz »
+    name_normalized    text NOT NULL,                           -- calculé par l'app, comme title_normalized
+    street_address     text CHECK (char_length(street_address) <= 300),
+    postal_code        text CHECK (postal_code ~ '^[0-9A-Z][0-9A-Z -]{1,8}[0-9A-Z]$'),
+    city               text CHECK (char_length(city) <= 200),
+    insee              text CHECK (insee ~ '^([0-9]{2}|2A|2B)[0-9]{3}$'),            -- code commune
+    country            text CHECK (country ~ '^[A-Z]{2}$'),                         -- ISO 3166-1 alpha-2
+    latitude           double precision CHECK (latitude BETWEEN -90 AND 90),
+    longitude          double precision CHECK (longitude BETWEEN -180 AND 180),
+    website            text CHECK (website ~ '^https://' AND char_length(website) <= 500),
+    datatourisme_uuid  uuid,                                    -- uuid de la fiche DATAtourisme qui a fourni l'adresse
+    created_by_id      bigint REFERENCES accounts_user (id) ON DELETE SET NULL,
+    created_at         timestamptz NOT NULL DEFAULT now(),
+    updated_at         timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT catalog_venue_geo_pair CHECK ((latitude IS NULL) = (longitude IS NULL))
+);
+CREATE UNIQUE INDEX catalog_venue_datatourisme_uniq ON catalog_venue (datatourisme_uuid);
+CREATE INDEX catalog_venue_dedup_idx      ON catalog_venue (insee, name_normalized);
+CREATE INDEX catalog_venue_name_trgm      ON catalog_venue USING gin (name_normalized gin_trgm_ops);   -- OEU-17
+CREATE INDEX catalog_venue_created_by_idx ON catalog_venue (created_by_id);
+```
+
+- Seul le **nom** est obligatoire : on doit pouvoir créer « Le Quartz » sans en connaître l'adresse.
+- Dédoublonnage : par `datatourisme_uuid` (index unique), puis par l'app sur `(insee, name_normalized)` avec confirmation de l'utilisateur, sans contrainte en base (deux salles homonymes peuvent exister dans une commune sans code INSEE connu).
+- Le lieu le plus proche (`venues/nearby/`, 100 m au plus dans la commune) se calcule par une distance approchée sur `latitude` et `longitude`, filtrée par `insee` : quelques lieux par commune, pas besoin de PostGIS.
+- Un lieu n'est **jamais supprimé** quand son créateur supprime son compte (`created_by_id` à `NULL`), ni tant qu'une représentation y a lieu (`ON DELETE RESTRICT`, § 5.6). Deux lieux en double se fusionnent depuis l'admin Django : les représentations passent au lieu conservé.
+
+### 5.6 `catalog_show_performance` : les représentations
+
+```sql
+CREATE TABLE catalog_show_performance (
+    id          uuid PRIMARY KEY,                    -- généré par l'app (hors ligne), comme une fiche
+    work_id     uuid NOT NULL,
+    work_type   text NOT NULL DEFAULT 'show' CHECK (work_type = 'show'),
+    venue_id    uuid NOT NULL REFERENCES catalog_venue (id) ON DELETE RESTRICT,   -- le lieu est obligatoire
+    hall        text CHECK (char_length(hall) <= 200),                            -- salle dans le lieu
+    starts_on   date,                                -- NULL = date inconnue
+    starts_at   time,                                -- heures locales au lieu
+    ends_at     time,
+    timezone    text NOT NULL DEFAULT 'Europe/Paris' CHECK (char_length(timezone) <= 64),   -- nom IANA
+    canceled    boolean NOT NULL DEFAULT false,
+    created_by_id  bigint REFERENCES accounts_user (id) ON DELETE SET NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY (work_id, work_type) REFERENCES catalog_work (id, type) ON DELETE CASCADE,
+    CONSTRAINT catalog_show_performance_id_work_uniq UNIQUE (id, work_id),     -- cible de la clé composite des fiches (§ 6.1)
+    CONSTRAINT catalog_show_performance_time_needs_date CHECK (starts_at IS NULL OR starts_on IS NOT NULL),
+    CONSTRAINT catalog_show_performance_end_needs_start CHECK (ends_at IS NULL OR starts_at IS NOT NULL),
+    CONSTRAINT catalog_show_performance_uniq UNIQUE NULLS NOT DISTINCT (work_id, venue_id, starts_on, starts_at)
+);
+CREATE INDEX catalog_show_performance_work_idx    ON catalog_show_performance (work_id, starts_on);    -- page du spectacle
+CREATE INDEX catalog_show_performance_venue_idx   ON catalog_show_performance (venue_id, starts_on);   -- recherche par commune (OEU-14)
+CREATE INDEX catalog_show_performance_creator_idx ON catalog_show_performance (created_by_id);
+```
+
+- Pas de `timestamptz` pour l'heure : une représentation se vit à l'heure locale, et son heure est souvent inconnue (16 % des fiches `TheaterEvent` de DATAtourisme n'en ont pas). D'où une `date`, des `time` facultatives et le fuseau du lieu. `ends_at` peut être plus petit que `starts_at` (spectacle qui finit après minuit) : pas de contrainte d'ordre.
+- `NULLS NOT DISTINCT` : deux représentations du même spectacle dans le même lieu, sans date, sont un doublon. L'API renvoie alors l'existante (`already_exists`).
+- La validité du fuseau (`zoneinfo`) est vérifiée par le sérialiseur, pas par la base.
+- Un spectacle a **au moins une représentation** : règle de l'API à la création (`POST works/`) et à la suppression d'une représentation (la dernière ne se supprime pas), pas une contrainte de la base.
+- Fusion de deux spectacles en double : les représentations passent à l'œuvre conservée (en sautant celles qui y existent déjà, et en déplaçant d'abord les fiches qui les citent).
+
+### 5.7 `catalog_name_suggestion` : saisie prédictive des personnes
+
+```sql
+CREATE TABLE catalog_name_suggestion (
+    id               bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    role             text NOT NULL CHECK (role IN ('playwright', 'director', 'cast', 'performer',
+                                                    'opening_act', 'company')),
+    name             text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 200),   -- graphie affichée (la première saisie)
+    name_normalized  text NOT NULL,
+    uses             integer NOT NULL DEFAULT 1 CHECK (uses >= 0),               -- spectacles qui citent ce nom pour ce rôle
+    CONSTRAINT catalog_name_suggestion_uniq UNIQUE (role, name_normalized)
+);
+CREATE INDEX catalog_name_suggestion_trgm ON catalog_name_suggestion USING gin (name_normalized gin_trgm_ops);
+```
+
+- Un dictionnaire, pas une table de personnes : il ne sert qu'à proposer des noms (OEU-16). Les spectacles gardent leurs noms en `text[]` (§ 5.2).
+- Alimentation : à chaque enregistrement d'un spectacle, ses noms sont insérés (`INSERT … ON CONFLICT (role, name_normalized) DO NOTHING`), pour être proposés tout de suite. Chaque nuit, `uses` est recalculé à partir de `catalog_show_details` (`unnest` des tableaux) et les noms qui ne sont plus cités (`uses = 0`) sont supprimés.
+- Requête : `WHERE role = :role AND name_normalized % :q ORDER BY similarity(name_normalized, :q) DESC, uses DESC LIMIT 10`, plus les noms qui commencent par `:q` (le trigramme rate les saisies de 2 caractères).
+- Aucune colonne ne relie un nom au compte qui l'a saisi : la table ne révèle rien des utilisateurs.
 
 ## 6. Fiches (`entries`)
 
@@ -408,7 +527,7 @@ CREATE TABLE entries_entry (
     id                uuid PRIMARY KEY,                 -- généré par l'app (UUID v7), jamais par le serveur
     user_id           bigint NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
     work_id           uuid NOT NULL,
-    work_type         text NOT NULL CHECK (work_type IN ('book', 'film', 'series', 'video')),
+    work_type         text NOT NULL CHECK (work_type IN ('book', 'film', 'series', 'video', 'show')),
     finished_on       date,                             -- NULL = pas de date de fin (défaut)
     status            text NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'finished', 'abandoned')),
     rating_objective  smallint CHECK (rating_objective BETWEEN 0 AND 5),   -- NULL = non notée
@@ -423,6 +542,7 @@ CREATE TABLE entries_entry (
     medium            text CHECK (medium IN ('cinema', 'tv', 'streaming', 'physical')),
     language_version  text CHECK (language_version IN ('vo', 'vf', 'vost')),
     seasons_watched   smallint[],                       -- NULL ou vide = toute la série
+    performance_id    uuid,                             -- spectacle : la représentation où je suis allé (facultative)
 
     -- Mon top (CLA-3) : ordre choisi entre œuvres de même note, le plus petit d'abord ; privé, comme les tags
     top_rank          integer CHECK (top_rank >= 0),
@@ -434,6 +554,11 @@ CREATE TABLE entries_entry (
     -- Le type recopié dans la fiche est forcément celui de l'œuvre
     FOREIGN KEY (work_id, work_type) REFERENCES catalog_work (id, type) ON DELETE RESTRICT,
 
+    -- La représentation est forcément une représentation de l'œuvre de la fiche ; si elle disparaît,
+    -- seule performance_id passe à NULL (PostgreSQL 15+ : liste de colonnes de SET NULL)
+    FOREIGN KEY (performance_id, work_id) REFERENCES catalog_show_performance (id, work_id)
+        ON DELETE SET NULL (performance_id),
+
     -- Un champ spécifique n'existe que pour son type
     CONSTRAINT entries_book_format_type  CHECK (book_format IS NULL OR work_type = 'book'),
     CONSTRAINT entries_medium_type       CHECK (medium IS NULL OR work_type IN ('film', 'series')),
@@ -442,6 +567,7 @@ CREATE TABLE entries_entry (
     CONSTRAINT entries_seasons_type      CHECK (seasons_watched IS NULL OR work_type = 'series'),
     CONSTRAINT entries_seasons_positive  CHECK (seasons_watched IS NULL OR 0 < ALL (seasons_watched)),
     CONSTRAINT entries_seasons_max       CHECK (seasons_watched IS NULL OR cardinality(seasons_watched) <= 100),
+    CONSTRAINT entries_performance_type  CHECK (performance_id IS NULL OR work_type = 'show'),
 
     -- Une œuvre « à lire / à voir » n'a pas encore de date de fin
     CONSTRAINT entries_planned_no_date   CHECK (status <> 'planned' OR finished_on IS NULL)
@@ -453,6 +579,12 @@ Pourquoi recopier `work_type` dans la fiche :
 - les filtres par type (« Mes fiches », fil, classements) évitent une jointure.
 
 La clé étrangère composite `(work_id, work_type)` garantit que cette copie ne peut pas diverger du type de l'œuvre.
+
+La représentation d'une fiche (spectacle) passe aussi par une clé composite, `(performance_id, work_id)` vers `catalog_show_performance (id, work_id)` : une fiche ne peut pas citer la représentation d'un autre spectacle. Django ne sait déclarer ni cette clé composite ni `ON DELETE SET NULL (performance_id)` : `RunSQL` dans la migration, et une `ForeignKey(db_constraint=False)` dans le modèle. Elle est indexée :
+
+```sql
+CREATE INDEX entries_performance_idx ON entries_entry (performance_id) WHERE performance_id IS NOT NULL;
+```
 
 Statut, date et notes :
 - `planned` est affiché « à lire » pour un livre et « à voir » pour un film ou une série ; c'est le statut par défaut d'une nouvelle fiche.
@@ -539,7 +671,8 @@ CREATE INDEX entries_entry_tags_tag_idx ON entries_entry_tags (tag_id);   -- fil
 | Suppression d'un compte (CPT-6) | `accounts_user` supprimé : profil, identité Google, abonnements, blocages, fiches et tags supprimés en cascade ; œuvres et visuels conservés avec `created_by_id` / `uploaded_by_id` à `NULL` ; signalements faits conservés avec `reporter_id` à `NULL` ; recommandations envoyées et reçues supprimées en cascade ; lignes d'auteur de bibliographie supprimées, chaque bibliographie restée **sans auteur** supprimée avec ses œuvres et ses tags, les autres gardées avec `created_by_id` / `added_by_id` à `NULL` (§ 12) |
 | Suppression d'une fiche | `deleted_at = now()`, `updated_at = now()` ; purge physique après 90 jours |
 | Fusion de deux œuvres en double | fiches déplacées vers l'œuvre conservée, puis suppression de l'autre (dans une transaction, depuis l'admin Django) |
-| Cache des fournisseurs | purge des entrées de plus de 30 jours |
+| Cache des fournisseurs | purge des entrées de plus de 30 jours (24 heures pour DATAtourisme) |
+| Spectacles (§ 5.5 à 5.7) | lieux et représentations conservés à la suppression d'un compte (`created_by_id` à `NULL`) ; une représentation supprimée laisse les fiches qui la citaient, sans représentation ; fusion de deux spectacles : représentations et fiches déplacées ; fusion de deux lieux : représentations déplacées ; chaque nuit, recalcul de `catalog_name_suggestion.uses` et suppression des noms qui ne sont plus cités |
 | Visuels | suppression des fichiers qui ne sont plus référencés par `catalog_artwork` |
 | Séries en cours | rafraîchissement hebdomadaire des métadonnées |
 | Vidéos (issue #17) | chaque nuit à 3 h 30 (queue `artwork`), les 200 vidéos les moins récemment vérifiées (`checked_at` nul d'abord) : `unavailable_at` posé si la plateforme répond 401, 403, 404 ou 410, effacé si la vidéo revient ; une plateforme injoignable laisse `checked_at` inchangé ; une vidéo YouTube créée par oEmbed est complétée (durée, date, chaîne) quand la clé `YOUTUBE_API_KEY` est configurée. Rien n'est supprimé : les fiches restent |
@@ -560,6 +693,9 @@ Estimation à un an, pour fixer les ordres de grandeur :
 | `catalog_work` (et détails) | quelques dizaines de milliers |
 | `entries_entry` | quelques centaines de milliers |
 | `catalog_lookup_cache` | quelques dizaines de milliers |
+| `catalog_venue` | quelques milliers |
+| `catalog_show_performance` | quelques dizaines de milliers (50 au plus reprises par fiche DATAtourisme) |
+| `catalog_name_suggestion` | quelques dizaines de milliers |
 | `bibliographies_item` | quelques dizaines de milliers (50 œuvres au plus par bibliographie) |
 
 Rien qui demande du partitionnement. Les classements et les moyennes se calculent à la volée grâce aux index partiels de § 6.1. Si une requête dépasse l'objectif de p95 (300 ms), une **vue matérialisée** des agrégats par œuvre, rafraîchie toutes les 15 minutes, sera la première optimisation, à mesurer avec Gatling avant d'être ajoutée.
@@ -572,11 +708,14 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 |---|---|
 | `work` | les œuvres de mes fiches (et celles consultées récemment), avec le tronc commun, `people`, un champ `details_json` sérialisé par type, l'état et les URL du visuel, le chemin de sa copie locale (`local_artwork`) et `sync_state` (`pending` pour une œuvre saisie à la main hors ligne) |
 | `entry` | mes fiches, mêmes colonnes que `entries_entry` (sauf `user_id`, `created_at`, `deleted_at`), plus `sync_state` (`synced`, `pending`, `deleting`) et `sync_error` (raison d'un refus du serveur) ; `updated_at` est celui du serveur, nul tant que la fiche n'a jamais été envoyée |
+| `venue` | les lieux des représentations de mes spectacles, et ceux créés hors ligne (`sync_state` `pending`) |
+| `performance` | les représentations des spectacles de mes fiches, mêmes colonnes que `catalog_show_performance`, plus `sync_state` (`pending` pour une représentation ajoutée hors ligne) |
 | `tag`, `entry_tag` | mes tags ; la clé de `tag` est le libellé en minuscules (unicité sans tenir compte de la casse, comme sur le serveur) |
 | `sync_meta` | le curseur de synchronisation (`cursor`), les types connus quand il a été posé (`types`, ex. `book,film,series,video` : un curseur posé avec moins de types est ignoré, issue #17), la date de la dernière synchronisation (`last_sync`) et le compte propriétaire des données locales (`account`) |
 
 - Les fiches des autres utilisateurs (fil, page d'une œuvre) ne sont pas stockées dans Room : elles passent par le cache HTTP.
 - Les bibliographies ne sont pas stockées dans Room en v1 : elles ne marchent qu'en ligne (§ 12).
+- Les détails d'un spectacle (genre, personnes) vont dans `details_json` de `work`, comme ceux des autres types ; ses représentations et leurs lieux ont leurs tables, parce qu'une fiche cite une représentation et qu'un spectacle, ses lieux et ses représentations peuvent être créés hors ligne. Le dictionnaire de noms (§ 5.7) n'est pas copié : la saisie prédictive demande le réseau.
 - Les visuels de mes fiches sont copiés dans le stockage interne de l'app ; le chemin local est une colonne de `work`.
 - Le schéma Room est exporté dans `android/app/schemas/` (versionné) ; chaque nouvelle version ajoute une migration et son test sous Robolectric (§ 9.3 de la spec).
 
@@ -586,6 +725,7 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 2. **Personnes en `text[]`** (auteurs, réalisateurs, acteurs) : simple, mais il n'y aura pas de page « auteur » ni de filmographie. Une table `person` serait à prévoir si cette fonction arrive.
 3. **Tags par utilisateur** dans une table de liaison, plutôt qu'un tableau dans la fiche.
 4. **Fiches supprimées logiquement pendant 90 jours** : le temps qu'un téléphone resté hors ligne longtemps reçoive la suppression. Au-delà, un appareil qui revient après plus de 90 jours refait une synchronisation complète.
+5. **Spectacles** : le lieu sur la **représentation** et non sur le spectacle (une œuvre par tournée) ; la clé composite `(performance_id, work_id)` avec `ON DELETE SET NULL (performance_id)`, propre à PostgreSQL 15+ ; le dictionnaire `catalog_name_suggestion`, maintenu par l'application et recalculé la nuit plutôt que par un déclencheur.
 
 ## 11. Statistiques (`stats`)
 

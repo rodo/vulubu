@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.21**, 2026-12-27. Livres, films, séries et vidéos ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.22**, 2026-12-27. Livres, films, séries, vidéos et spectacles ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -17,8 +17,12 @@ Vocabulaire du document :
 
 | Terme | Sens |
 |---|---|
-| œuvre | un livre, un film, une série ou une vidéo du catalogue partagé (`Work`) |
-| type | `book`, `film`, `series` ou `video` |
+| œuvre | un livre, un film, une série, une vidéo ou un spectacle du catalogue partagé (`Work`) |
+| type | `book`, `film`, `series`, `video` ou `show` |
+| spectacle | une pièce de théâtre, un concert, un ballet, un opéra… : **une seule œuvre pour toutes ses représentations**, tournée comprise (`show`) |
+| représentation | une date (facultative) d'un spectacle dans un **lieu** (`Performance`) ; un spectacle en a au moins une |
+| lieu | l'endroit où se donne une représentation, avec son nom (« Le Quartz », « Brest Arena ») et son adresse (`Venue`) ; partagé entre spectacles |
+| genre de spectacle | théâtre, concert, danse, opéra… (`kind`), distinct des `genres` du tronc commun |
 | fiche | ce qu'un utilisateur écrit sur une œuvre : statut, date, notes, avis, note partagée (`Entry`) |
 | avis | texte libre d'une fiche, **visible de son seul auteur** |
 | note partagée | texte libre d'une fiche, visible de ceux qui peuvent voir la fiche (abonnés ou tout le monde, selon sa visibilité) |
@@ -34,6 +38,7 @@ Vocabulaire du document :
 - Vente par vulubu, liens d'affiliation, « où regarder » (plateformes de streaming). Les liens vers les librairies indépendantes (OEU-9) sont de simples liens, sans commission ni suivi.
 - Messagerie entre utilisateurs (une recommandation, SOC-10, porte un court message mais n'ouvre pas de conversation).
 - Import Goodreads / Babelio / Letterboxd / TV Time (envisagé en v2).
+- Spectacles : billetterie et achat de places, agenda ou carte des spectacles à venir, rappels avant une représentation, sources d'événements autres que DATAtourisme (OpenAgenda, agendas des villes).
 
 ## 2. Architecture générale
 
@@ -89,20 +94,31 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 
 **Tronc commun** : type, titre, titre original, année, langue originale, genres, synopsis court, visuel, source et identifiants externes, créateur de l'entrée et date de création.
 
-| Caractéristique | Livre | Film | Série | Vidéo |
-|---|---|---|---|---|
-| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze | plateforme (YouTube, Vimeo, Dailymotion) et id de la vidéo, URL |
-| Personnes | auteurs, traducteur | réalisateurs, 5 acteurs principaux | créateurs, 5 acteurs principaux | chaîne |
-| Édition / production | éditeur, collection | pays de production | chaîne ou plateforme d'origine, pays | plateforme |
-| Dates | année de publication | année de sortie | année de début et année de fin | date de publication |
-| Taille | nombre de pages | durée (minutes) | nombre de saisons, nombre d'épisodes, durée moyenne d'un épisode | durée (secondes) |
-| État | | | en cours / terminée / annulée (à la source) | indisponible depuis (supprimée ou privée, vérifiée chaque nuit) |
-| Visuel | couverture | affiche | affiche | miniature de la plateforme (lien) |
-| Libellés dans l'app | « à lire », « lu », « lecteurs » | « à voir », « vu », « spectateurs » | « à voir », « vue », « spectateurs » | « à voir », « vue », « spectateurs » |
+| Caractéristique | Livre | Film | Série | Vidéo | Spectacle |
+|---|---|---|---|---|---|
+| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze | plateforme (YouTube, Vimeo, Dailymotion) et id de la vidéo, URL | uuid DATAtourisme |
+| Genre | | | | | théâtre, concert, danse, opéra, comédie musicale, humour, cirque, marionnettes, autre |
+| Personnes | auteurs, traducteur | réalisateurs, 5 acteurs principaux | créateurs, 5 acteurs principaux | chaîne | théâtre, opéra, comédie musicale : auteurs, metteurs en scène, acteurs principaux ; concert : artistes, premières parties ; tous : compagnie |
+| Édition / production | éditeur, collection | pays de production | chaîne ou plateforme d'origine, pays | plateforme | représentations : lieu (obligatoire), salle, date et heures (facultatives) |
+| Dates | année de publication | année de sortie | année de début et année de fin | date de publication | dates des représentations |
+| Taille | nombre de pages | durée (minutes) | nombre de saisons, nombre d'épisodes, durée moyenne d'un épisode | durée (secondes) | durée (minutes) |
+| État | | | en cours / terminée / annulée (à la source) | indisponible depuis (supprimée ou privée, vérifiée chaque nuit) | représentation annulée |
+| Visuel | couverture | affiche | affiche | miniature de la plateforme (lien) | affiche (téléversée, VIS-4) |
+| Libellés dans l'app | « à lire », « lu », « lecteurs » | « à voir », « vu », « spectateurs » | « à voir », « vue », « spectateurs » | « à voir », « vue », « spectateurs » | « à voir », « vu », « spectateurs » |
 
 - Les **mini-séries** sont des *séries* et les **téléfilms** des *films*, comme dans TMDB. Aucun traitement à part.
 - Le dédoublonnage du catalogue (OEU-5) utilise l'identifiant le plus fiable de chaque type : ISBN-13 pour un livre, id TMDB pour un film ou une série, puis le titre normalisé + l'année + la première personne (auteur ou réalisateur). Une vidéo est unique par plateforme et id de vidéo.
 - Ajouter un type plus tard revient à créer une nouvelle table de détails, un fournisseur de recherche et de visuel, et ses libellés. Les fiches, notes, classements et règles de partage ne changent pas.
+
+Spectacles (décision 33, issue #74) :
+
+- Seuls le **titre** et le **lieu** sont obligatoires : un spectacle a **au moins une représentation**, et toute représentation a un lieu. Tout le reste (genre, personnes, dates, heures, durée) est facultatif.
+- Un spectacle est **une seule œuvre pour toutes ses représentations** : *Feu !* joué à Argentré-du-Plessis puis à Rennes est une œuvre avec deux représentations dans deux lieux. Les notes et les fiches portent donc sur le spectacle, pas sur une date.
+- Une représentation a un **lieu** (obligatoire), une **salle** dans ce lieu (« Grand Théâtre », « le Club »), une **date**, une **heure de début** et une **heure de fin**, toutes facultatives (une heure exige une date), et peut être marquée **annulée**. Les heures sont locales au lieu (fuseau `Europe/Paris` par défaut).
+- Un **lieu** est partagé entre les spectacles : nom (obligatoire), adresse, commune (code INSEE), coordonnées, site web. Il est dédoublonné par son uuid DATAtourisme, puis par la commune et le nom normalisé, avec confirmation de l'utilisateur.
+- Les champs de personnes dépendent du **genre** : auteurs et metteurs en scène pour le théâtre, l'opéra et la comédie musicale ; premières parties pour un concert ; acteurs principaux, artistes et compagnie pour tous. Sans genre choisi, tous les champs sont permis. La liste des genres pourra s'allonger.
+- Les noms (auteurs, metteurs en scène, acteurs, artistes, premières parties, compagnies) restent des libellés, comme pour les films. Ils alimentent la **saisie prédictive** (OEU-16).
+- Le dédoublonnage (OEU-5) d'un spectacle repris de DATAtourisme se fait par son uuid DATAtourisme ; un spectacle saisi à la main, par le titre normalisé et le genre, avec confirmation de l'utilisateur.
 
 ### 3.3 Recherche et identification d'une œuvre
 
@@ -121,6 +137,21 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 | OEU-12 | Vidéo : « Partager » depuis l'app YouTube, Vimeo ou Dailymotion (ou tout texte contenant un lien) ouvre vulubu sur la recherche du lien ; un seul résultat ouvre directement une nouvelle fiche *à voir*, ou ma fiche si la vidéo est déjà dans ma liste | M |
 | OEU-13 | Vidéo : bouton « Regarder sur YouTube / Vimeo / Dailymotion » (page de l'œuvre, détail de ma fiche, fiche partagée), qui ouvre l'app de la plateforme ou le navigateur ; une vidéo indisponible le signale au-dessus | M |
 | OEU-10 | Livre : éditeur et collection (200 caractères au plus chacun). Saisis à la main (OEU-4, facultatifs) ou repris des fournisseurs (éditeur : Open Library et Google Books ; collection : la série d'Open Library, `series_name`). Affichés avec leur libellé (« Éditeur : », « Collection : ») sur le détail de mes fiches, la page de l'œuvre et la fiche partagée. Un utilisateur qui a une fiche (non supprimée) sur le livre complète un champ **vide** (crayon sur le détail de sa fiche et sur la page de l'œuvre, écran 14, en ligne seulement) ; une valeur déjà renseignée ne se remplace pas : « Signaler une information erronée » (SOC-8), et un modérateur la corrige (API ou admin Django). Décision 30, issue #39 | S |
+| OEU-14 | Spectacle : recherche par **un bout du titre** (2 caractères au moins) **et une ville**, les deux obligatoires. Le serveur cherche dans le catalogue local (titre, et commune d'un lieu d'une représentation) puis dans **DATAtourisme** (fêtes et manifestations de type spectacle, titre et commune filtrés). Chaque résultat affiche le titre, le genre, le lieu et la commune, et les prochaines dates. Choisir un résultat DATAtourisme **pré-remplit** le formulaire du spectacle (OEU-15), que l'utilisateur relit et complète avant d'enregistrer (issues #77 et #79) | S |
+| OEU-15 | Spectacle : formulaire de saisie, qu'il soit pré-rempli (OEU-14) ou vide (« introuvable ? saisir à la main », OEU-4). Titre et **une représentation avec son lieu** obligatoires ; genre, synopsis, durée, personnes du genre choisi, autres représentations (lieu, salle, date, heures) facultatifs. Le lieu se choisit parmi les lieux connus (OEU-17) ou se crée. Hors ligne, le spectacle, ses lieux et ses représentations sont créés localement et envoyés à la synchronisation (§ 6.3, issues #75, #78 et #79) | S |
+| OEU-16 | Spectacle : **saisie prédictive** des noms, par rôle : à partir de 2 caractères, les noms déjà saisis dans le catalogue pour ce rôle (auteur, metteur en scène, acteur, artiste, première partie, compagnie), les plus ressemblants puis les plus cités d'abord (10 au plus). Un nom inconnu se saisit librement. En ligne seulement ; hors ligne, le champ reste une saisie libre (issues #76 et #79) | S |
+| OEU-17 | Spectacle : choix du **lieu** par son nom, avec saisie prédictive sur les lieux connus (nom, commune) ; sinon création d'un lieu (nom obligatoire ; adresse, commune, site web facultatifs). Un lieu repris de DATAtourisme apporte son adresse, sa commune et ses coordonnées, mais **pas de nom** (l'API n'en donne pas) : vulubu propose le lieu connu le plus proche dans la même commune (100 m au plus), sinon l'utilisateur saisit le nom, aidé du nom du contact de la fiche DATAtourisme quand il y en a un (issues #76 et #79) | S |
+| OEU-18 | Spectacle : ajouter une représentation à un spectacle déjà catalogué (je l'ai vu dans un autre lieu ou à une autre date), depuis sa page ou ma fiche ; compléter un champ de personnes **vide**, par quelqu'un qui a une fiche sur ce spectacle (comme OEU-10). En ligne seulement. Remplacer une valeur reste aux modérateurs, sur signalement (SOC-8, motif `wrong_info`) (issues #75 et #80) | S |
+| OEU-19 | Spectacle : reprendre l'image d'une fiche DATAtourisme comme affiche, avec ses crédits et dans le respect de sa date de fin de droits | C |
+
+Règles de la recherche DATAtourisme (OEU-14) :
+
+1. Le serveur appelle `GET /v1/entertainmentAndEvent` avec la clé `DATATOURISME_API_KEY` (en-tête `X-API-Key`), jamais l'app. Sans clé configurée, seule la recherche locale répond.
+2. Filtres : `label[text]` sur le bout du titre, `isLocatedAt.address.addressLocality[text]` sur la ville, et les classes de spectacle de l'ontologie (`ShowEvent` et ses sous-classes, dont `TheaterEvent` et `Concert`). Champs demandés : libellé, types, thèmes, descriptions, représentations (`takesPlaceAt`), adresse et coordonnées, contact, producteur.
+3. Correspondance : titre ← `label` ; synopsis ← `shortDescription`, sinon `description` (2 000 caractères au plus), dans la langue de l'utilisateur sinon en français ; genre ← type (`TheaterEvent` → théâtre, `Concert` → concert), sinon thème (`Theatre`), sinon vide ; une représentation par entrée de `takesPlaceAt` (date de début, heures de début et de fin), 50 au plus, les plus proches d'aujourd'hui d'abord ; lieu ← adresse, code INSEE et coordonnées (OEU-17). DATAtourisme ne donne **ni auteur, ni metteur en scène, ni acteurs, ni première partie** : ils sont saisis par l'utilisateur, avec la saisie prédictive.
+4. Les réponses sont gardées **24 heures** dans le cache des fournisseurs (un agenda change vite), contre 30 jours pour les autres fournisseurs.
+5. Le quota de la clé est de 1 000 requêtes par heure pour tout le serveur. Une erreur 429 ou 5xx de DATAtourisme n'est pas relancée pendant la requête de l'utilisateur : la recherche locale répond seule, avec un message « DATAtourisme indisponible, réessayez plus tard ».
+6. Le producteur de la fiche (`hasBeenCreatedBy`, office de tourisme) est gardé avec le spectacle, pour l'attribution (§ 7).
 
 Règles du scan (OEU-3) :
 
@@ -150,6 +181,7 @@ Fournisseurs par type :
 | Livre | Open Library (`search.json`), Google Books | `covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false` (404 = pas de couverture) ; sans ISBN : `cover_i` de la recherche Open Library | Google Books, champ `imageLinks` (la plus grande taille) |
 | Film | **TMDB** (`search/movie`, `movie/{id}` avec `append_to_response=credits,external_ids`), langue `fr-FR` puis titre original | `poster_path` de TMDB, servi par `image.tmdb.org` (taille `w780`) ; l'affiche en français est préférée, sinon l'affiche originale | **OMDb**, recherche par id IMDb, champ `Poster` |
 | Série | **TMDB** (`search/tv`, `tv/{id}` avec `credits,external_ids`) | `poster_path` de TMDB (taille `w780`) | **TVmaze** (`search/shows`, `shows/{id}`), champ `image.original` |
+| Spectacle | **DATAtourisme** (`entertainmentAndEvent`, OEU-14) et catalogue local | aucun en v1 : visuel généré (VIS-3) ou téléversé (VIS-4) ; l'image de DATAtourisme viendra plus tard (OEU-19) | |
 
 Règles de récupération (côté serveur, tâche procrastinate, queue `artwork`) :
 
@@ -199,6 +231,9 @@ Champs spécifiques :
 | Série | saisons vues | liste de numéros de saison (ex. 1, 2, 3), bornée par le nombre de saisons connu | non (vide = toute la série) |
 | Série | support | télévision / streaming / DVD ou Blu-ray | non |
 | Série | version | VO / VF / VOST | non |
+| Spectacle | représentation | une des représentations du spectacle : celle où je suis allé, ou où je compte aller | non |
+
+- Spectacle : choisir une représentation datée et passée propose sa date comme date de fin, sans l'imposer. Une représentation supprimée du catalogue laisse la fiche intacte, sans représentation.
 
 Règles des notes :
 
@@ -274,7 +309,8 @@ Le modèle de données détaillé (tables PostgreSQL, colonnes, contraintes, ind
 En résumé :
 
 - `catalog_work` porte le tronc commun des œuvres. Il y a une table de détails par type (`catalog_book_details`, `catalog_film_details`, `catalog_series_details`), dont la cohérence avec le type de l'œuvre est garantie par une clé étrangère composite `(work_id, work_type)`.
-- `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours).
+- Un spectacle a sa table de détails (`catalog_show_details`), ses représentations (`catalog_show_performance`), chacune dans un lieu partagé (`catalog_venue`). Les noms de personnes des spectacles sont recopiés dans un dictionnaire par rôle (`catalog_name_suggestion`) pour la saisie prédictive.
+- `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours, 24 heures pour DATAtourisme).
 - `entries_entry` porte les fiches : identifiant UUID généré par l'app, deux notes `smallint` de 0 à 5 facultatives (`NULL` = non notée), date de fin facultative, champs spécifiques au type contrôlés par des contraintes `CHECK`, suppression logique (`deleted_at`) et `updated_at` comme curseur de synchronisation.
 - `accounts_user` est un modèle utilisateur Django personnalisé (connexion par e-mail), `accounts_profile` porte le pseudo et la visibilité par défaut. Les tables `social_*` portent les abonnements, les blocages et les signalements.
 - Les tables `bibliographies_*` portent les bibliographies, leurs auteurs, leurs œuvres ordonnées et leurs tags (§ 3.8).
@@ -283,7 +319,7 @@ En résumé :
 
 Préfixe `/api/v1/`, JSON, authentification `Authorization: Bearer <access>` (djangorestframework-simplejwt). Le contrat détaillé (OpenAPI générée par drf-spectacular) se trouvera dans `docs/api.md`.
 
-Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le contenu dépend de `type`. Une fiche est renvoyée avec ses champs communs et les champs spécifiques de son type.
+Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le contenu dépend de `type`. Un spectacle porte en plus `performances`, triées par date (les représentations sans date en dernier), chacune avec son lieu (`venue`). Une fiche est renvoyée avec ses champs communs et les champs spécifiques de son type.
 
 | Méthode | Route | Rôle |
 |---|---|---|
@@ -298,11 +334,15 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET/POST | `recommendations/` | mes recommandations reçues en attente, des plus récentes aux plus anciennes (200 au plus ; ni expéditeur inactif ni blocage) / recommander `{"work_id", "recipients": [pseudos], "message"?}` → 201 `{"sent"}`. Un destinataire qui a déjà l'œuvre en attente de ma part est ignoré mais compté ; un pseudo qui n'est pas un abonnement mutuel refuse tout l'envoi (`not_mutual`), tout comme le dépassement du plafond quotidien (`daily_limit`) (SOC-10) |
 | GET | `recommendations/count/` | `{"pending"}`, le badge |
 | POST | `recommendations/{id}/accept/`, `recommendations/{id}/decline/` | accepter (l'œuvre est déjà dans ma liste) / refuser une de mes recommandations en attente (204 ; 404 sinon). Enregistrer une fiche sur l'œuvre (`PUT entries/{uuid}/`) accepte aussi ses recommandations en attente |
-| GET | `works/lookup/?type=book\|film\|series\|video&q=` (ou `&isbn=` pour un livre, `&url=` pour une vidéo, obligatoire) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) ; une vidéo déjà cataloguée est rendue sans appel à sa plateforme (OEU-11) |
-| (en-tête) | toutes les routes | `X-Vulubu-Types: book,film,series,video` : les types connus de l'app. Sans cet en-tête (app antérieure à la v0.7.17), le serveur ne renvoie que livres, films et séries : listes, fil, classements, boîte de réception, synchronisation et compteurs du profil les omettent, une œuvre ou une fiche d'un autre type donne 404 |
-| POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
+| GET | `works/lookup/?type=book\|film\|series\|video\|show&q=` (ou `&isbn=` pour un livre, `&url=` pour une vidéo, obligatoire ; `&city=` obligatoire pour un spectacle) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) ; une vidéo déjà cataloguée est rendue sans appel à sa plateforme (OEU-11). Spectacle : `q` de 2 caractères au moins et `city` (`city_required` sinon) ; chaque résultat porte son genre, ses représentations (lieu proposé ou adresse, dates) et `datatourisme_uuid`, ou l'id de l'œuvre s'il est déjà catalogué ; `provider_unavailable: true` quand DATAtourisme n'a pas répondu (OEU-14) |
+| (en-tête) | toutes les routes | `X-Vulubu-Types: book,film,series,video,show` : les types connus de l'app. Sans cet en-tête (app antérieure à la v0.7.17), le serveur ne renvoie que livres, films et séries : listes, fil, classements, boîte de réception, synchronisation et compteurs du profil les omettent, une œuvre ou une fiche d'un autre type donne 404. De même, une app qui n'annonce pas `show` ne reçoit aucun spectacle |
+| POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel. Spectacle : `details` (genre, personnes, durée, `datatourisme_uuid`) et `performances` (au moins une, chacune avec `id` choisi par l'app, `venue_id`, `hall`, `starts_on`, `starts_at`, `ends_at`), sinon `performance_required` ; un `datatourisme_uuid` déjà catalogué renvoie l'œuvre existante (200), à laquelle les représentations nouvelles sont ajoutées |
+| POST | `works/{id}/performances/` | ajouter une représentation à un spectacle (OEU-18) : `{"id", "venue_id", "hall"?, "starts_on"?, "starts_at"?, "ends_at"?}` ; idempotent sur `id` (201 puis 200) ; une représentation identique (même lieu, date et heure) renvoie l'existante (`already_exists`, 200) ; `not_a_show` pour un autre type |
+| GET/POST | `venues/?q=&city=` | lieux connus dont le nom ressemble à `q` (2 caractères au moins), filtrés par commune si `city` est donnée, 10 au plus (OEU-17) / créer un lieu `{"id", "name", "street_address"?, "postal_code"?, "city"?, "insee"?, "latitude"?, "longitude"?, "website"?, "datatourisme_uuid"?}` ; idempotent sur `id` ; un `datatourisme_uuid` déjà connu renvoie le lieu existant (200) |
+| GET | `venues/nearby/?insee=&lat=&lon=` | le lieu connu le plus proche dans la commune, à 100 m au plus, ou 204 (OEU-17) |
+| GET | `names/suggest/?role=playwright\|director\|cast\|performer\|opening_act\|company&q=` | saisie prédictive (OEU-16) : 10 noms au plus pour ce rôle, `q` de 2 caractères au moins, sans accents ni casse ; aucun lien avec les comptes qui les ont saisis |
 | GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) des comptes actifs ; le nombre de lecteurs ne compte que les fiches terminées |
-| PATCH | `works/{id}/` | OEU-10 : `{"details": {"publisher"?, "collection"?}}`, livre seulement (`not_a_book`) ; 403 sans fiche non supprimée sur ce livre, sauf pour le staff ; un utilisateur ne remplit qu'un champ vide (`already_set` sinon, une valeur vide est ignorée), le staff remplace ou efface ; renvoie l'œuvre comme le GET |
+| PATCH | `works/{id}/` | OEU-18 : pour un spectacle, `{"details": {"playwrights"?, "directors"?, "cast_members"?, "performers"?, "opening_acts"?, "company"?}}` sous la même règle (champ vide seulement, sauf pour le staff). OEU-10 : `{"details": {"publisher"?, "collection"?}}`, livre seulement (`not_a_book`) ; 403 sans fiche non supprimée sur ce livre, sauf pour le staff ; un utilisateur ne remplit qu'un champ vide (`already_set` sinon, une valeur vide est ignorée), le staff remplace ou efface ; renvoie l'œuvre comme le GET |
 | GET | `works/{id}/entries/?cursor=` | fiches visibles sur cette œuvre (avec leur note partagée), les plus récentes d'abord |
 | POST | `works/{id}/artwork/` | téléverser un visuel (VIS-4) |
 | GET | `entries/?since=<curseur>` puis `&after=<next>` | mes fiches modifiées depuis le curseur, suppressions comprises (synchronisation) ; réponse `{results, cursor, next}`, chaque fiche avec son œuvre (`work`) et `deleted` |
@@ -334,7 +374,7 @@ Conventions :
 
 - Pagination par curseur, 20 éléments par page : réponse `{results, next}`, `next` (opaque) à repasser en `cursor` ; tri du plus récent au plus ancien sur `(created_at, id)`.
 - Erreurs au format `{"detail": "...", "code": "..."}`, avec les codes HTTP standards.
-- Limitation de débit DRF : `works/lookup` à 30 requêtes par minute et par utilisateur, authentification à 10 par minute et par IP.
+- Limitation de débit DRF : `works/lookup` à 30 requêtes par minute et par utilisateur (dont 10 pour `type=show`, à cause du quota de DATAtourisme), `names/suggest` et `venues/` à 60, authentification à 10 par minute et par IP.
 - Les URL de visuel renvoyées sont absolues et immuables (nom de fichier = hash du contenu), donc cacheables indéfiniment.
 
 ## 6. Application Android
@@ -357,16 +397,16 @@ Conventions :
 | URL de l'API | `BuildConfig.API_BASE_URL`, lue par Gradle dans la propriété `vulubu.apiBaseUrl` (`gradle.properties`, `local.properties` ou `-P`). Défaut de la variante release : `https://vulubu.quiedeville.org/api/v1/`. En debug, on peut viser un serveur local (`http://10.0.2.2:8000/api/v1/`). Jamais en dur dans le code Kotlin. |
 | Version | `android/app/version.properties` (major/minor/patch/build), incrémenté par `assembleDebug/Release` ; `-PskipVersionBump` en CI |
 
-Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`). Les écrans communs (liste, fiche, notes, classements) ne dépendent que du tronc commun ; seuls les blocs « caractéristiques » et « champs spécifiques » ont une variante par type.
+Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`, `Video`, `Show`). Les écrans communs (liste, fiche, notes, classements) ne dépendent que du tronc commun ; seuls les blocs « caractéristiques » et « champs spécifiques » ont une variante par type.
 
 ### 6.2 Écrans
 
 1. **Accueil / connexion** : « Continuer avec Google » (choix du pseudo au premier passage), inscription, connexion par e-mail, mot de passe oublié.
-2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries / Vidéos* (de même dans le fil, les classements et les statistiques), filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ». La barre du haut ne garde que synchroniser, trier et filtrer.
-3. **Ajouter** : choix du type (livre, film, série, vidéo), puis champ de recherche ; pour une vidéo, un champ « Lien de la vidéo » et le bouton « Trouver la vidéo », sans saisie manuelle (OEU-11, OEU-12) ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
-4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
+2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries / Vidéos / Spectacles* (de même dans le fil, les classements et les statistiques), filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ». La barre du haut ne garde que synchroniser, trier et filtrer.
+3. **Ajouter** : choix du type (livre, film, série, vidéo, spectacle), puis champ de recherche ; pour une vidéo, un champ « Lien de la vidéo » et le bouton « Trouver la vidéo », sans saisie manuelle (OEU-11, OEU-12) ; pour un spectacle, deux champs, « Titre » et « Ville », tous deux obligatoires, et des résultats qui montrent genre, lieu et prochaines dates ; un résultat ou « introuvable ? saisir à la main » ouvre l'écran 15 (OEU-14) ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
+4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues, représentation d'un spectacle), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule ; dans la barre du haut, la page de l'œuvre, modifier et supprimer ; pour un livre, éditeur et collection avec un crayon tant que l'un manque (OEU-10, écran 14) ; en bas de l'écran, pour un livre, les liens « Acheter en librairie indépendante » (OEU-9), puis un bouton « Recommander » (SOC-10, écran 12), sauf pour une œuvre saisie hors ligne que le serveur ne connaît pas encore.
-6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), pour un livre, éditeur et collection (crayon tant que l'un manque si le livre est dans ma liste, écran 14) et « Signaler une information erronée » (OEU-10), liens vers les librairies indépendantes pour un livre (OEU-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12). Pour une vidéo : miniature au format 16/9, plateforme et durée, bouton « Regarder sur… » (OEU-13), aussi sur les écrans 5 et 11.
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), pour un livre, éditeur et collection (crayon tant que l'un manque si le livre est dans ma liste, écran 14) et « Signaler une information erronée » (OEU-10), liens vers les librairies indépendantes pour un livre (OEU-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12). Pour une vidéo : miniature au format 16/9, plateforme et durée, bouton « Regarder sur… » (OEU-13), aussi sur les écrans 5 et 11. Pour un spectacle : genre, personnes avec leur libellé (« Mise en scène : », « Première partie : »…), compagnie, durée, puis la liste des représentations (lieu et commune, salle, date et heure, « annulée »), les prochaines d'abord, avec « Ajouter une représentation » (OEU-18) ; un crayon complète une personne manquante si le spectacle est dans ma liste ; mention du producteur DATAtourisme en bas de page (§ 7). Personnes et représentations aussi sur les écrans 5 et 11.
 7. **Fil** : fiches des comptes suivis, filtre par type ; dans la barre du haut, la boîte de réception des recommandations avec son badge (écran 13), qu'on retrouve aussi sur l'onglet *Fil* ; sur chaque fiche, le bouton divisé « + à lire / à voir ▾ » pour ajouter l'œuvre à ma liste (SOC-9). Toucher une fiche ouvre l'écran 11 ; le visuel et le titre ouvrent l'œuvre, l'auteur ouvre son profil.
 8. **Classements** : mon top et top communautaire, par type.
 9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches (avec le bouton divisé de SOC-9). Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
@@ -375,12 +415,13 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 12. **Recommander** (depuis la page d'une œuvre ou le détail d'une de mes fiches) : abonnements mutuels à cocher, message facultatif (compteur sur 280), « Envoyer » ; sans abonnement mutuel, un texte explique qu'il en faut un (SOC-10).
 13. **Recommandations reçues** (depuis le fil) : expéditeur, date, œuvre (visuel, type, auteur ou réalisateur, année), message ; « Refuser » et « Accepter » (ou « Dans votre liste : &lt;statut&gt; » et « OK ») ; menu « Signaler » et « Bloquer &lt;pseudo&gt; ». Après le formulaire d'« Accepter », retour à cet écran.
 14. **Compléter l'éditeur et la collection** (depuis le crayon des écrans 5 et 6) : un champ par valeur manquante ; une valeur déjà renseignée est affichée sans être modifiable, avec « Signaler une information erronée » ; en ligne seulement (message d'erreur hors ligne) ; après l'envoi, la copie locale de l'œuvre prend les nouvelles valeurs (OEU-10).
+15. **Saisie d'un spectacle** (depuis l'écran 3) : titre, genre (liste), synopsis, durée ; les champs de personnes du genre choisi (tous si aucun), chacun une liste de noms avec saisie prédictive (OEU-16) ; la liste des représentations, au moins une, chacune avec son lieu (saisie prédictive sur les lieux connus ou « Nouveau lieu », OEU-17), sa salle, sa date et ses heures ; « Enregistrer » crée le spectacle puis ouvre le formulaire d'une nouvelle fiche *à voir*, la représentation déjà choisie si le spectacle n'en a qu'une. Pré-rempli depuis un résultat DATAtourisme, l'écran signale ce qui vient de DATAtourisme et ce qui reste à saisir (personnes, nom du lieu). Écran et pas boîte de dialogue, comme l'écran 14.
 
 ### 6.3 Hors ligne et synchronisation
 
 - Toute écriture se fait d'abord dans Room, avec un indicateur `syncState` (`synced`, `pending`, `deleting`).
 - Exception : les bibliographies (§ 3.8) passent directement par l'API, sans copie dans Room, en v1.
-- Le worker de synchronisation envoie d'abord les œuvres saisies à la main hors ligne (`POST works/` avec l'identifiant choisi par l'app ; si le serveur répond avec une œuvre déjà cataloguée, les fiches sont rattachées à celle-ci), puis les fiches `pending` (`PUT`, idempotent) et les suppressions (`DELETE`), puis tire `entries/?since=`.
+- Le worker de synchronisation envoie d'abord les lieux créés hors ligne (`POST venues/` avec l'identifiant choisi par l'app ; un lieu déjà connu remplace le local dans les représentations), puis les œuvres saisies à la main hors ligne (`POST works/` avec l'identifiant choisi par l'app, et pour un spectacle ses représentations ; si le serveur répond avec une œuvre déjà cataloguée, les fiches sont rattachées à celle-ci), puis les représentations ajoutées hors ligne à un spectacle connu (`POST works/{id}/performances/`), puis les fiches `pending` (`PUT`, idempotent) et les suppressions (`DELETE`), puis tire `entries/?since=`.
 - Le curseur `since` est le `updated_at` de la dernière fiche reçue ; le serveur le recule d'une minute (les écritures concurrentes ne sont jamais perdues, l'app fusionne les doublons). Une page pleine renvoie `next`, à passer en `after` : la pagination se fait sur `(updated_at, id)`, sans recouvrement.
 - Une fiche locale `pending` ou `deleting` n'est pas écrasée par la version tirée : elle est plus récente et sera envoyée au prochain passage. Une fiche refusée par le serveur (400) reste locale, avec la raison affichée sur la fiche.
 - Une fiche jamais envoyée et supprimée est simplement effacée de Room. À la connexion d'un autre compte, les données locales sont effacées.
@@ -418,7 +459,7 @@ Comme dans batosurlo : la langue source est l'**anglais** (`res/values/strings.x
 | Performance | p95 inférieur à 300 ms sur les routes de lecture de l'API, hors `works/lookup`, à vérifier par Gatling ; liste de 500 fiches fluide (LazyColumn, pagination Room) |
 | Sécurité | HTTPS obligatoire ; JWT access 15 min / refresh 30 jours avec rotation ; visibilité contrôlée côté serveur et testée ; images téléversées revérifiées (type réel, taille ≤ 5 Mo, ré-encodées) ; aucun secret dans le dépôt ; Semgrep en CI |
 | Vie privée | RGPD : export, suppression du compte (fiches supprimées, œuvres du catalogue conservées sans `created_by`), pas de tracker tiers |
-| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, métadonnées et miniatures (en lien) de YouTube, Vimeo et Dailymotion, dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
+| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, métadonnées et miniatures (en lien) de YouTube, Vimeo et Dailymotion, données des spectacles de DATAtourisme (Licence Ouverte Etalab 2.0 : mention « Source : DATAtourisme » et du producteur de la fiche sur la page d'un spectacle repris, et dans « À propos »), dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
 | Disponibilité | l'application reste utilisable hors ligne pour ses propres fiches |
 | Accessibilité | contentDescription sur les visuels et les notes (« note objective : 4 sur 5 »), tailles de police dynamiques, contraste Material 3 |
 
@@ -427,9 +468,9 @@ Comme dans batosurlo : la langue source est l'**anglais** (`res/values/strings.x
 - Code dans `server/` : `manage.py`, projet `server/vulubu/` (settings, urls, `android_version.py`), apps Django à côté. Les commandes se lancent depuis `server/` (`uv run python manage.py …`).
 - Python 3.12+, Django, Django REST Framework, simplejwt, django-cors-headers, procrastinate (tâches de fond : visuels, e-mails, purges), Pillow, **PostgreSQL 18** (extensions `pg_trgm` et `unaccent`, à installer avant la première migration : voir le README). Dépendances gérées par uv, avec un `requirements.txt` épinglé pour la CI.
 - Apps Django : `accounts`, `catalog` (œuvres, détails par type, visuels, lookup), `entries` (fiches), `bibliographies` (bibliographies, § 3.8), `social` (follow, feed, rankings), `stats` (API de l'app d'admin).
-- Dans `catalog`, un **fournisseur** par source (`OpenLibraryProvider`, `GoogleBooksProvider`, `TmdbMovieProvider`, `TmdbTvProvider`, `OmdbProvider`, `TvmazeProvider`) derrière une interface commune (`search`, `details`, `artwork_url`). Une chaîne de fournisseurs par type, définie dans les settings.
+- Dans `catalog`, un **fournisseur** par source (`OpenLibraryProvider`, `GoogleBooksProvider`, `TmdbMovieProvider`, `TmdbTvProvider`, `OmdbProvider`, `TvmazeProvider`, `DatatourismeProvider`) derrière une interface commune (`search`, `details`, `artwork_url`). Une chaîne de fournisseurs par type, définie dans les settings. La recherche d'un spectacle reçoit aussi la ville (OEU-14) ; l'URL de base de DATAtourisme (`DATATOURISME_API_BASE_URL`, défaut `https://api.datatourisme.fr/v1`) est une valeur de configuration.
 - Visuels sur le **disque local** du serveur (`MEDIA_ROOT/artwork/`, nom de fichier = hash du contenu), servis directement par nginx avec un cache long (`Cache-Control: immutable`). Ils sont inclus dans la sauvegarde du serveur, avec la base.
-- `settings.dist.py` commité, `settings.py` local non commité ; variables `.env.example` (`DJANGO_SECRET_KEY`, `DB_*`, `SITE_URL`, `ALLOWED_HOSTS`, `GOOGLE_BOOKS_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`).
+- `settings.dist.py` commité, `settings.py` local non commité ; variables `.env.example` (`DJANGO_SECRET_KEY`, `DB_*`, `SITE_URL`, `ALLOWED_HOSTS`, `GOOGLE_BOOKS_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`, `DATATOURISME_API_KEY`).
 - Le domaine est une **valeur de configuration**, jamais écrite en dur dans le code. En production : `SITE_URL=https://vulubu.quiedeville.org` et `ALLOWED_HOSTS=vulubu.quiedeville.org`. Les URL absolues renvoyées par l'API (visuels, avatars) et les liens des e-mails sont construits à partir de `SITE_URL`.
 - Queues procrastinate : `default` (e-mails, purges) et `artwork` (appels aux fournisseurs de métadonnées et de visuels).
 - Déploiement comme batosurlo : gunicorn + service systemd + nginx (qui sert `/media/` directement). Fichiers dans `deploy/`.
@@ -452,7 +493,8 @@ Le tout est calqué sur batosurlo.
 - Chaque app a ses tests : modèles, sérialiseurs, permissions et **matrice de visibilité** (privée / abonnés / publique × auteur / abonné / autre / anonyme), synchronisation (`since`, suppressions, idempotence de `PUT`), tâches de visuel.
 - **Les trois types sont testés** : création et dédoublonnage d'une œuvre par type, refus d'un champ spécifique hors de son type (contraintes et sérialiseurs), classements qui ne mélangent pas les types.
 - Les routes `admin/*` sont testées pour vérifier qu'elles sont refusées à un compte non staff (403) et à un anonyme (401).
-- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze, YouTube, Vimeo, Dailymotion) est simulé avec des réponses enregistrées dans des fixtures JSON et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
+- **Les spectacles sont testés** : un spectacle sans représentation est refusé, une représentation sans lieu aussi ; champs de personnes refusés hors de leur genre ; dédoublonnage par uuid DATAtourisme (œuvre et lieu) ; fiche dont la représentation appartient à un autre spectacle refusée (clé composite) ; saisie prédictive alimentée à l'enregistrement et sans fuite d'identité.
+- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze, YouTube, Vimeo, Dailymotion, DATAtourisme) est simulé avec des réponses enregistrées dans des fixtures JSON et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
 - Fixture `test_data` (livres, films et séries) pour Gatling et le développement local.
 
 ### 9.3 Tests Android
@@ -536,6 +578,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 31 | 2026-12-27 | Vidéos (issue #17) | Trois plateformes aux liens stables (YouTube, Vimeo, Dailymotion), reconnues par motif d'URL ; une vidéo n'existe que par son lien, sans saisie manuelle. YouTube Data API facultative (1 unité de quota par vidéo) : sans clé ou hors quota, oEmbed suffit pour créer l'œuvre, la durée et la date viennent à la vérification de nuit. Miniature en lien, jamais stockée. Une tâche de nuit (3 h 30, 200 vidéos, les moins récemment vérifiées d'abord) marque les vidéos supprimées ou privées sans les retirer : les fiches restent. Les anciennes apps plantent sur un type inconnu : le serveur filtre selon l'en-tête `X-Vulubu-Types` plutôt que d'imposer une mise à jour. Les fiches d'une vidéo ont les quatre statuts et aucun champ propre |
 
 | 32 | 2026-12-27 | Bibliographies (issue #59) | Listes d'œuvres du catalogue, **co-éditées** par des utilisateurs (pas des noms libres), ordonnées, avec un commentaire par œuvre et **50 œuvres au plus**, plafond tenu par la base (positions de 0 à 49, uniques). Visibilité à **deux niveaux** seulement (*privée*, *publique*). La note privée et les tags appartiennent à la bibliographie et sont partagés par ses auteurs ; les tags sont séparés de ceux des fiches. En ligne seulement en v1, pour éviter les conflits de synchronisation entre co-auteurs. Nouvelle app Django `bibliographies`. L'onglet remplace *Classements* dans la barre du bas |
+| 33 | 2026-12-27 | Spectacles (issue #74) | Nouveau type d'œuvre `show`, pour profiter des fiches, notes, recommandations et bibliographies sans rien changer. **Une œuvre par spectacle**, tournée comprise : le **lieu** est porté par chaque **représentation**, pas par le spectacle, et seuls le titre et une représentation avec son lieu sont obligatoires (la date est facultative). Lieu partagé entre spectacles (table à part), parce qu'il est réutilisé et dédoublonné, alors que les personnes restent des libellés (`text[]`), comme pour les films. Pour la saisie prédictive, un **dictionnaire de noms par rôle** plutôt qu'une recherche dans les tableaux. Recherche dans **DATAtourisme** par bout du titre **et** ville, côté serveur (clé, quota de 1 000 requêtes par heure, cache de 24 heures) : constaté sur 100 fiches `TheaterEvent`, DATAtourisme donne titre, dates, adresse géolocalisée et producteur, rarement le genre exact (le type `TheaterEvent` manque à Brest, où les pièces sont des `ShowEvent`), et jamais le nom du lieu ni les personnes. Genre (`kind`) en liste ouverte, à allonger ; les champs de théâtre servent aussi à l'opéra et à la comédie musicale. Pas d'image DATAtourisme en v1 (crédits et dates de fin de droits à respecter) |
 
 ### 11.2 Questions ouvertes
 
@@ -563,4 +606,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.18 | 2026-12-27 | Type vidéo : YouTube, Vimeo, Dailymotion, ajout par lien ou par partage, bouton « Regarder sur… », vérification de nuit, filtrage des anciennes apps (§ 3.2, OEU-11 à 13, VIS-6, § 5, § 6.3, écrans 2, 3, 5, 6 et 11, décision 31, issue #17) | [specifications-v0.18.md](specifications-history/specifications-v0.18.md) |
 | v0.19 | 2026-12-27 | Bibliographies : liste d'œuvres co-éditée, ordonnée et commentée, notes publique et privée, tags, recherche ; onglet à la place de *Classements* (§ 3.8, § 4, § 8, décision 32, issues #59 et #60) | [specifications-v0.19.md](specifications-history/specifications-v0.19.md) |
 | v0.20 | 2026-12-27 | API des bibliographies : création, lecture, modification, suppression, bibliographies d'un utilisateur, export RGPD ; plafond de 100 par auteur, suppression par le créateur (BIB-2, BIB-6, § 3.8, § 5, issue #61) | [specifications-v0.20.md](specifications-history/specifications-v0.20.md) |
-| v0.21 | 2026-12-27 | Œuvres d'une bibliographie : ajout, commentaire, retrait, réordonnancement, et bibliographies qui contiennent déjà une œuvre (BIB-3, § 3.8, § 5, issue #62) | version actuelle |
+| v0.21 | 2026-12-27 | Œuvres d'une bibliographie : ajout, commentaire, retrait, réordonnancement, et bibliographies qui contiennent déjà une œuvre (BIB-3, § 3.8, § 5, issue #62) | [specifications-v0.21.md](specifications-history/specifications-v0.21.md) |
+| v0.22 | 2026-12-27 | Spectacles : type `show`, représentations et lieux, recherche DATAtourisme par titre et ville, saisie prédictive des personnes, écran 15 (§ 1, § 3.2, OEU-14 à 19, § 3.5, § 4, § 5, § 6, § 7, § 8, § 9.2, décision 33, issues #74 à #80) | version actuelle |
