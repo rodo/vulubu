@@ -603,7 +603,10 @@ private fun AppNavHost(
                     }
                 },
                 onBack = { navController.popBackStack() },
-                onWork = { navController.navigate(Routes.work(it)) }
+                onWork = { navController.navigate(Routes.work(it)) },
+                onRecommend = { workId, title ->
+                    navController.navigate(Routes.recommend(workId, title))
+                }
             )
         }
     }

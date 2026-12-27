@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,7 +63,8 @@ fun EntryDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
-    onWork: ((String) -> Unit)? = null
+    onWork: ((String) -> Unit)? = null,
+    onRecommend: ((id: String, title: String) -> Unit)? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     Scaffold(
@@ -83,6 +85,15 @@ fun EntryDetailScreen(
                             onWork(item.work.id)
                         }, modifier = Modifier.testTag("work-page")) {
                             Icon(Icons.Filled.Groups, stringResource(R.string.action_work_page))
+                        }
+                    }
+                    // SOC-10: not for a work typed in offline that the server does not know yet.
+                    if (item != null && onRecommend != null && item.work.syncState == "synced") {
+                        IconButton(
+                            onClick = { onRecommend(item.work.id, item.work.title) },
+                            modifier = Modifier.testTag("recommend")
+                        ) {
+                            Icon(Icons.Filled.Share, stringResource(R.string.action_recommend))
                         }
                     }
                     if (item != null) {
