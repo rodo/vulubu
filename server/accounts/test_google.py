@@ -103,7 +103,12 @@ class GoogleSignInTests(VulubuTestCase):
     def test_without_client_id_google_sign_in_is_off(self):
         with mock.patch(VERIFY) as verify:
             response = self.client.post(self.url, {'id_token': 'token'}, format='json')
+            empty = self.client.post(self.url, {}, format='json')
         self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()['code'], 'google_disabled')
+        self.assertEqual(response.json()['detail'], 'Google sign-in is not available right now.')
+        # Checked before the body: an empty request does not hide a missing configuration.
+        self.assertEqual(empty.status_code, 404)
         verify.assert_not_called()
 
     def test_password_login_is_refused_for_a_google_account(self):

@@ -59,6 +59,7 @@ class GoogleSignInView(AuthThrottleMixin, APIView):
     """CPT-5: log in (or sign up) with the Google ID token given by Credential Manager."""
 
     MESSAGES = {
+        'google_disabled': gettext_lazy('Google sign-in is not available right now.'),
         'invalid_google_token': gettext_lazy('Google sign-in failed, try again.'),
         'google_email_not_verified': gettext_lazy('Your Google account has no verified e-mail address.'),
         'google_account_mismatch': gettext_lazy('This account is linked to another Google account.'),
@@ -72,6 +73,9 @@ class GoogleSignInView(AuthThrottleMixin, APIView):
 
     @extend_schema(request=GoogleSignInSerializer, responses={200: GoogleTokenSerializer, 201: GoogleTokenSerializer})
     def post(self, request):
+        # The configuration first: a request to a server without client ID says so, whatever its body.
+        if not settings.GOOGLE_OAUTH_CLIENT_ID:
+            raise NotFound(self.MESSAGES['google_disabled'], code='google_disabled')
         serializer = GoogleSignInSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -81,7 +85,7 @@ class GoogleSignInView(AuthThrottleMixin, APIView):
         except services.GoogleSignInError as e:
             message = self.MESSAGES.get(e.code, '')
             if e.code == 'google_disabled':
-                raise NotFound(code='google_disabled') from None
+                raise NotFound(message, code='google_disabled') from None
             if e.code in ('invalid_google_token', 'account_disabled'):
                 raise AuthenticationFailed(message, code=e.code) from None
             raise ValidationError({'non_field_errors': [message]}, code=e.code) from None

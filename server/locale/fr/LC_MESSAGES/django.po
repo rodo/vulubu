@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 00:53+0100\n"
+"POT-Creation-Date: 2026-12-27 01:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -223,31 +223,35 @@ msgstr ""
 "l'application."
 
 #: accounts/views.py:62
+msgid "Google sign-in is not available right now."
+msgstr "La connexion Google n'est pas disponible pour le moment."
+
+#: accounts/views.py:63
 msgid "Google sign-in failed, try again."
 msgstr "La connexion Google a échoué, réessayez."
 
-#: accounts/views.py:63
+#: accounts/views.py:64
 msgid "Your Google account has no verified e-mail address."
 msgstr "Votre compte Google n'a pas d'adresse e-mail vérifiée."
 
-#: accounts/views.py:64
+#: accounts/views.py:65
 msgid "This account is linked to another Google account."
 msgstr "Ce compte est relié à un autre compte Google."
 
-#: accounts/views.py:65
+#: accounts/views.py:66
 msgid "Choose a pseudo to create your account."
 msgstr "Choisissez un pseudo pour créer votre compte."
 
-#: accounts/views.py:66
+#: accounts/views.py:67
 msgid "This account is disabled."
 msgstr "Ce compte est désactivé."
 
 #
-#: accounts/views.py:163
+#: accounts/views.py:167
 msgid "Wrong password."
 msgstr "Mot de passe incorrect."
 
-#: accounts/views.py:165
+#: accounts/views.py:169
 msgid "Type your pseudo to confirm."
 msgstr "Saisissez votre pseudo pour confirmer."
 
