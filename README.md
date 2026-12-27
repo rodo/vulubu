@@ -6,6 +6,13 @@ Suivre, noter et partager les **livres**, **films** et **séries** : à lire ou 
 - Modèle de données : [docs/data-model.md](docs/data-model.md)
 - Tests de charge : [docs/gatling.md](docs/gatling.md) · Analyse statique : [docs/semgrep.md](docs/semgrep.md)
 
+## Relire les textes et les traductions
+
+Pas besoin d'être développeur pour améliorer les textes de l'application : ils sont rangés dans des fichiers
+`strings.xml` (un par langue, l'anglais servant de référence) que l'on peut modifier directement depuis GitHub.
+Le guide [docs/traductions.md](docs/traductions.md) explique où se trouvent ces fichiers, comment proposer une
+correction et les quelques pièges à éviter (apostrophes, marqueurs comme `%d`, pluriels).
+
 ## Mise en place du dépôt
 
 ```bash
