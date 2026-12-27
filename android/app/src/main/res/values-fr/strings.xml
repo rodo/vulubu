@@ -31,7 +31,7 @@
     <string name="entries_title">Mes fiches</string>
     <string name="error_network">Pas de connexion réseau. Réessayez plus tard.</string>
     <string name="error_unknown">Une erreur est survenue. Réessayez plus tard.</string>
-    <string name="field_author">Auteur</string>
+    <string name="field_author">Auteurice</string>
     <string name="field_authors">Auteurs</string>
     <string name="field_comma_separated">Séparés par des virgules</string>
     <string name="field_creators">Créateurs</string>
