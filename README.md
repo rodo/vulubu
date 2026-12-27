@@ -83,8 +83,8 @@ mvn gatling:test -DbaseUrl=http://localhost:8000
 | Workflow | Rôle |
 |---|---|
 | `tests.yml` | tests Django + couverture (PostgreSQL 18) |
-| `android.yml` | traductions, build, tests, couverture JaCoCo, ktlint, lint ; tests de navigation à part |
-| `semgrep.yml` | règles maison `.semgrep/` |
+| `android.yml` | traductions, build, tests, couverture JaCoCo, ktlint, lint ; tests de navigation à part ; jobs sautés (*skipped*) sur une PR qui ne touche pas `android/` |
+| `semgrep.yml` | règles maison `.semgrep/` (pas lancé si seuls `docs/`, des `.md` ou `system/` changent) |
 | `gatling.yml` | tests de charge sur chaque PR serveur |
 | `release.yml` | tag et release GitHub à partir de `version.properties` |
 
