@@ -1,0 +1,276 @@
+#!/usr/bin/perl
+# -*- perl -*-
+
+=head1 NAME
+
+vulubu_ - Munin wildcard plugin graphing the activity of a vulubu server
+
+=head1 CONFIGURATION
+
+Link it once per group (see README.md):
+
+  ln -s /path/to/system/munin/vulubu_ /etc/munin/plugins/vulubu_accounts
+
+Groups: accounts, social, entries, catalog, providers.
+
+Settings, in /etc/munin/plugin-conf.d/vulubu (never in this file):
+
+  [vulubu_*]
+  user munin
+  env.dbname vulubu
+  env.dbuser vulubu_munin
+  env.dbhost localhost      # optional, default: Unix socket
+  env.dbport 5432           # optional
+  env.PGPASSFILE /etc/munin/vulubu.pgpass   # optional, when a password is needed
+
+The role only needs the SELECT grants of munin-role.sql. The graphs show
+counts only: no pseudo, e-mail address or title.
+
+=head1 MAGIC MARKERS
+
+  #%# family=auto
+  #%# capabilities=autoconf suggest multigraph
+
+=cut
+
+use strict;
+use warnings;
+
+use DBI;
+
+my %GROUPS = (
+    accounts  => \&accounts,
+    social    => \&social,
+    entries   => \&entries,
+    catalog   => \&catalog,
+    providers => \&providers,
+);
+
+my @TYPES      = qw(book film series);
+my @STATUSES   = qw(planned in_progress finished abandoned);
+my @ARTWORK    = qw(pending ok none error);
+my @PROVIDERS  = qw(openlibrary googlebooks tmdb omdb tvmaze);
+
+my %LABELS = (
+    book => 'books', film => 'films', series => 'series',
+    planned => 'planned', in_progress => 'in progress', finished => 'finished', abandoned => 'abandoned',
+    pending => 'pending', ok => 'downloaded', none => 'no artwork', error => 'error',
+    openlibrary => 'Open Library', googlebooks => 'Google Books', tmdb => 'TMDB', omdb => 'OMDb',
+    tvmaze => 'TVmaze', upload => 'upload', unknown => 'unknown',
+);
+
+my $mode = $ARGV[0] // 'fetch';
+
+if ($mode eq 'suggest') {
+    print "$_\n" for sort keys %GROUPS;
+    exit 0;
+}
+
+if ($mode eq 'autoconf') {
+    my $dbh = eval { connect_db() };
+    print $dbh ? "yes\n" : 'no (' . first_line($@) . ")\n";
+    exit 0;
+}
+
+my ($group) = $0 =~ /vulubu_(\w+)$/;
+die "Unknown group in plugin name $0: link it as vulubu_<group>\n"
+    unless defined $group && exists $GROUPS{$group};
+die "This plugin needs a munin-node with the multigraph capability\n"
+    unless ($ENV{MUNIN_CAP_MULTIGRAPH} // '') eq '1';
+
+my $dbh = $mode eq 'config' ? undef : connect_db();
+my @graphs = $GROUPS{$group}->($dbh);
+
+for my $graph (@graphs) {
+    print "multigraph vulubu_${group}_$graph->{name}\n";
+    if ($mode eq 'config') {
+        print "graph_title vulubu: $graph->{title}\n";
+        print "graph_vlabel $graph->{vlabel}\n";
+        print "graph_category vulubu\n";
+        print "graph_info $graph->{info}\n" if $graph->{info};
+        print "graph_args --base 1000 --lower-limit 0\n";
+        for my $field (@{ $graph->{fields} }) {
+            print "$field.label ", ($LABELS{$field} // $field), "\n";
+            print "$field.min 0\n";
+            print "$field.draw ", ($graph->{stack} ? 'AREASTACK' : 'LINE2'), "\n";
+        }
+    }
+    else {
+        for my $field (@{ $graph->{fields} }) {
+            print "$field.value ", ($graph->{values}{$field} // 0), "\n";
+        }
+    }
+}
+
+$dbh->disconnect if $dbh;
+exit 0;
+
+# ── Database ──────────────────────────────────────────────────────
+
+sub connect_db {
+    my $dbname = $ENV{dbname} // 'vulubu';
+    my $dsn = "dbi:Pg:dbname=$dbname";
+    $dsn .= ";host=$ENV{dbhost}" if $ENV{dbhost};
+    $dsn .= ";port=$ENV{dbport}" if $ENV{dbport};
+    my $dbh = DBI->connect($dsn, $ENV{dbuser} // 'vulubu_munin', undef,
+        { RaiseError => 1, PrintError => 0, AutoCommit => 1 })
+        or die "$DBI::errstr\n";
+    $dbh->do('SET default_transaction_read_only = on');
+    $dbh->do("SET statement_timeout = '10s'");
+    return $dbh;
+}
+
+sub first_line {
+    my ($text) = @_;
+    $text //= '';
+    $text =~ s/\n.*//s;
+    return $text;
+}
+
+# One number.
+sub scalar_query {
+    my ($dbh, $sql) = @_;
+    return 0 unless $dbh;
+    my ($value) = $dbh->selectrow_array($sql);
+    return $value // 0;
+}
+
+# Rows of (key, count) as a hash; NULL keys become "unknown".
+sub keyed_query {
+    my ($dbh, $sql) = @_;
+    return {} unless $dbh;
+    my %values;
+    for my $row (@{ $dbh->selectall_arrayref($sql) }) {
+        $values{ $row->[0] // 'unknown' } += $row->[1];
+    }
+    return \%values;
+}
+
+# ── Groups ────────────────────────────────────────────────────────
+
+sub accounts {
+    my ($dbh) = @_;
+    return (
+        {
+            name   => 'total',
+            title  => 'accounts',
+            vlabel => 'accounts',
+            info   => 'Active accounts, and those linked to a Google identity.',
+            fields => [qw(total google)],
+            values => {
+                total  => scalar_query($dbh, 'SELECT count(*) FROM accounts_user WHERE is_active'),
+                google => scalar_query($dbh, q{SELECT count(*) FROM accounts_social_account WHERE provider = 'google'}),
+            },
+        },
+        {
+            name   => 'activity',
+            title  => 'new and active accounts',
+            vlabel => 'accounts',
+            info   => 'Accounts created in the last 24 hours, and accounts seen by the API in the last 7 days.',
+            fields => [qw(new_24h active_7d)],
+            values => {
+                new_24h   => scalar_query($dbh, q{SELECT count(*) FROM accounts_user WHERE date_joined > now() - interval '24 hours'}),
+                active_7d => scalar_query($dbh, q{SELECT count(*) FROM accounts_profile WHERE last_seen_at > now() - interval '7 days'}),
+            },
+        },
+    );
+}
+
+sub social {
+    my ($dbh) = @_;
+    return (
+        {
+            name   => 'links',
+            title  => 'follows and blocks',
+            vlabel => 'links',
+            fields => [qw(follows blocks)],
+            values => {
+                follows => scalar_query($dbh, 'SELECT count(*) FROM social_follow'),
+                blocks  => scalar_query($dbh, 'SELECT count(*) FROM social_block'),
+            },
+        },
+        {
+            name   => 'reports',
+            title  => 'reports waiting for moderation',
+            vlabel => 'reports',
+            fields => [qw(open)],
+            values => {
+                open => scalar_query($dbh, q{SELECT count(*) FROM social_report WHERE status = 'open'}),
+            },
+        },
+    );
+}
+
+sub entries {
+    my ($dbh) = @_;
+    return (
+        {
+            name   => 'types',
+            title  => 'entries per type',
+            vlabel => 'entries',
+            info   => 'Entries not deleted.',
+            stack  => 1,
+            fields => [@TYPES],
+            values => keyed_query($dbh, 'SELECT work_type, count(*) FROM entries_entry WHERE deleted_at IS NULL GROUP BY 1'),
+        },
+        {
+            name   => 'statuses',
+            title  => 'entries per status',
+            vlabel => 'entries',
+            info   => 'Entries not deleted.',
+            stack  => 1,
+            fields => [@STATUSES],
+            values => keyed_query($dbh, 'SELECT status, count(*) FROM entries_entry WHERE deleted_at IS NULL GROUP BY 1'),
+        },
+        {
+            name   => 'created',
+            title  => 'entries created in the last 24 hours',
+            vlabel => 'entries',
+            fields => [@TYPES],
+            values => keyed_query($dbh, q{SELECT work_type, count(*) FROM entries_entry WHERE created_at > now() - interval '24 hours' GROUP BY 1}),
+        },
+    );
+}
+
+sub catalog {
+    my ($dbh) = @_;
+    return (
+        {
+            name   => 'works',
+            title  => 'works per type',
+            vlabel => 'works',
+            stack  => 1,
+            fields => [@TYPES],
+            values => keyed_query($dbh, 'SELECT type, count(*) FROM catalog_work GROUP BY 1'),
+        },
+        {
+            name   => 'artwork',
+            title  => 'artwork per status',
+            vlabel => 'works',
+            info   => 'pending: waiting for download; error: failed after 3 attempts.',
+            fields => [@ARTWORK],
+            values => keyed_query($dbh, 'SELECT status, count(*) FROM catalog_artwork GROUP BY 1'),
+        },
+    );
+}
+
+sub providers {
+    my ($dbh) = @_;
+    return (
+        {
+            name   => 'lookups',
+            title  => 'provider lookups in the last 5 minutes',
+            vlabel => 'lookups',
+            info   => 'Answers written to the lookup cache: calls that reached the provider and got a usable answer. Cache hits are not counted.',
+            fields => [@PROVIDERS],
+            values => keyed_query($dbh, q{SELECT provider, count(*) FROM catalog_lookup_cache WHERE fetched_at > now() - interval '5 minutes' GROUP BY 1}),
+        },
+        {
+            name   => 'artwork_errors',
+            title  => 'artwork downloads in error per provider',
+            vlabel => 'works',
+            fields => [@PROVIDERS, 'upload', 'unknown'],
+            values => keyed_query($dbh, q{SELECT provider, count(*) FROM catalog_artwork WHERE status = 'error' GROUP BY 1}),
+        },
+    );
+}

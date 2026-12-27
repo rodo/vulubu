@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     paths: ['android/**', 'tools/check_android_strings.py', '.github/workflows/android.yml']
+  # Every PR starts this workflow, so that the required checks (i18n-strings,
+  # build-app, navigation-tests) always report: a PR that touches no Android
+  # file (docs, server, system/) gets them "skipped", which the ruleset of main
+  # accepts, instead of waiting forever for checks that never start.
   pull_request:
-    paths: ['android/**', 'tools/check_android_strings.py', '.github/workflows/android.yml']
 
 permissions:
   contents: read
@@ -23,8 +26,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Does this PR touch the Android build? Same list as the push trigger above.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          if grep -qE '^(android/|tools/check_android_strings\.py$|\.github/workflows/android\.yml$)' <<< "$files"; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Android file in this PR: the Android jobs are skipped."
+            echo "android=false" >> "$GITHUB_OUTPUT"
+          fi
+
   i18n-strings:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Check Android translations are complete
@@ -143,6 +172,8 @@ jobs:
 
   navigation-tests:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     defaults:
       run:
         working-directory: android

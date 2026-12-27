@@ -8,6 +8,7 @@ Spécifications : `docs/specifications.md`. Modèle de données : `docs/data-mod
 - `server/` : API Django + DRF (commandes depuis `server/`, avec `uv run python manage.py …`)
 - `android/` : modules Gradle `:core`, `:app`, `:admin`
 - `gatling/` : tests de charge
+- `system/` : administration du serveur de production (`system/munin/` : sondes Munin), hors CI Android et Python
 - `tools/`, `.githooks/`, `.semgrep/`, `.github/workflows/`
 
 ## Android debugging
