@@ -32,6 +32,7 @@ FILL_LABELS = {
     'playwrights': gettext_lazy('playwrights'), 'directors': gettext_lazy('directors'),
     'cast_members': gettext_lazy('cast'), 'performers': gettext_lazy('performers'),
     'opening_acts': gettext_lazy('opening acts'), 'company': gettext_lazy('company'),
+    'website': gettext_lazy('website'),
 }
 
 

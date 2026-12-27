@@ -153,8 +153,8 @@ class DatatourismeProvider(Provider):
         candidate = Candidate(
             type=WorkType.SHOW, source=self.name, external_id=str(uuid), title=title,
             synopsis=self.synopsis(record, language),
-            details={'kind': self.kind(record, types), 'datatourisme_uuid': str(uuid),
-                     'datatourisme_producer': clip(producer, 200) or None},
+            details={'kind': self.kind(record, types), 'website': self.website(record),
+                     'datatourisme_uuid': str(uuid), 'datatourisme_producer': clip(producer, 200) or None},
         )
         candidate.performances = self.performances(record)
         candidate.contact_name = self.contact_name(record)
@@ -225,6 +225,16 @@ class DatatourismeProvider(Provider):
                                    abs((row['starts_on'] - today).days) if row['starts_on'] else 0,
                                    row['starts_on'] or today, row['starts_at'] or time.min))
         return rows[:MAX_PERFORMANCES]
+
+    @staticmethod
+    def website(record: dict) -> str | None:
+        """The event's page (organiser, agenda, ticketing): the first https homepage."""
+        for contact in record.get('hasContact') or []:
+            for url in (contact or {}).get('homepage') or []:
+                url = str(url or '').strip()
+                if url.startswith('https://') and len(url) <= 500:
+                    return url
+        return None
 
     @staticmethod
     def contact_name(record: dict) -> str | None:

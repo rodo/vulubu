@@ -37,6 +37,7 @@ class StrictSerializerMixin:
 
 IMDB = RegexValidator(r'^tt[0-9]{7,10}$', _('Invalid IMDb id.'), code='invalid_imdb_id')
 COUNTRY = RegexValidator(r'^[A-Z]{2}$', _('Use ISO 3166-1 alpha-2 codes.'), code='invalid_country')
+HTTPS = RegexValidator(r'^https://', _('Give an https:// address.'), code='invalid_url')
 DETAILS_RULES = {
     'isbn13': {'max_length': 20},
     'isbn10': {'max_length': 20},
@@ -58,6 +59,7 @@ DETAILS_RULES = {
     'channel': {'max_length': 200},
     'duration_seconds': {'min_value': 1},
     'company': {'max_length': 200},
+    'website': {'max_length': 500, 'validators': [HTTPS]},
     'duration_minutes': {'min_value': 1},
 }
 # Details fields never shown nor accepted: internal bookkeeping.
@@ -577,6 +579,13 @@ class _ShowFillValues(StrictSerializerMixin, serializers.Serializer):
     performers = _names()
     opening_acts = _names()
     company = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=200)
+    website = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=500)
+
+    def validate_website(self, value):
+        value = (value or '').strip()
+        if value:
+            HTTPS(value)
+        return value or None
 
     def validate(self, attrs):
         for name, value in attrs.items():

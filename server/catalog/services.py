@@ -648,7 +648,8 @@ def search_venues(query: str, city: str | None = None, limit: int = 10) -> list[
 VENUE_CANDIDATES = 200
 
 
-SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company')
+SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company', 'website')
+SHOW_TEXT_FIELDS = ('company', 'website')
 
 
 @transaction.atomic
@@ -663,8 +664,9 @@ def fill_show_details(user, work: Work, values: dict) -> Work:
         raise NotAllowed()
     details = ShowDetails.objects.select_for_update().filter(work=work).first() or ShowDetails(work=work)
     values = {name: values[name] for name in SHOW_FILLABLE if name in values}
-    if 'company' in values:
-        values['company'] = (values['company'] or '').strip() or None
+    for name in SHOW_TEXT_FIELDS:
+        if name in values:
+            values[name] = (values[name] or '').strip() or None
     if not user.is_staff:
         taken = sorted(name for name, value in values.items()
                        if value and getattr(details, name) and getattr(details, name) != value)
@@ -679,7 +681,7 @@ def fill_show_details(user, work: Work, values: dict) -> Work:
         if wrong:
             raise NotForKind(sorted(wrong))
     for name, value in values.items():
-        setattr(details, name, value if value is not None or name == 'company' else [])
+        setattr(details, name, value if value is not None or name in SHOW_TEXT_FIELDS else [])
     details.save()
     work.save(update_fields=['updated_at'])
     logger.info('show credits of %s filled by %s: %s', work.pk, user.pk, sorted(values))
