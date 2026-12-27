@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,15 +89,6 @@ fun EntryDetailScreen(
                             Icon(Icons.Filled.Groups, stringResource(R.string.action_work_page))
                         }
                     }
-                    // SOC-10: not for a work typed in offline that the server does not know yet.
-                    if (item != null && onRecommend != null && item.work.syncState == "synced") {
-                        IconButton(
-                            onClick = { onRecommend(item.work.id, item.work.title) },
-                            modifier = Modifier.testTag("recommend")
-                        ) {
-                            Icon(Icons.Filled.Share, stringResource(R.string.action_recommend))
-                        }
-                    }
                     if (item != null) {
                         IconButton(onClick = onEdit, modifier = Modifier.testTag("edit")) {
                             Icon(Icons.Filled.Edit, stringResource(R.string.action_edit))
@@ -108,6 +101,19 @@ fun EntryDetailScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            // SOC-10: not for a work typed in offline that the server does not know yet.
+            if (item != null && onRecommend != null && item.work.syncState == "synced") {
+                Button(
+                    onClick = { onRecommend(item.work.id, item.work.title) },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp).testTag("recommend")
+                ) {
+                    Icon(Icons.Filled.Share, null)
+                    Text(stringResource(R.string.action_recommend), Modifier.padding(start = 8.dp))
+                }
+            }
         }
     ) { padding ->
         if (item == null) return@Scaffold
