@@ -14,6 +14,7 @@ import org.quiedeville.vulubu.core.model.Isbn
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.CatalogRepository
 import org.quiedeville.vulubu.data.repo.ManualWork
+import org.quiedeville.vulubu.data.repo.ShowRepository
 import org.quiedeville.vulubu.ui.common.UiError
 
 data class AddWorkState(
@@ -29,14 +30,17 @@ data class AddWorkState(
     val isbn13: String? = null,
     /** Issue #17: the video was shared from another app; its only result is picked at once. */
     val autoPick: Boolean = false,
-    val videoUrl: String = ""
+    val videoUrl: String = "",
+    /** OEU-14: a DATAtourisme result was prepared; the screen opens screen 15 on it. */
+    val showFormReady: Boolean = false
 )
 
 /** OEU-1 to OEU-6: choose a type, search, scan, pick a result or type the work. */
 class AddWorkViewModel(
     private val catalog: CatalogRepository,
     initialType: WorkType?,
-    sharedUrl: String? = null
+    sharedUrl: String? = null,
+    private val shows: ShowRepository? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         AddWorkState(type = if (sharedUrl != null) WorkType.VIDEO else initialType)
@@ -80,6 +84,34 @@ class AddWorkViewModel(
                 _state.update { it.copy(result = result) }
             }
         }
+    }
+
+    /** OEU-14: a show by a part of its title (2 characters at least) and a town. */
+    fun searchShow(title: String, city: String) {
+        if (title.trim().length < 2 || city.isBlank()) return
+        _state.update { it.copy(invalidIsbn = false, notABook = false, isbn13 = null) }
+        run {
+            val result = catalog.lookupShow(title, city)
+            _state.update { it.copy(result = result) }
+        }
+    }
+
+    /**
+     * A show result: one already in the catalogue opens the entry form; a DATAtourisme one
+     * prefills screen 15, checked and completed before saving.
+     */
+    fun pickShow(candidate: CandidateDto) = run {
+        val existing = candidate.workId
+        if (existing != null) {
+            _state.update { it.copy(picked = catalog.keep(catalog.work(existing))) }
+        } else {
+            shows?.offer(shows.prepare(candidate))
+            _state.update { it.copy(showFormReady = true) }
+        }
+    }
+
+    fun consumeShowForm() {
+        _state.update { it.copy(showFormReady = false) }
     }
 
     fun searchIsbn(text: String) {

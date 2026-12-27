@@ -64,7 +64,9 @@ fun AddWorkScreen(
     onPickCandidate: (CandidateDto) -> Unit,
     onManual: (WorkType) -> Unit,
     onBack: () -> Unit,
-    onVideoUrl: (String) -> Unit = {}
+    onVideoUrl: (String) -> Unit = {},
+    onShowSearch: (String, String) -> Unit = { _, _ -> },
+    onPickShow: (CandidateDto) -> Unit = {}
 ) {
     val type = state.type
     Scaffold(
@@ -104,12 +106,8 @@ fun AddWorkScreen(
             } else if (type == WorkType.VIDEO) {
                 VideoPane(state, onVideoUrl, onPickWork, onPickCandidate)
             } else if (type == WorkType.SHOW) {
-                // Issue #79: typed by hand (screen 15); the search by title and town comes next.
-                OutlinedButton(onClick = {
+                ShowSearchPane(state, onShowSearch, onPickWork, onPickShow) {
                     onManual(WorkType.SHOW)
-                }, modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("manual")) {
-                    Icon(Icons.Filled.Edit, null)
-                    Text(stringResource(R.string.action_manual), Modifier.padding(start = 8.dp))
                 }
             } else {
                 SearchPane(

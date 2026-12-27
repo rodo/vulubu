@@ -2,6 +2,10 @@ package org.quiedeville.vulubu.ui.show
 
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import org.quiedeville.vulubu.core.api.CandidateDto
+import org.quiedeville.vulubu.core.api.PlaceDto
 import org.quiedeville.vulubu.core.api.VenueDto
 import org.quiedeville.vulubu.core.model.ShowKind
 import org.quiedeville.vulubu.core.model.ShowRole
@@ -19,7 +23,11 @@ data class VenueChoice(
     val postalCode: String = "",
     val website: String = "",
     /** Picked among the server's venues; a new venue otherwise. */
-    val known: Boolean = false
+    val known: Boolean = false,
+    /** From a DATAtourisme address (OEU-17): its town code and coordinates. */
+    val insee: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 ) {
     /** What a new venue lacks or gets wrong; empty for a known venue. */
     val problems: Set<ShowProblem>
@@ -51,7 +59,22 @@ data class VenueChoice(
             streetAddress = venue.streetAddress.orEmpty(),
             postalCode = venue.postalCode.orEmpty(),
             website = venue.website.orEmpty(),
-            known = true
+            known = true,
+            insee = venue.insee,
+            latitude = venue.latitude,
+            longitude = venue.longitude
+        )
+
+        /** A DATAtourisme address: everything but the name, which the user types (OEU-17). */
+        fun at(place: PlaceDto) = VenueChoice(
+            id = Uuid7.next().toString(),
+            name = "",
+            city = place.city.orEmpty(),
+            streetAddress = place.streetAddress.orEmpty(),
+            postalCode = place.postalCode.orEmpty(),
+            insee = place.insee,
+            latitude = place.latitude,
+            longitude = place.longitude
         )
 
         fun new(name: String) = VenueChoice(id = Uuid7.next().toString(), name = name.trim())
@@ -68,7 +91,12 @@ data class PerformanceForm(
     val hall: String = "",
     val date: LocalDate? = null,
     val startsAt: LocalTime? = null,
-    val endsAt: LocalTime? = null
+    val endsAt: LocalTime? = null,
+    /** A DATAtourisme date is kept only when checked (issue #79); a typed one always is. */
+    val included: Boolean = true,
+    val fromDatatourisme: Boolean = false,
+    /** The record's time zone; the phone's for a typed performance. */
+    val timezone: String? = null
 ) {
     val problems: Set<ShowProblem>
         get() = buildSet {
@@ -88,8 +116,17 @@ data class ShowForm(
     val url: String = "",
     val names: Map<ShowRole, List<String>> = emptyMap(),
     val company: String = "",
-    val performances: List<PerformanceForm> = listOf(PerformanceForm())
+    val performances: List<PerformanceForm> = listOf(PerformanceForm()),
+    /** Prefilled from this DATAtourisme record (OEU-14); the server checks it at creation. */
+    val datatourismeUuid: String? = null,
+    /** Who published the record, credited on the screen (Licence Ouverte). */
+    val producer: String? = null,
+    /** The record's contact: often the venue's name, proposed for it (OEU-17). */
+    val contactName: String? = null
 ) {
+    /** The performances saved: the typed ones and the checked DATAtourisme dates. */
+    val kept: List<PerformanceForm> get() = performances.filter { it.included }
+
     /** The roles shown for the kind: all of them when none is chosen. */
     val roles: List<ShowRole> get() = ShowRole.entries.filter { it.allowedFor(kind) }
 
@@ -132,14 +169,59 @@ data class ShowForm(
             ) {
                 add(ShowProblem.NAMES)
             }
-            if (performances.isEmpty()) add(ShowProblem.PERFORMANCE_MISSING)
-            performances.forEach { addAll(it.problems) }
+            if (kept.isEmpty()) add(ShowProblem.PERFORMANCE_MISSING)
+            kept.forEach { addAll(it.problems) }
         }
 
     val valid: Boolean get() = problems.isEmpty()
 
     companion object {
         val WEB_URL = Regex("^https?://\\S+$")
+
+        /**
+         * Screen 15 prefilled from a DATAtourisme result (OEU-14): its dates to check, the next
+         * one checked; one venue per address, the known venue there when the server found one
+         * ([venues], by id), else the address to name.
+         */
+        fun fromCandidate(
+            candidate: CandidateDto,
+            venues: Map<String, VenueDto> = emptyMap()
+        ): ShowForm {
+            val details = candidate.details
+            fun text(key: String) = (details[key] as? JsonPrimitive)?.contentOrNull
+            val byPlace = mutableMapOf<String, VenueChoice?>()
+            val performances = candidate.performances.mapIndexed { index, p ->
+                val key =
+                    p.venueId
+                        ?: p.place?.let {
+                            "${it.insee}|${it.latitude}|${it.longitude}|${it.streetAddress}"
+                        }
+                        ?: ""
+                val venue = byPlace.getOrPut(key) {
+                    p.venueId?.let(venues::get)?.let(VenueChoice::known)
+                        ?: p.place?.let(VenueChoice::at)
+                }
+                PerformanceForm(
+                    venue = venue,
+                    date = parseDate(p.startsOn),
+                    startsAt = parseTime(p.startsAt),
+                    endsAt = parseTime(p.endsAt),
+                    included = index == 0,
+                    fromDatatourisme = true,
+                    timezone = p.timezone
+                )
+            }
+            return ShowForm(
+                title = candidate.title.take(MAX_TITLE),
+                kind = ShowKind.fromApiValue(text("kind")),
+                synopsis = candidate.synopsis.take(MAX_SYNOPSIS),
+                url = text("url").orEmpty(),
+                performances = performances.ifEmpty { listOf(PerformanceForm()) },
+                datatourismeUuid = text("datatourisme_uuid") ?: candidate.externalId,
+                producer = candidate.attribution?.producer ?: text("datatourisme_producer"),
+                contactName = candidate.contactName?.takeIf { it.isNotBlank() }
+            )
+        }
     }
 }
 

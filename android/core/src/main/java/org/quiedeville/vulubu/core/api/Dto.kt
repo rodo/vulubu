@@ -180,7 +180,36 @@ data class CandidateDto(
     val people: List<String> = emptyList(),
     val details: JsonObject = JsonObject(emptyMap()),
     @SerialName("artwork_url") val artworkUrl: String? = null,
-    @SerialName("work_id") val workId: String? = null
+    @SerialName("work_id") val workId: String? = null,
+    /** A show (OEU-14): what prefills its form (screen 15). */
+    val synopsis: String = "",
+    val performances: List<CandidatePerformanceDto> = emptyList(),
+    /** The contact of the DATAtourisme record: often the venue's name (OEU-17). */
+    @SerialName("contact_name") val contactName: String? = null,
+    val attribution: AttributionDto? = null
+)
+
+/** Where a DATAtourisme performance takes place: an address, never a name (OEU-17). */
+@Serializable
+data class PlaceDto(
+    @SerialName("street_address") val streetAddress: String? = null,
+    @SerialName("postal_code") val postalCode: String? = null,
+    val city: String? = null,
+    val insee: String? = null,
+    val country: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null
+)
+
+/** A performance of a DATAtourisme result, with the known venue at its place (100 m at most). */
+@Serializable
+data class CandidatePerformanceDto(
+    @SerialName("starts_on") val startsOn: String? = null,
+    @SerialName("starts_at") val startsAt: String? = null,
+    @SerialName("ends_at") val endsAt: String? = null,
+    val timezone: String = "Europe/Paris",
+    val place: PlaceDto? = null,
+    @SerialName("venue_id") val venueId: String? = null
 )
 
 @Serializable
@@ -223,6 +252,10 @@ data class ManualWorkRequest(
     val details: JsonObject = JsonObject(emptyMap()),
     /** Issue #79: a show's synopsis (2 000 characters at most); left out when empty. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val synopsis: String? = null,
+    /** Issue #79: the DATAtourisme record a show was filled from; the server checks it. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("datatourisme_uuid")
+    val datatourismeUuid: String? = null,
     /** A show only, and at least one (issue #78); left out for the other types. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val performances: List<PerformanceWrite>? = null
 )

@@ -69,6 +69,10 @@ class CatalogRepository(private val api: VulubuApi, private val db: VulubuDataba
         isbn = isbn13
     )
 
+    /** OEU-14: a show by a part of its title and a town, both required; network only. */
+    suspend fun lookupShow(title: String, city: String): LookupResult =
+        api.lookup(type = WorkType.SHOW.apiValue, query = title.trim(), city = city.trim())
+
     /** Issue #17: a video from its URL (or a shared text that contains it); network only. */
     suspend fun lookupVideo(url: String): LookupResult =
         api.lookup(type = WorkType.VIDEO.apiValue, url = url.trim())

@@ -43,7 +43,9 @@ interface VulubuApi {
         @Query("author") author: String? = null,
         @Query("isbn") isbn: String? = null,
         /** Issue #17: a video's URL, or a shared text that contains it. */
-        @Query("url") url: String? = null
+        @Query("url") url: String? = null,
+        /** OEU-14: the town of a show, required with its title. */
+        @Query("city") city: String? = null
     ): LookupResult
 
     @POST("works/")
@@ -73,6 +75,14 @@ interface VulubuApi {
         @Query("q") query: String,
         @Query("city") city: String? = null
     ): List<VenueDto>
+
+    /** OEU-17: the known venue at a DATAtourisme address (same town, 100 m at most); 204 if none. */
+    @GET("venues/nearby/")
+    suspend fun nearbyVenue(
+        @Query("insee") insee: String,
+        @Query("lat") latitude: Double,
+        @Query("lon") longitude: Double
+    ): Response<VenueDto>
 
     /** Issue #78: a venue created offline; sent again, the server returns the same venue. */
     @POST("venues/")

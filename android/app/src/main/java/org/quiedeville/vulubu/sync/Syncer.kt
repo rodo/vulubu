@@ -3,6 +3,8 @@ package org.quiedeville.vulubu.sync
 import androidx.room.withTransaction
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.quiedeville.vulubu.core.api.ApiClient
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.VulubuApi
@@ -13,6 +15,7 @@ import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.SyncMetaEntity
 import org.quiedeville.vulubu.data.local.VulubuDatabase
+import org.quiedeville.vulubu.data.repo.ShowRepository
 import org.quiedeville.vulubu.data.repo.storeWork
 import org.quiedeville.vulubu.data.repo.toEntity
 import org.quiedeville.vulubu.data.repo.toWrite
@@ -58,7 +61,13 @@ class Syncer(
 
     private suspend fun pushWorks() {
         for (work in db.works().pending()) {
-            val details = VulubuJson.decodeFromString(JsonObject.serializer(), work.detailsJson)
+            val stored = VulubuJson.decodeFromString(JsonObject.serializer(), work.detailsJson)
+            // Issue #79: the DATAtourisme record goes apart, the server checks it and fills
+            // these two itself; they are read-only in `details`.
+            val claim = (stored[ShowRepository.DATATOURISME_UUID] as? JsonPrimitive)?.contentOrNull
+            val details = JsonObject(
+                stored - ShowRepository.DATATOURISME_UUID - ShowRepository.DATATOURISME_PRODUCER
+            )
             // A show goes with its performances: the server wants one at least.
             val performances = if (work.type == WorkType.SHOW.apiValue) {
                 db.performances().ofWork(work.id).map { it.toWrite() }
@@ -74,6 +83,7 @@ class Syncer(
                     work.year,
                     details,
                     work.synopsis.takeIf { it.isNotEmpty() },
+                    claim,
                     performances
                 )
             )

@@ -212,9 +212,11 @@ class FakeApi : VulubuApi {
         query: String?,
         author: String?,
         isbn: String?,
-        url: String?
+        url: String?,
+        city: String?
     ): LookupResult {
-        calls += "lookup:$type:${query ?: ""}:${isbn ?: ""}" + (url?.let { ":$it" } ?: "")
+        calls += "lookup:$type:${query ?: ""}:${isbn ?: ""}" + (url?.let { ":$it" } ?: "") +
+            (city?.let { ":$it" } ?: "")
         return lookupResult
     }
 
@@ -227,8 +229,12 @@ class FakeApi : VulubuApi {
         )
     }
 
+    /** The last manual work received, as sent. */
+    var lastManual: ManualWorkRequest? = null
+
     override suspend fun createManualWork(body: ManualWorkRequest): WorkDto {
         calls += "createManual:${body.id}"
+        lastManual = body
         manualWorkAnswer?.let { return works.getValue(it) }
         if (body.type == "show" && body.performances.isNullOrEmpty()) {
             httpError(
@@ -274,6 +280,19 @@ class FakeApi : VulubuApi {
         return names[role].orEmpty().filter {
             it.contains(query, ignoreCase = true)
         }.map { NameSuggestionDto(it, 1) }
+    }
+
+    /** OEU-17: the known venue at a town code, whatever the coordinates. */
+    val nearby = mutableMapOf<String, String>()
+
+    override suspend fun nearbyVenue(
+        insee: String,
+        latitude: Double,
+        longitude: Double
+    ): Response<VenueDto> {
+        calls += "nearby:$insee"
+        val venue = nearby[insee]?.let(venues::get) ?: return Response.success<VenueDto>(204, null)
+        return Response.success(venue)
     }
 
     override suspend fun searchVenues(query: String, city: String?): List<VenueDto> {

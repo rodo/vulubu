@@ -130,6 +130,51 @@ class ApiClientTest {
     }
 
     @Test
+    fun aShowSearchSendsTheTownAndReadsTheDatatourismeResults() = runTest {
+        // Issue #79: CandidateSerializer of the server for a show (OEU-14).
+        server.enqueue(
+            json(
+                200,
+                """{"local": [], "provider": "DATAtourisme", "providers_failed": false,
+                "external": [{"type": "show", "provider": "datatourisme", "external_id": "u1",
+                  "title": "Feu !", "original_title": null, "year": null, "people": [],
+                  "details": {"kind": "theatre", "datatourisme_uuid": "u1"},
+                  "artwork_url": null, "work_id": null, "synopsis": "Une pièce.",
+                  "contact_name": "Le Quartz",
+                  "attribution": {"source": "DATAtourisme", "license": "Licence Ouverte",
+                    "producer": "Brest Métropole"},
+                  "performances": [{"starts_on": "2027-01-15", "starts_at": "20:30:00",
+                    "ends_at": null, "timezone": "Europe/Paris", "venue_id": "v1",
+                    "place": {"street_address": "60 rue du Château", "postal_code": "29200",
+                      "city": "Brest", "insee": "29019", "country": "FR",
+                      "latitude": 48.39, "longitude": -4.49}}]}]}"""
+            )
+        )
+        val result = api.lookup(type = "show", query = "Feu", city = "Brest")
+        assertEquals(
+            "/api/v1/works/lookup/?type=show&q=Feu&city=Brest",
+            server.takeRequest().target
+        )
+        val candidate = result.external.single()
+        assertEquals("Le Quartz", candidate.contactName)
+        assertEquals("Une pièce.", candidate.synopsis)
+        assertEquals("Brest Métropole", candidate.attribution?.producer)
+        val performance = candidate.performances.single()
+        assertEquals("v1", performance.venueId)
+        assertEquals("29019", performance.place?.insee)
+    }
+
+    @Test
+    fun noVenueNearbyIsA204() = runTest {
+        server.enqueue(MockResponse.Builder().code(204).build())
+        assertNull(api.nearbyVenue("29019", 48.39, -4.49).body())
+        assertEquals(
+            "/api/v1/venues/nearby/?insee=29019&lat=48.39&lon=-4.49",
+            server.takeRequest().target
+        )
+    }
+
+    @Test
     fun aPerformanceAddedTwiceReturnsTheExistingOne() = runTest {
         // Issue #78: 200 with `code` when the show already had it, under another id.
         server.enqueue(

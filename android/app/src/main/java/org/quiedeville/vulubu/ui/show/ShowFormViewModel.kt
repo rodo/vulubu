@@ -19,8 +19,8 @@ data class ShowFormState(
 )
 
 /** Screen 15 (OEU-15 to OEU-17): a show typed by hand, saved offline too. */
-class ShowFormViewModel(private val shows: ShowRepository) : ViewModel() {
-    private val _state = MutableStateFlow(ShowFormState())
+class ShowFormViewModel(private val shows: ShowRepository, draft: ShowForm? = null) : ViewModel() {
+    private val _state = MutableStateFlow(ShowFormState(form = draft ?: ShowForm()))
     val state: StateFlow<ShowFormState> = _state
 
     fun edit(transform: (ShowForm) -> ShowForm) {
