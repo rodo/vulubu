@@ -8,6 +8,7 @@
 | `vulubu_social` | follows and blocks; reports waiting for moderation |
 | `vulubu_entries` | entries per type, per status (deleted entries excluded); entries created in the last 24 h per type |
 | `vulubu_catalog` | works per type; artwork per status (`pending` = waiting for download) |
+| `vulubu_versions` | logins of the release app in the last 7 days, stacked by Android version (API ranges: <= 28, 29-31, 32-33, >= 34, unknown); anonymous rows, the day only (#37) |
 | `vulubu_providers` | provider lookups in the last 5 minutes (answers written to the lookup cache); artwork in error per provider |
 
 The graphs hold counts only: no pseudo, e-mail address or title.
@@ -29,7 +30,7 @@ Debian packages: `munin-node`, `libdbi-perl`, `libdbd-pg-perl`.
 2. Link the plugin once per group:
 
    ```sh
-   for group in accounts social entries catalog providers; do
+   for group in accounts social entries catalog providers versions; do
        sudo ln -s "$PWD/system/munin/vulubu_" "/etc/munin/plugins/vulubu_$group"
    done
    ```

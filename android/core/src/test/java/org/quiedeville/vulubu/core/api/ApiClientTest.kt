@@ -5,6 +5,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,6 +48,40 @@ class ApiClientTest {
     ).body(body).addHeader("Content-Type", "application/json").build()
 
     private val me = """{"email": "a@example.org", "pseudo": "alice", "unknown_field": 1}"""
+
+    @Test
+    fun theReleaseAppSendsItsVersionsOnLoginCallsOnly() = runTest {
+        val base = server.url("/api/v1/").toString()
+        val versioned = ApiClient.create(
+            base,
+            ApiClient.okHttp(tokens, base, clientVersion = ClientVersion("0.7.10", 34))
+        )
+        server.enqueue(json(200, """{"access": "A1", "refresh": "R1"}"""))
+        server.enqueue(json(200, """{"access": "A1", "refresh": "R1", "created": false}"""))
+        server.enqueue(json(200, me))
+        versioned.login(LoginRequest("a@example.org", "secret"))
+        versioned.googleSignIn(GoogleSignInRequest("token"))
+        versioned.me()
+        repeat(2) {
+            val login = server.takeRequest()
+            assertEquals("0.7.10", login.headers["X-Vulubu-Version"])
+            assertEquals("34", login.headers["X-Android-Sdk"])
+            // Never in the User-Agent, which web server logs keep next to the IP.
+            assertFalse(login.headers["User-Agent"].orEmpty().contains("0.7.10"))
+        }
+        val other = server.takeRequest()
+        assertNull(other.headers["X-Vulubu-Version"])
+        assertNull(other.headers["X-Android-Sdk"])
+    }
+
+    @Test
+    fun withoutAClientVersionNothingIsSent() = runTest {
+        server.enqueue(json(200, """{"access": "A1", "refresh": "R1"}"""))
+        api.login(LoginRequest("a@example.org", "secret"))
+        val login = server.takeRequest()
+        assertNull(login.headers["X-Vulubu-Version"])
+        assertNull(login.headers["X-Android-Sdk"])
+    }
 
     @Test
     fun sendsTheAccessToken() = runTest {

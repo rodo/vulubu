@@ -19,6 +19,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from stats import versions
 from vulubu import images
 
 from . import services
@@ -53,6 +54,12 @@ class TokenView(AuthThrottleMixin, TokenObtainPairView):
     """CPT-2: log in with e-mail and password."""
 
     serializer_class = EmailTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            versions.record_login(request)
+        return response
 
 
 class GoogleSignInView(AuthThrottleMixin, APIView):
@@ -90,6 +97,7 @@ class GoogleSignInView(AuthThrottleMixin, APIView):
                 raise AuthenticationFailed(message, code=e.code) from None
             raise ValidationError({'non_field_errors': [message]}, code=e.code) from None
         update_last_login(None, user)
+        versions.record_login(request)
         refresh = RefreshToken.for_user(user)
         body = {'access': str(refresh.access_token), 'refresh': str(refresh), 'created': created}
         return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)

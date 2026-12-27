@@ -85,7 +85,12 @@ class AdminAppTest {
                 bestRated = listOf(AdminStats.TopWork("w2", "Ubik", 3, ratingObjectiveAvg = 4.5))
             )
         ),
-        queues = mapOf("artwork" to mapOf("todo" to 6, "doing" to 0, "failed" to 2))
+        queues = mapOf("artwork" to mapOf("todo" to 6, "doing" to 0, "failed" to 2)),
+        versions = AdminStats.VersionFigures(
+            logins = 5,
+            androidSdk = listOf(AdminStats.SdkCount(34, 4), AdminStats.SdkCount(null, 1)),
+            appVersion = listOf(AdminStats.AppVersionCount("0.7.10", 5))
+        )
     )
 
     @Before
@@ -174,6 +179,11 @@ class AdminAppTest {
         waitForText("Dune")
         waitForText("4.5")
         waitForText("Job queues")
+        // #37: versions at login.
+        waitForText("Logins by Android version")
+        waitForText("Logins by app version")
+        waitForText("0.7.10")
+        waitForText("Unknown")
         waitForText("HTTP 500")
         composeRule.onNodeWithTag("retry-w9").performScrollTo().performClick()
         composeRule.waitUntil(5_000) {

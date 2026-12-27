@@ -1,11 +1,13 @@
 package org.quiedeville.vulubu
 
 import android.content.Context
+import android.os.Build
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.quiedeville.vulubu.core.api.ApiClient
+import org.quiedeville.vulubu.core.api.ClientVersion
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.auth.SecureTokenStore
 import org.quiedeville.vulubu.data.local.SyncMetaEntity
@@ -50,8 +52,22 @@ class AppContainer(
     }
     private val artworkDir = File(appContext.filesDir, "artwork")
 
-    val http: OkHttpClient = http ?: ApiClient.okHttp(tokens, baseUrl)
+    val http: OkHttpClient = http ?: ApiClient.okHttp(
+        tokens,
+        baseUrl,
+        clientVersion = releaseClientVersion()
+    )
     val api: VulubuApi = api ?: ApiClient.create(baseUrl, this.http)
+
+    /** #37: only the release build sends its versions at login; debug builds send nothing. */
+    private fun releaseClientVersion(): ClientVersion? = if (BuildConfig.DEBUG) {
+        null
+    } else {
+        ClientVersion(
+            BuildConfig.VERSION_NAME,
+            Build.VERSION.SDK_INT
+        )
+    }
 
     fun requestSync() = sched.requestNow()
 

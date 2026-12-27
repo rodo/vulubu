@@ -11,7 +11,7 @@ Link it once per group (see README.md):
 
   ln -s /path/to/system/munin/vulubu_ /etc/munin/plugins/vulubu_accounts
 
-Groups: accounts, social, entries, catalog, providers.
+Groups: accounts, social, entries, catalog, providers, versions.
 
 Settings, in /etc/munin/plugin-conf.d/vulubu (never in this file):
 
@@ -44,12 +44,14 @@ my %GROUPS = (
     entries   => \&entries,
     catalog   => \&catalog,
     providers => \&providers,
+    versions  => \&versions,
 );
 
 my @TYPES      = qw(book film series);
 my @STATUSES   = qw(planned in_progress finished abandoned);
 my @ARTWORK    = qw(pending ok none error);
 my @PROVIDERS  = qw(openlibrary googlebooks tmdb omdb tvmaze);
+my @SDK_RANGES = qw(sdk_le28 sdk_29_31 sdk_32_33 sdk_ge34 unknown);
 
 my %LABELS = (
     book => 'books', film => 'films', series => 'series',
@@ -57,6 +59,8 @@ my %LABELS = (
     pending => 'pending', ok => 'downloaded', none => 'no artwork', error => 'error',
     openlibrary => 'Open Library', googlebooks => 'Google Books', tmdb => 'TMDB', omdb => 'OMDb',
     tvmaze => 'TVmaze', upload => 'upload', unknown => 'unknown',
+    sdk_le28 => 'Android 9 or older (API <= 28)', sdk_29_31 => 'Android 10 to 12 (API 29-31)',
+    sdk_32_33 => 'Android 12L and 13 (API 32-33)', sdk_ge34 => 'Android 14 or newer (API >= 34)',
 );
 
 my $mode = $ARGV[0] // 'fetch';
@@ -271,6 +275,34 @@ sub providers {
             vlabel => 'works',
             fields => [@PROVIDERS, 'upload', 'unknown'],
             values => keyed_query($dbh, q{SELECT provider, count(*) FROM catalog_artwork WHERE status = 'error' GROUP BY 1}),
+        },
+    );
+}
+
+# #37: anonymous rows written at each login of the release app (no user, day only).
+sub versions {
+    my ($dbh) = @_;
+    return (
+        {
+            name   => 'android',
+            title  => 'logins of the last 7 days per Android version',
+            vlabel => 'logins',
+            info   => 'Logins of the release app, by Android API level; unknown: not sent or malformed. The detail per app version is in the admin app.',
+            stack  => 1,
+            fields => [@SDK_RANGES],
+            values => keyed_query($dbh, q{
+                SELECT CASE
+                           WHEN android_sdk IS NULL THEN 'unknown'
+                           WHEN android_sdk <= 28 THEN 'sdk_le28'
+                           WHEN android_sdk <= 31 THEN 'sdk_29_31'
+                           WHEN android_sdk <= 33 THEN 'sdk_32_33'
+                           ELSE 'sdk_ge34'
+                       END,
+                       count(*)
+                FROM stats_login_version
+                WHERE day > current_date - 7
+                GROUP BY 1
+            }),
         },
     );
 }

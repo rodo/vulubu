@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.12**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.13**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -258,6 +258,7 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 |---|---|---|
 | POST | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/logout/`, `auth/password/reset/`, `auth/verify-email/resend/` | compte ; la connexion est refusée tant que l'e-mail n'est pas vérifié (`email_not_verified`) |
 | POST | `auth/google/` | CPT-5 : `{"id_token", "pseudo"?, "language"}` → `{"access", "refresh", "created"}` ; un compte inconnu sans pseudo donne `pseudo_required` ; 404 si `GOOGLE_OAUTH_CLIENT_ID` n'est pas configuré |
+| (en-têtes) | `auth/token/`, `auth/google/` | l'app publiée ajoute `X-Vulubu-Version` (ex. `0.7.10`) et `X-Android-Sdk` (ex. `34`) ; une connexion réussie enregistre une ligne anonyme (jour, versions) dans `stats_login_version`. Facultatifs : absents, la connexion n'est pas comptée ; mal formés, la valeur est inconnue ; jamais un refus (ADM-7, décision 27) |
 | PUT/DELETE | `me/avatar/` | avatar (image ré-encodée en WebP carré de 256 px) |
 | GET/PATCH/DELETE | `me/` | mon profil (`has_password` est faux pour un compte créé avec Google) ; `DELETE` supprime le compte, avec `{"password"}` redemandé, ou `{"pseudo"}` pour un compte sans mot de passe (CPT-6) |
 | GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, abonnements, abonnés) |
@@ -351,6 +352,7 @@ Application Android distincte, comme le module `:admin` de batosurlo. Elle n'est
 | ADM-4 | Top des œuvres par type (les plus lues ou vues, les mieux notées) sur la période | S |
 | ADM-5 | File procrastinate : jobs en attente et en échec par queue | S |
 | ADM-6 | Répartition des fiches par visibilité (privée / abonnés / publique) | S |
+| ADM-7 | Versions à la connexion : connexions de l'app publiée sur la période, par niveau d'API Android et par version de l'app (« inconnue » si non envoyée ou mal formée). Aussi dans l'admin Django (lecture seule) et dans Munin (`vulubu_versions`, par tranches d'API sur 7 jours) | S |
 
 - Graphiques avec Vico, comme dans batosurlo.
 - Les statistiques sont calculées par des requêtes d'agrégation SQL et gardées en cache 5 minutes côté serveur. Elles ne contiennent aucune donnée de contenu des fiches privées : seulement des comptes.
@@ -478,6 +480,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 24 | 2026-12-27 | Ajout rapide d'une œuvre (issue #31) | Sur la page d'une œuvre et sur les fiches des autres, *à lire / à voir* ou *lu / vu* crée la fiche en un geste (SOC-9). *Lu / vu* ne met **pas** de date de fin : la décision 16 vaut aussi ici, la date se complète par « Modifier ». Mon statut pour une œuvre vient des fiches de la **base locale** de l'app, pas d'un champ `my_status` ajouté à l'API : il marche hors ligne et change dès l'ajout. Sur la page d'une œuvre, l'ajout n'est que dans l'en-tête : les fiches affichées dessous portent toutes sur la même œuvre |
 | 25 | 2026-12-27 | Signalement hors des listes (issue #34) | Le bouton « Signaler » quitte les fiches des listes (fil, pages utilisateur, page d'une œuvre), où il se répétait. Toucher une fiche ouvre un écran **Fiche partagée** (écran 11), d'où on la signale ; « Signaler ce compte » reste sur la page utilisateur. L'écran charge la fiche par une route dédiée, `GET shared-entries/{id}/`, avec la même règle de visibilité que les listes |
 | 26 | 2026-12-27 | Bouton d'ajout rapide des fiches | Sur les fiches des listes, le « + » seul (peu lisible) devient un **bouton divisé** Material 3 (`SplitButtonLayout`, taille très petite, contour) : « + à lire / à voir » ajoute en un geste, la flèche ouvre *lu / vu*. Composant marqué expérimental (`ExperimentalMaterial3ExpressiveApi`) : à surveiller lors des mises à jour de Compose |
+| 27 | 2026-12-27 | Versions à la connexion (issue #37) | Pour choisir le minSdk et voir la vitesse des mises à jour, chaque connexion réussie de l'**app publiée** (mot de passe ou Google) enregistre le jour, la version de l'app et le niveau d'API Android, **sans aucun lien avec le compte** (ni utilisateur, ni IP, ni appareil, ni heure). Une ligne par connexion ; le rafraîchissement du jeton n'est pas compté, au prix de chiffres en retard sur les mises à jour (un utilisateur fidèle se reconnecte rarement). L'app d'admin et les versions debug n'envoient rien. En-têtes dédiés plutôt que le `User-Agent`, que nginx journalise avec l'IP. Lecture : ADM-7, admin Django, Munin ([data-model.md](data-model.md) § 11) |
 
 ### 11.2 Questions ouvertes
 
@@ -496,4 +499,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.9 | 2026-12-27 | Déconnexion et version déplacées de la barre de « Mes fiches » vers le bas du profil (écrans 2, 9 et 10, issue #16) | [specifications-v0.9.md](specifications-history/specifications-v0.9.md) |
 | v0.10 | 2026-12-27 | Ajout rapide à ma liste depuis la page d'une œuvre et les fiches des autres (SOC-9, écrans 6, 7 et 9, décision 24, issue #31) | [specifications-v0.10.md](specifications-history/specifications-v0.10.md) |
 | v0.11 | 2026-12-27 | Signalement d'une fiche depuis son écran et plus depuis les listes ; écran *Fiche partagée* et route `shared-entries/{id}/` (SOC-8, écrans 7 et 11, § 5, décision 25, issue #34) | [specifications-v0.11.md](specifications-history/specifications-v0.11.md) |
-| v0.12 | 2026-12-27 | Ajout rapide des fiches par un bouton divisé au lieu du « + » (SOC-9, écrans 7 et 9, décision 26) | version actuelle |
+| v0.12 | 2026-12-27 | Ajout rapide des fiches par un bouton divisé au lieu du « + » (SOC-9, écrans 7 et 9, décision 26) | [specifications-v0.12.md](specifications-history/specifications-v0.12.md) |
+| v0.13 | 2026-12-27 | Versions de l'app et d'Android à la connexion, anonymes (ADM-7, § 5, décision 27, issue #37) | version actuelle |

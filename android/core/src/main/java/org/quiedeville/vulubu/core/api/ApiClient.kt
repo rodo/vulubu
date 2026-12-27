@@ -33,18 +33,26 @@ val VulubuJson = Json {
     encodeDefaults = true
 }
 
+/**
+ * The versions the release app sends when it logs in, for anonymous stats (#37):
+ * nothing that identifies the user or the device.
+ */
+data class ClientVersion(val appVersion: String, val androidSdk: Int)
+
 object ApiClient {
     private val JSON_TYPE = "application/json".toMediaType()
 
     fun okHttp(
         tokens: TokenStore,
         baseUrl: String,
+        clientVersion: ClientVersion? = null,
         onLoggedOut: () -> Unit = {
         }
     ): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(BearerInterceptor(tokens))
+        .apply { clientVersion?.let { addInterceptor(ClientVersionInterceptor(it)) } }
         .authenticator(RefreshAuthenticator(tokens, baseUrl, onLoggedOut))
         .build()
 
@@ -68,6 +76,32 @@ object ApiClient {
             return chain.proceed(
                 request.newBuilder().header("Authorization", "Bearer $access").build()
             )
+        }
+    }
+
+    /**
+     * Adds the app and Android versions to the two login calls only (#37), as custom
+     * headers: not the User-Agent, which web server logs keep next to the IP address.
+     */
+    class ClientVersionInterceptor(private val version: ClientVersion) : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val request = chain.request()
+            val path = request.url.encodedPath
+            if (request.method != "POST" || LOGIN_PATHS.none { path.endsWith(it) }) {
+                return chain.proceed(request)
+            }
+            return chain.proceed(
+                request.newBuilder()
+                    .header(APP_VERSION_HEADER, version.appVersion)
+                    .header(ANDROID_SDK_HEADER, version.androidSdk.toString())
+                    .build()
+            )
+        }
+
+        companion object {
+            const val APP_VERSION_HEADER = "X-Vulubu-Version"
+            const val ANDROID_SDK_HEADER = "X-Android-Sdk"
+            private val LOGIN_PATHS = listOf("/auth/token/", "/auth/google/")
         }
     }
 
