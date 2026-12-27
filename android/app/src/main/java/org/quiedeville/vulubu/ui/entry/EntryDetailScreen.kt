@@ -156,8 +156,13 @@ fun EntryDetailScreen(
                 }
             }
             val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
+            // No end date (decision 16, quick-add): the status alone.
             Text(
-                stringResource(status.label(type)) + " · " + entry.finishedOn,
+                listOfNotNull(
+                    stringResource(status.label(type)),
+                    entry.finishedOn
+                ).joinToString(" · "),
+                Modifier.testTag("entry-status"),
                 style = MaterialTheme.typography.titleSmall
             )
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
