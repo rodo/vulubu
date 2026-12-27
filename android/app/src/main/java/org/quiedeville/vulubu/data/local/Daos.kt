@@ -132,6 +132,14 @@ interface PerformanceDao {
     )
     suspend fun ofWork(workId: String): List<PerformanceEntity>
 
+    /** A show's performances with their venues, the dated ones first, soonest first. */
+    @Transaction
+    @Query(
+        "SELECT * FROM performance WHERE work_id = :workId " +
+            "ORDER BY starts_on IS NULL, starts_on, starts_at IS NULL, starts_at, id"
+    )
+    fun observeOfWork(workId: String): Flow<List<PerformanceWithVenue>>
+
     @Query("SELECT * FROM performance WHERE sync_state = 'pending'")
     suspend fun pending(): List<PerformanceEntity>
 

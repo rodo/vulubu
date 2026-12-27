@@ -167,4 +167,21 @@ class DatabaseSchemaTest {
             }
         }
     }
+
+    /** 5 → 6: work.synopsis, empty for the works already there. */
+    @Test
+    fun version5MigratesTo6WithEmptySynopses() {
+        helper.createDatabase("migration-6", 5).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state) VALUES ('w', 'book', 'Dune', '[]', '{}', 'none', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-6", 6, true).use { db ->
+            db.query("SELECT synopsis FROM work WHERE id = 'w'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("", c.getString(0))
+            }
+        }
+    }
 }

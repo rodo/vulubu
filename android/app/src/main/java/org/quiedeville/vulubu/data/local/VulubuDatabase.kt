@@ -17,17 +17,19 @@ import androidx.room.TypeConverters
         VenueEntity::class,
         PerformanceEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
     // 3: top_rank, my order in my top (CLA-3).
     // 4: shared_note, the text others see of a shared entry (decision 20).
     // 5: shows (issue #78): venue and performance tables, entry.performance_id.
+    // 6: work.synopsis, for a show typed offline (issue #79).
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5)
+        AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6)
     ]
 )
 @TypeConverters(Converters::class)

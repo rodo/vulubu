@@ -21,6 +21,7 @@ fun WorkDto.toEntity(localArtwork: String? = null) = WorkEntity(
     title = title,
     originalTitle = originalTitle,
     year = year,
+    synopsis = synopsis,
     people = people,
     detailsJson = VulubuJson.encodeToString(JsonObject.serializer(), details),
     artworkStatus = artwork.status,

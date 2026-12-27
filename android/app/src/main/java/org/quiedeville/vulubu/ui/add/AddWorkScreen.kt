@@ -103,6 +103,14 @@ fun AddWorkScreen(
                 TypeChoice(onType)
             } else if (type == WorkType.VIDEO) {
                 VideoPane(state, onVideoUrl, onPickWork, onPickCandidate)
+            } else if (type == WorkType.SHOW) {
+                // Issue #79: typed by hand (screen 15); the search by title and town comes next.
+                OutlinedButton(onClick = {
+                    onManual(WorkType.SHOW)
+                }, modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("manual")) {
+                    Icon(Icons.Filled.Edit, null)
+                    Text(stringResource(R.string.action_manual), Modifier.padding(start = 8.dp))
+                }
             } else {
                 SearchPane(
                     state,
@@ -123,8 +131,7 @@ fun AddWorkScreen(
 private fun TypeChoice(onType: (WorkType) -> Unit) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.add_choose_type), style = MaterialTheme.typography.titleMedium)
-        // A show is added with its own screens (issue #79), not offered here before them.
-        WorkType.entries.filter { it != WorkType.SHOW }.forEach { type ->
+        WorkType.entries.forEach { type ->
             Card(
                 Modifier.fillMaxWidth().clickable {
                     onType(type)

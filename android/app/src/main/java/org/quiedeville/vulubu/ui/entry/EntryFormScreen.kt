@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -56,6 +57,9 @@ import org.quiedeville.vulubu.ui.common.RatingInput
 import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.label
+import org.quiedeville.vulubu.ui.show.formatDate
+import org.quiedeville.vulubu.ui.show.parseDate
+import org.quiedeville.vulubu.ui.show.text
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -205,9 +209,9 @@ fun EntryFormScreen(
                         }
                     }
                 }
-                // No type-specific field for a video (issue #17); a show's performance
-                // comes with its screens (issue #79).
-                WorkType.VIDEO, WorkType.SHOW -> Unit
+                // No type-specific field for a video (issue #17).
+                WorkType.VIDEO -> Unit
+                WorkType.SHOW -> PerformanceSection(state, onEdit)
                 WorkType.FILM, WorkType.SERIES -> {
                     Section(stringResource(R.string.form_medium)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -397,6 +401,77 @@ fun EntryFormScreen(
                 }) { Text(stringResource(R.string.action_cancel)) }
             }
         ) { DatePicker(picker) }
+    }
+}
+
+/**
+ * Issue #79: the performance I saw, among the show's. A past dated one proposes its date as
+ * the end date, without forcing it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PerformanceSection(state: EntryFormState, onEdit: ((EntryForm) -> EntryForm) -> Unit) {
+    val form = state.form
+    Section(stringResource(R.string.form_performance)) {
+        if (state.performances.isEmpty()) {
+            Text(
+                stringResource(R.string.form_performance_none),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        state.performances.forEach { item ->
+            val id = item.performance.id
+            FilterChip(
+                selected = form.performanceId == id,
+                onClick = {
+                    onEdit {
+                        it.copy(
+                            performanceId = if (it.performanceId ==
+                                id
+                            ) {
+                                null
+                            } else {
+                                id
+                            }
+                        )
+                    }
+                },
+                label = {
+                    Text(
+                        item.text() + if (item.performance.canceled) {
+                            " · " + stringResource(R.string.performance_canceled)
+                        } else {
+                            ""
+                        }
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().testTag("performance-$id")
+            )
+        }
+        val date = state.performances.firstOrNull { it.performance.id == form.performanceId }
+            ?.performance?.startsOn?.let(::parseDate)
+        if (date != null && !date.isAfter(LocalDate.now()) && form.finishedOn != date) {
+            AssistChip(
+                onClick = {
+                    onEdit {
+                        it.copy(
+                            status = if (it.status ==
+                                EntryStatus.PLANNED
+                            ) {
+                                EntryStatus.FINISHED
+                            } else {
+                                it.status
+                            },
+                            finishedOn = date
+                        )
+                    }
+                },
+                label = {
+                    Text(stringResource(R.string.form_performance_use_date, formatDate(date)))
+                },
+                modifier = Modifier.testTag("performance-use-date")
+            )
+        }
     }
 }
 

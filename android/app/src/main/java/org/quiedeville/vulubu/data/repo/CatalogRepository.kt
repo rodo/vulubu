@@ -1,5 +1,6 @@
 package org.quiedeville.vulubu.data.repo
 
+import androidx.room.withTransaction
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,7 +14,7 @@ import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.core.model.WorkType
-import org.quiedeville.vulubu.data.local.WorkDao
+import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.local.WorkEntity
 
 /** Typed fields of a work entered by hand (OEU-4). */
@@ -33,7 +34,9 @@ data class ManualWork(
 )
 
 /** OEU-1 to OEU-6: search (network only), pick or type a work, keep it locally. */
-class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) {
+class CatalogRepository(private val api: VulubuApi, private val db: VulubuDatabase) {
+    private val works get() = db.works()
+
     suspend fun work(id: String): WorkDto = api.work(id)
 
     /**
@@ -50,7 +53,7 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
                 )
             )
         )
-        works.get(id)?.let { local -> works.upsert(work.toEntity(local.localArtwork)) }
+        if (works.get(id) != null) db.withTransaction { db.storeWork(work) }
         return work
     }
 
@@ -83,8 +86,7 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
     }
 
     suspend fun keep(work: WorkDto): String {
-        val existing = works.get(work.id)
-        works.upsert(work.toEntity(localArtwork = existing?.localArtwork))
+        db.withTransaction { db.storeWork(work) }
         return work.id
     }
 

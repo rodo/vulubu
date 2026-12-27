@@ -18,6 +18,8 @@ data class WorkEntity(
     val title: String,
     @ColumnInfo(name = "original_title") val originalTitle: String? = null,
     val year: Int? = null,
+    /** Issue #79: kept for a show typed offline, sent with it; the server's otherwise. */
+    @ColumnInfo(defaultValue = "") val synopsis: String = "",
     val people: List<String> = emptyList(),
     /** `details` of the API, as JSON: its content depends on [type]. */
     @ColumnInfo(name = "details_json") val detailsJson: String = "{}",
@@ -175,6 +177,12 @@ data class MyEntry(
     val id: String,
     @ColumnInfo(name = "work_id") val workId: String,
     val status: String
+)
+
+/** A performance with its venue, as the entry form lists them (issue #79). */
+data class PerformanceWithVenue(
+    @Embedded val performance: PerformanceEntity,
+    @Relation(parentColumn = "venue_id", entityColumn = "id") val venue: VenueEntity
 )
 
 /** An entry with its work and tags, as the screens show it. */
