@@ -20,15 +20,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -69,20 +74,24 @@ fun ErrorText(error: UiError?) {
     Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("error"))
 }
 
+// Autofill content types: the password manager fills these fields and offers
+// to save what was typed (a new account: New* types, it may suggest a password).
 @Composable
-private fun EmailField(value: String, onChange: (String) -> Unit) {
+private fun EmailField(value: String, newAccount: Boolean = false, onChange: (String) -> Unit) {
+    val type = if (newAccount) ContentType.NewUsername else ContentType.Username
     OutlinedTextField(
         value,
         onChange,
         label = { Text(stringResource(R.string.field_email)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-        modifier = Modifier.fillMaxWidth().testTag("email")
+        modifier = Modifier.fillMaxWidth().testTag("email").semantics { contentType = type }
     )
 }
 
 @Composable
-private fun PasswordField(value: String, onChange: (String) -> Unit) {
+private fun PasswordField(value: String, newAccount: Boolean = false, onChange: (String) -> Unit) {
+    val type = if (newAccount) ContentType.NewPassword else ContentType.Password
     OutlinedTextField(
         value,
         onChange,
@@ -90,7 +99,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit) {
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth().testTag("password")
+        modifier = Modifier.fillMaxWidth().testTag("password").semantics { contentType = type }
     )
 }
 
@@ -179,6 +188,10 @@ fun RegisterScreen(
     var pseudo by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     val language = if (LocalLocale.current.platformLocale.language == "fr") "fr" else "en"
+    val autofill = LocalAutofillManager.current
+    // The account exists: offer to save the e-mail and password (a successful
+    // login needs nothing, leaving the screen commits the autofill session).
+    LaunchedEffect(state.mailSent) { if (state.mailSent) autofill?.commit() }
     AuthFrame(stringResource(R.string.register_title)) {
         if (state.mailSent) {
             Text(stringResource(R.string.register_done))
@@ -187,7 +200,7 @@ fun RegisterScreen(
             }
             return@AuthFrame
         }
-        EmailField(email) { email = it }
+        EmailField(email, newAccount = true) { email = it }
         OutlinedTextField(
             pseudo,
             { pseudo = it },
@@ -196,7 +209,7 @@ fun RegisterScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("pseudo")
         )
-        PasswordField(password) { password = it }
+        PasswordField(password, newAccount = true) { password = it }
         ErrorText(state.error)
         SubmitButton(
             stringResource(R.string.register_submit),
