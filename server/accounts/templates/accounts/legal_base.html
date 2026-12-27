@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}vulubu{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: #1b1b1f; line-height: 1.5; }
+    h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+    nav { font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <nav>{% if language == 'fr' %}<a href="?lang=en">English</a>{% else %}<a href="?lang=fr">Français</a>{% endif %}</nav>
+  {% block content %}{% endblock %}
+</body>
+</html>

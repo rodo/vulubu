@@ -42,6 +42,8 @@ EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'false').lower() == 'true'
 # key is empty is skipped.
 GOOGLE_BOOKS_API_KEY = os.environ.get('GOOGLE_BOOKS_API_KEY', '')
 TMDB_API_TOKEN = os.environ.get('TMDB_API_TOKEN', '')
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
+CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', '')
 OMDB_API_KEY = os.environ.get('OMDB_API_KEY', '')
 
 # Throttle rates can be raised from the environment (load tests in CI).

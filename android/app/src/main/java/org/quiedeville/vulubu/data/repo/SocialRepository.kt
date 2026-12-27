@@ -4,9 +4,9 @@ import android.content.ContentResolver
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.quiedeville.vulubu.core.api.DeleteAccountRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
-import org.quiedeville.vulubu.core.api.PasswordRequest
 import org.quiedeville.vulubu.core.api.ReportRequest
 import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.VulubuApi
@@ -71,8 +71,14 @@ class SocialRepository(
         }
     }
 
-    suspend fun deleteAccount(password: String) {
-        val response = api.deleteAccount(PasswordRequest(password))
+    /** CPT-6: `confirmation` is the password, or the pseudo for an account without password. */
+    suspend fun deleteAccount(confirmation: String, hasPassword: Boolean = true) {
+        val body = if (hasPassword) {
+            DeleteAccountRequest(password = confirmation)
+        } else {
+            DeleteAccountRequest(pseudo = confirmation)
+        }
+        val response = api.deleteAccount(body)
         if (!response.isSuccessful) throw HttpException(response)
         tokens.clear()
         onAccountDeleted()

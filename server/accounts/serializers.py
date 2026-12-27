@@ -73,15 +73,20 @@ class MeSerializer(serializers.ModelSerializer):
     email_verified = serializers.SerializerMethodField()
     date_joined = serializers.DateTimeField(source='user.date_joined', read_only=True)
     is_staff = serializers.BooleanField(source='user.is_staff', read_only=True)
+    has_password = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
         fields = [
             'email', 'email_verified', 'pseudo', 'bio', 'avatar_url', 'default_visibility', 'language',
-            'date_joined', 'is_staff',
+            'date_joined', 'is_staff', 'has_password',
         ]
         validators = []
+
+    def get_has_password(self, profile) -> bool:
+        """False for an account created with Google: deletion then asks the pseudo."""
+        return profile.user.has_usable_password()
 
     def get_email_verified(self, profile) -> bool:
         return profile.user.email_verified_at is not None
@@ -102,7 +107,28 @@ class MeSerializer(serializers.ModelSerializer):
 
 
 class DeleteAccountSerializer(serializers.Serializer):
-    password = serializers.CharField(trim_whitespace=False)
+    """The password, or the pseudo for an account without password (Google sign-in)."""
+
+    password = serializers.CharField(trim_whitespace=False, required=False)
+    pseudo = serializers.CharField(required=False)
+
+
+class GoogleSignInSerializer(serializers.Serializer):
+    id_token = serializers.CharField(max_length=4096, trim_whitespace=False)
+    # Only for a new account, after a `pseudo_required` answer.
+    pseudo = serializers.RegexField(PSEUDO_REGEX, required=False, error_messages={
+        'invalid': _('3 to 30 letters, digits, dots, dashes or underscores.'),
+    })
+    language = serializers.ChoiceField(choices=Language.choices, default=Language.FR)
+
+    def validate_pseudo(self, value):
+        return validate_pseudo_unique(value)
+
+
+class GoogleTokenSerializer(serializers.Serializer):
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+    created = serializers.BooleanField(help_text='a new account was created')
 
 
 class AvatarSerializer(serializers.Serializer):

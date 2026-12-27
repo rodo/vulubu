@@ -12,10 +12,14 @@ attrs==26.1.0
     #   referencing
 certifi==2026.11.20
     # via requests
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
 charset-normalizer==3.5.3
     # via requests
 croniter==8.0.1
     # via procrastinate
+cryptography==51.0.1
+    # via google-auth
 django==6.1.4
     # via
     #   django-cors-headers
@@ -34,6 +38,8 @@ djangorestframework==3.18.3
 djangorestframework-simplejwt==5.5.1
     # via vulubu
 drf-spectacular==0.30.0
+    # via vulubu
+google-auth==2.63.7
     # via vulubu
 gunicorn==27.0.1
     # via vulubu
@@ -59,6 +65,12 @@ psycopg-binary==3.3.11 ; implementation_name != 'pypy'
     # via psycopg
 psycopg-pool==3.3.4
     # via psycopg
+pyasn1==0.6.5
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
 pyjwt==2.15.1
     # via djangorestframework-simplejwt
 python-dateutil==4.0.0

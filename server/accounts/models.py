@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
-from django.db.models.functions import Lower
+from django.db.models.functions import Lower, Now
 from django.utils.translation import gettext_lazy as _
 
 import vulubu.db  # noqa: F401  (registers the `length` lookup)
@@ -123,3 +123,34 @@ class Profile(models.Model):
     def __str__(self):
         return self.pseudo
 
+
+
+class SocialAccount(models.Model):
+    """An external identity that logs in to an account (CPT-5, docs/data-model.md § 3.3)."""
+
+    class Provider(models.TextChoices):
+        GOOGLE = 'google', 'Google'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='social_accounts', db_index=False)
+    provider = models.TextField(_('provider'), choices=Provider.choices)
+    # The `sub` claim: stable, unlike the e-mail address of the Google account.
+    subject = models.TextField(_('subject'))
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+
+    class Meta:
+        db_table = 'accounts_social_account'
+        verbose_name = _('social account')
+        verbose_name_plural = _('social accounts')
+        constraints = [
+            models.UniqueConstraint(fields=['provider', 'subject'], name='accounts_social_subject_uniq'),
+            # One Google identity per account; this index also serves user_id lookups.
+            models.UniqueConstraint(fields=['user', 'provider'], name='accounts_social_user_uniq'),
+            models.CheckConstraint(condition=models.Q(provider__in=['google']), name='accounts_social_provider'),
+            models.CheckConstraint(
+                condition=models.Q(subject__length__gte=1) & models.Q(subject__length__lte=255),
+                name='accounts_social_subject_length',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.provider}:{self.subject}'

@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -61,7 +62,9 @@ data class ProfileState(
     val defaultVisibility: Visibility = Visibility.PRIVATE,
     val busy: Boolean = false,
     val error: UiError? = null,
-    val exported: Boolean = false
+    val exported: Boolean = false,
+    /** False for an account created with Google: deletion asks the pseudo. */
+    val hasPassword: Boolean = true
 )
 
 /** My profile and the settings (CPT-4, CPT-6). */
@@ -85,6 +88,7 @@ class ProfileViewModel(private val social: SocialRepository, defaultVisibility: 
         _state.update {
             it.copy(
                 profile = profile,
+                hasPassword = me.hasPassword,
                 defaultVisibility =
                 fromApi<Visibility>(me.defaultVisibility) ?: it.defaultVisibility
             )
@@ -106,7 +110,9 @@ class ProfileViewModel(private val social: SocialRepository, defaultVisibility: 
         _state.update { it.copy(exported = true) }
     }
 
-    fun deleteAccount(password: String) = run { social.deleteAccount(password) }
+    fun deleteAccount(confirmation: String) = run {
+        social.deleteAccount(confirmation, _state.value.hasPassword)
+    }
 
     private fun run(block: suspend () -> Unit) {
         _state.update { it.copy(busy = true, error = null, exported = false) }
@@ -213,7 +219,7 @@ fun ProfileScreen(
                     )
                 }
                 if (deleting) {
-                    DeleteAccountConfirmation(onConfirm = onDelete, onDismiss = {
+                    DeleteAccountConfirmation(state.hasPassword, onConfirm = onDelete, onDismiss = {
                         deleting = false
                     })
                 }
@@ -251,9 +257,13 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
     }
 }
 
-/** CPT-6: shown in the page, the password asked again before anything goes. */
+/** CPT-6: shown in the page, the password asked again (or the pseudo) before anything goes. */
 @Composable
-private fun DeleteAccountConfirmation(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+private fun DeleteAccountConfirmation(
+    hasPassword: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     var password by rememberSaveable { mutableStateOf("") }
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -263,10 +273,19 @@ private fun DeleteAccountConfirmation(onConfirm: (String) -> Unit, onDismiss: ()
         OutlinedTextField(
             password,
             { password = it },
-            label = { Text(stringResource(R.string.field_password)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (hasPassword) R.string.field_password else R.string.delete_type_pseudo
+                    )
+                )
+            },
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation =
+            if (hasPassword) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (hasPassword) KeyboardType.Password else KeyboardType.Text
+            ),
             modifier = Modifier.fillMaxWidth().testTag("delete-password")
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

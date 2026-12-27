@@ -1,4 +1,4 @@
-"""Account workflows: registration, e-mail verification, password reset."""
+"""Account workflows: registration, Google sign-in, e-mail verification, password reset."""
 import re
 
 from django.conf import settings
@@ -11,10 +11,13 @@ from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import gettext as _
+from google.auth import exceptions as google_exceptions
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 
 from vulubu import images
 
-from .models import PSEUDO_REGEX, Profile, User
+from .models import PSEUDO_REGEX, Profile, SocialAccount, User
 
 VERIFY_EMAIL_SALT = 'accounts.verify-email'
 
@@ -87,6 +90,70 @@ def register(email: str, password: str, pseudo: str, language: str) -> User:
     Profile.objects.create(user=user, pseudo=pseudo, language=language)
     send_verification_email(user)
     return user
+
+
+# ── Google sign-in (CPT-5) ─────────────────────────────────────────
+
+class GoogleSignInError(Exception):
+    """`code` is the API error code: google_disabled, invalid_google_token,
+    google_email_not_verified, google_account_mismatch, pseudo_required, account_disabled."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def verify_google_id_token(token: str) -> dict:
+    """Check the ID token the app got from Credential Manager: Google's signature,
+    issuer, expiry and audience (our Web client ID), then a verified e-mail address."""
+    client_id = settings.GOOGLE_OAUTH_CLIENT_ID
+    if not client_id:
+        raise GoogleSignInError('google_disabled')
+    try:
+        claims = google_id_token.verify_oauth2_token(token, google_requests.Request(), client_id)
+    except (ValueError, google_exceptions.GoogleAuthError):
+        raise GoogleSignInError('invalid_google_token') from None
+    if not claims.get('sub') or not claims.get('email') or claims.get('email_verified') not in (True, 'true'):
+        raise GoogleSignInError('google_email_not_verified')
+    return claims
+
+
+@transaction.atomic
+def google_sign_in(claims: dict, pseudo: str | None = None, language: str = 'fr') -> tuple[User, bool]:
+    """The account of this Google identity, linked or created; `True` when created.
+
+    - A known identity (`sub`) logs in to its account, even if the Google address changed.
+    - Otherwise an account with the same address is linked: Google vouches for the address.
+      If that address was never verified here, whoever registered it may not own it, so
+      its password is removed (the owner can set one with "forgot password").
+    - Otherwise an account is created, which needs a pseudo: without one, `pseudo_required`.
+    """
+    subject = str(claims['sub'])
+    email = normalize_email(claims['email'])
+    social = (SocialAccount.objects.select_related('user')
+              .filter(provider=SocialAccount.Provider.GOOGLE, subject=subject).first())
+    created = False
+    if social is not None:
+        user = social.user
+    else:
+        user = User.objects.select_for_update().filter(email__iexact=email).first()
+        if user is not None:
+            if user.social_accounts.filter(provider=SocialAccount.Provider.GOOGLE).exists():
+                raise GoogleSignInError('google_account_mismatch')
+            if user.email_verified_at is None:
+                user.set_unusable_password()
+                user.email_verified_at = timezone.now()
+                user.save(update_fields=['password', 'email_verified_at'])
+        else:
+            if not pseudo:
+                raise GoogleSignInError('pseudo_required')
+            user = User.objects.create_user(email, None, email_verified_at=timezone.now())
+            Profile.objects.create(user=user, pseudo=pseudo, language=language)
+            created = True
+        SocialAccount.objects.create(user=user, provider=SocialAccount.Provider.GOOGLE, subject=subject)
+    if not user.is_active:
+        raise GoogleSignInError('account_disabled')
+    return user, created
 
 
 def ensure_profile(user: User) -> Profile:

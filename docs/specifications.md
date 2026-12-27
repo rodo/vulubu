@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.7**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.8**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -79,7 +79,7 @@ Priorités : **M** = indispensable en v1, **S** = souhaitable en v1, **C** = plu
 | CPT-2 | Connexion et déconnexion, session conservée (JWT access + refresh) | M |
 | CPT-3 | Mot de passe oublié (lien par e-mail) | M |
 | CPT-4 | Profil : pseudo unique, avatar, courte bio, visibilité par défaut des fiches | M |
-| CPT-5 | Connexion Google (Credential Manager) | S |
+| CPT-5 | Connexion Google (Credential Manager) : un premier passage crée le compte après le choix d'un pseudo, ou le relie au compte qui a la même adresse e-mail (décision 21) | S |
 | CPT-6 | Export de ses données (JSON) et suppression du compte (RGPD) | M |
 
 ### 3.2 Types d'œuvres et caractéristiques
@@ -256,8 +256,9 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | Méthode | Route | Rôle |
 |---|---|---|
 | POST | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/logout/`, `auth/password/reset/`, `auth/verify-email/resend/` | compte ; la connexion est refusée tant que l'e-mail n'est pas vérifié (`email_not_verified`) |
+| POST | `auth/google/` | CPT-5 : `{"id_token", "pseudo"?, "language"}` → `{"access", "refresh", "created"}` ; un compte inconnu sans pseudo donne `pseudo_required` ; 404 si `GOOGLE_OAUTH_CLIENT_ID` n'est pas configuré |
 | PUT/DELETE | `me/avatar/` | avatar (image ré-encodée en WebP carré de 256 px) |
-| GET/PATCH/DELETE | `me/` | mon profil ; `DELETE` supprime le compte, avec `{"password"}` redemandé (CPT-6) |
+| GET/PATCH/DELETE | `me/` | mon profil (`has_password` est faux pour un compte créé avec Google) ; `DELETE` supprime le compte, avec `{"password"}` redemandé, ou `{"pseudo"}` pour un compte sans mot de passe (CPT-6) |
 | GET | `me/export/` | export RGPD : fichier JSON (profil, fiches même privées, étiquettes, abonnements, abonnés) |
 | GET | `me/following/`, `me/followers/` | mes abonnements, mes abonnés |
 | GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
@@ -313,7 +314,7 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 
 ### 6.2 Écrans
 
-1. **Accueil / connexion** : inscription, connexion, mot de passe oublié.
+1. **Accueil / connexion** : « Continuer avec Google » (choix du pseudo au premier passage), inscription, connexion par e-mail, mot de passe oublié.
 2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ».
 3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
@@ -468,6 +469,9 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 18 | 2026-12-26 | Périmètre | L'application recense les œuvres **à lire / à voir** et **en cours**, pas seulement celles **lues ou vues** (§ 1) |
 | 19 | 2026-12-27 | Périodes des classements | Fenêtres **glissantes** : « mois » = les 30 derniers jours, « année » = les 365 derniers jours, ou depuis toujours (SOC-5) |
 | 20 | 2026-12-27 | Avis privé, note partagée | L'**avis** devient **visible de son seul auteur**. Une nouvelle **note partagée** (texte libre, facultatif) est ce que voient les autres quand la fiche est partagée. Les avis déjà écrits restent privés : ils ne sont pas recopiés dans la note partagée (§ 3.5, § 3.7) |
+| 21 | 2026-12-27 | Connexion Google | Le serveur vérifie le jeton d'identité (signature, émetteur, expiration, audience = Client ID **Web**) et exige une adresse vérifiée par Google. L'identité est retrouvée par le `sub` Google ; sinon elle est **reliée au compte qui a la même adresse** ; si cette adresse n'avait jamais été vérifiée chez vulubu, le mot de passe de ce compte est supprimé (celui qui l'a créé n'en est peut-être pas le propriétaire). Un compte créé avec Google n'a pas de mot de passe : sa suppression demande le pseudo |
+| 22 | 2026-12-27 | Paquet de la version debug | `org.quiedeville.vulubu.debug` : Google Cloud n'accepte qu'un client OAuth Android par nom de paquet, et chacun n'a qu'un SHA-1 |
+| 23 | 2026-12-27 | Publication | Bundle signé construit par le workflow *Play Store bundle* et envoyé à la main dans la Play Console, avec *Play App Signing* ; politique de confidentialité et page de suppression du compte servies par le serveur (`accounts/privacy/`, `accounts/delete/`) ; procédure dans [play-store.md](play-store.md) |
 
 ### 11.2 Questions ouvertes
 
@@ -481,4 +485,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 |---|---|---|---|
 | v0.5 | 2026-12-26 | Livres, films et séries ; deux notes obligatoires ; date de fin pré-remplie ; statut *fini* par défaut | [specifications-v0.5.md](specifications-history/specifications-v0.5.md) |
 | v0.6 | 2026-12-26 | Notes et date de fin facultatives ; statut *à lire / à voir* par défaut ; périmètre élargi aux œuvres à lire / à voir et en cours (décisions 15 à 18) | [specifications-v0.6.md](specifications-history/specifications-v0.6.md) |
-| v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | version actuelle |
+| v0.7 | 2026-12-27 | Avis privé et note partagée (décision 20) ; périodes glissantes des classements (décision 19) ; routes du blocage et du signalement (SOC-8) ; ce tableau d'historique | [specifications-v0.7.md](specifications-history/specifications-v0.7.md) |
+| v0.8 | 2026-12-27 | Connexion Google (CPT-5, décision 21) ; paquet de la version debug (décision 22) ; publication sur le Play Store et pages publiques (décision 23) | version actuelle |

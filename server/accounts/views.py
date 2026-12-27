@@ -1,13 +1,15 @@
 from django.conf import settings
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.models import update_last_login
 from django.core import signing
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import AuthenticationFailed, NotFound, ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -22,8 +24,8 @@ from vulubu import images
 from . import services
 from .models import User
 from .serializers import (
-    AvatarSerializer, DeleteAccountSerializer, EmailSerializer, EmailTokenObtainPairSerializer, LogoutSerializer, MeSerializer,
-    RegisterSerializer,
+    AvatarSerializer, DeleteAccountSerializer, EmailSerializer, EmailTokenObtainPairSerializer, GoogleSignInSerializer,
+    GoogleTokenSerializer, LogoutSerializer, MeSerializer, RegisterSerializer,
 )
 
 
@@ -51,6 +53,42 @@ class TokenView(AuthThrottleMixin, TokenObtainPairView):
     """CPT-2: log in with e-mail and password."""
 
     serializer_class = EmailTokenObtainPairSerializer
+
+
+class GoogleSignInView(AuthThrottleMixin, APIView):
+    """CPT-5: log in (or sign up) with the Google ID token given by Credential Manager."""
+
+    MESSAGES = {
+        'invalid_google_token': gettext_lazy('Google sign-in failed, try again.'),
+        'google_email_not_verified': gettext_lazy('Your Google account has no verified e-mail address.'),
+        'google_account_mismatch': gettext_lazy('This account is linked to another Google account.'),
+        'pseudo_required': gettext_lazy('Choose a pseudo to create your account.'),
+        'account_disabled': gettext_lazy('This account is disabled.'),
+    }
+
+    def get_authenticate_header(self, request):
+        # A refused token is a 401, as for the password login (DRF turns it into a 403 without this header).
+        return 'Bearer realm="api"'
+
+    @extend_schema(request=GoogleSignInSerializer, responses={200: GoogleTokenSerializer, 201: GoogleTokenSerializer})
+    def post(self, request):
+        serializer = GoogleSignInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            claims = services.verify_google_id_token(data['id_token'])
+            user, created = services.google_sign_in(claims, data.get('pseudo'), data['language'])
+        except services.GoogleSignInError as e:
+            message = self.MESSAGES.get(e.code, '')
+            if e.code == 'google_disabled':
+                raise NotFound(code='google_disabled') from None
+            if e.code in ('invalid_google_token', 'account_disabled'):
+                raise AuthenticationFailed(message, code=e.code) from None
+            raise ValidationError({'non_field_errors': [message]}, code=e.code) from None
+        update_last_login(None, user)
+        refresh = RefreshToken.for_user(user)
+        body = {'access': str(refresh.access_token), 'refresh': str(refresh), 'created': created}
+        return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
 class RefreshView(AuthThrottleMixin, TokenRefreshView):
@@ -114,11 +152,17 @@ class MeView(APIView):
 
     @extend_schema(request=DeleteAccountSerializer, responses={204: None})
     def delete(self, request):
-        """CPT-6: delete my account; the password is asked again."""
+        """CPT-6: delete my account; the password is asked again, or the pseudo
+        for an account without password (created with Google)."""
         serializer = DeleteAccountSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        if not request.user.check_password(serializer.validated_data['password']):
-            raise ValidationError({'password': [_('Wrong password.')]}, code='wrong_password')
+        data = serializer.validated_data
+        user = request.user
+        if user.has_usable_password():
+            if not user.check_password(data.get('password', '')):
+                raise ValidationError({'password': [_('Wrong password.')]}, code='wrong_password')
+        elif data.get('pseudo', '').strip().lower() != services.ensure_profile(user).pseudo.lower():
+            raise ValidationError({'pseudo': [_('Type your pseudo to confirm.')]}, code='wrong_pseudo')
         services.delete_account(request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -177,3 +221,12 @@ class PasswordResetConfirmPage(auth_views.PasswordResetConfirmView):
 
 class PasswordResetCompletePage(auth_views.PasswordResetCompleteView):
     template_name = 'accounts/password_reset_complete.html'
+
+
+def legal_page(request, page):
+    """Privacy policy and account deletion, in French or English (`?lang=fr|en`,
+    otherwise the browser's language)."""
+    language = request.GET.get('lang') or request.LANGUAGE_CODE or 'en'
+    language = 'fr' if language.lower().startswith('fr') else 'en'
+    context = {'contact': settings.CONTACT_EMAIL, 'language': language}
+    return render(request, f'accounts/{page}_{language}.html', context)

@@ -1,0 +1,38 @@
+{% extends "accounts/legal_base.html" %}
+{% block title %}vulubu — Politique de confidentialité{% endblock %}
+{% block content %}
+<h1>Politique de confidentialité de vulubu</h1>
+<p>vulubu est une application pour suivre, noter et partager les livres, films et séries que vous lisez ou regardez.
+Cette page dit quelles données elle traite, pourquoi, et comment les supprimer.</p>
+
+<h2>Données traitées</h2>
+<ul>
+  <li><strong>Compte</strong> : adresse e-mail, mot de passe (stocké haché, jamais en clair), pseudo, courte bio, avatar,
+    langue et visibilité par défaut de vos fiches. Avec la connexion Google : votre adresse e-mail et l'identifiant de votre compte Google.</li>
+  <li><strong>Vos fiches</strong> : œuvres, statut, dates, notes, avis, note partagée, citation, étiquettes, classement personnel et visibilité.</li>
+  <li><strong>Social</strong> : les comptes que vous suivez, qui vous suit, les comptes que vous bloquez et les signalements que vous envoyez.</li>
+  <li><strong>Technique</strong> : la date de votre dernière visite (statistiques d'activité) et les journaux du serveur nécessaires à sa sécurité.</li>
+</ul>
+
+<h2>Ce que voient les autres</h2>
+<p>Une fiche est <strong>privée par défaut</strong>. Une fiche « abonnés » est vue par les personnes qui vous suivent ;
+une fiche « publique » par tous les utilisateurs. Votre <strong>avis</strong> et vos
+<strong>étiquettes</strong> ne sont jamais montrés aux autres ; seule la <strong>note partagée</strong> l'est, avec la fiche.
+Votre pseudo, votre bio et votre avatar sont publics. Bloquer un compte vous cache l'un à l'autre.</p>
+
+<h2>Services tiers</h2>
+<ul>
+  <li>Pour trouver une œuvre, le <strong>serveur</strong> de vulubu interroge Open Library, Google Books, TMDB, OMDb et TVmaze avec
+    le texte recherché ou le code-barres, jamais avec vos données de compte.</li>
+  <li>Le scan d'un code-barres passe par les services Google Play, sur votre téléphone.</li>
+  <li>La connexion Google passe par Google (Credential Manager), seulement si vous la choisissez.</li>
+</ul>
+<p>vulubu n'affiche aucune publicité, n'utilise aucun outil de mesure d'audience et ne vend ni ne cède vos données.</p>
+
+<h2>Vos droits</h2>
+<p>Depuis l'application (Profil), vous pouvez <strong>exporter</strong> toutes vos données (fichier JSON) et <strong>supprimer</strong>
+votre compte. La suppression est immédiate : compte, profil, fiches, étiquettes, abonnements et blocages sont effacés. Les œuvres
+du catalogue partagé restent, sans lien avec vous, et les signalements que vous avez envoyés restent, sans votre nom.
+Voir aussi la page <a href="{% url 'accounts:account-deletion' %}?lang=fr">Supprimer son compte</a>.</p>
+{% if contact %}<p>Pour toute question sur vos données : <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>{% endif %}
+{% endblock %}

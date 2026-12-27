@@ -23,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.AppContainer
+import org.quiedeville.vulubu.BuildConfig
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.ui.add.AddWorkScreen
@@ -31,7 +32,9 @@ import org.quiedeville.vulubu.ui.add.BarcodeScanner
 import org.quiedeville.vulubu.ui.add.GmsScanner
 import org.quiedeville.vulubu.ui.add.ManualWorkScreen
 import org.quiedeville.vulubu.ui.auth.AuthViewModel
+import org.quiedeville.vulubu.ui.auth.CredentialManagerSignIn
 import org.quiedeville.vulubu.ui.auth.ForgotPasswordScreen
+import org.quiedeville.vulubu.ui.auth.GoogleSignIn
 import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
 import org.quiedeville.vulubu.ui.common.ReportScreen
@@ -64,7 +67,9 @@ fun VulubuNavHost(
     container: AppContainer,
     versionName: String,
     navController: NavHostController = rememberNavController(),
-    scanner: BarcodeScanner = GmsScanner
+    scanner: BarcodeScanner = GmsScanner,
+    googleSignIn: GoogleSignIn? = BuildConfig.GOOGLE_CLIENT_ID.takeIf { it.isNotBlank() }
+        ?.let(::CredentialManagerSignIn)
 ) {
     val loggedIn by container.tokens.isLoggedIn.collectAsState()
     // Logged out (by the user, or because the session expired): back to the login screen.
@@ -82,6 +87,7 @@ fun VulubuNavHost(
     ) {
         composable(Routes.LOGIN) {
             val vm = viewModel { AuthViewModel(container.auth) }
+            val context = LocalContext.current
             val state by vm.state.collectAsState()
             LaunchedEffect(loggedIn) {
                 if (loggedIn) navController.navigate(Routes.ENTRIES) { popUpTo(0) }
@@ -92,7 +98,12 @@ fun VulubuNavHost(
                 onLogin = vm::login,
                 onResend = vm::resendVerification,
                 onRegister = { navController.navigate(Routes.REGISTER) },
-                onForgot = { navController.navigate(Routes.FORGOT) }
+                onForgot = { navController.navigate(Routes.FORGOT) },
+                onGoogle = googleSignIn?.let { google ->
+                    { vm.google { google.idToken(context) } }
+                },
+                onGoogleCreate = vm::googleCreate,
+                onGoogleCancel = vm::googleCancel
             )
         }
         composable(Routes.REGISTER) {

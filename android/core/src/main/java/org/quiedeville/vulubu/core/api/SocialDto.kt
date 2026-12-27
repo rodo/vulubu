@@ -103,8 +103,13 @@ data class MePatch(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null
 )
 
+/** DELETE me/: the password, or the pseudo for an account without password. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class PasswordRequest(val password: String)
+data class DeleteAccountRequest(
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val password: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pseudo: String? = null
+)
 
 /** GET admin/stats/: counts only (ADM-1 to 6). */
 @Serializable

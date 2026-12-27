@@ -1,13 +1,16 @@
 package org.quiedeville.vulubu.data.repo
 
 import org.quiedeville.vulubu.core.api.EmailRequest
+import org.quiedeville.vulubu.core.api.GoogleSignInRequest
 import org.quiedeville.vulubu.core.api.LoginRequest
+import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
+import org.quiedeville.vulubu.core.api.TokenPair
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.auth.SecureTokenStore
 
-/** CPT-1 to CPT-3: register, log in and out, forgotten password. */
+/** CPT-1 to CPT-3 and CPT-5: register, log in (password or Google) and out, forgotten password. */
 class AuthRepository(
     private val api: VulubuApi,
     private val tokens: SecureTokenStore,
@@ -19,12 +22,36 @@ class AuthRepository(
 
     suspend fun login(email: String, password: String) {
         tokens.save(api.login(LoginRequest(email.trim(), password)))
-        val me = runCatching { api.me() }.getOrNull()
-        if (me != null) {
-            tokens.pseudo = me.pseudo
-            tokens.defaultVisibility = me.defaultVisibility
+        loggedIn(email)
+    }
+
+    /**
+     * CPT-5: log in with a Google ID token. A new Google account first gets the error
+     * `pseudo_required`; the same token is then sent again with the chosen pseudo.
+     */
+    suspend fun googleSignIn(idToken: String, pseudo: String? = null, language: String = "fr") {
+        val result = api.googleSignIn(GoogleSignInRequest(idToken, pseudo?.trim(), language))
+        tokens.save(TokenPair(result.access, result.refresh))
+        // The e-mail address names the owner of the local data: without it, no login.
+        val me = try {
+            api.me()
+        } catch (e: Exception) {
+            tokens.clear()
+            throw e
         }
+        remember(me)
+        onLoggedIn(me.email.trim().lowercase())
+    }
+
+    private suspend fun loggedIn(email: String) {
+        val me = runCatching { api.me() }.getOrNull()
+        if (me != null) remember(me)
         onLoggedIn((me?.email ?: email).trim().lowercase())
+    }
+
+    private fun remember(me: Me) {
+        tokens.pseudo = me.pseudo
+        tokens.defaultVisibility = me.defaultVisibility
     }
 
     suspend fun register(email: String, password: String, pseudo: String, language: String) {

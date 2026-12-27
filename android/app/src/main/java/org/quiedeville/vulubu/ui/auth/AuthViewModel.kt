@@ -15,7 +15,11 @@ data class AuthState(
     /** The login was refused because the e-mail address is not verified yet. */
     val needsVerification: Boolean = false,
     /** Something was sent by e-mail (verification link or password reset). */
-    val mailSent: Boolean = false
+    val mailSent: Boolean = false,
+    /** CPT-5: a new Google account, waiting for its pseudo (the ID token is kept meanwhile). */
+    val googleToken: String? = null,
+    /** CPT-5: Credential Manager could not give a Google account. */
+    val googleUnavailable: Boolean = false
 )
 
 class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
@@ -39,6 +43,36 @@ class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
             }
             throw e
         }
+    }
+
+    /** CPT-5: get a Google ID token, then log in; a new account asks for a pseudo first. */
+    fun google(fetchToken: suspend () -> String?) = run {
+        _state.update { it.copy(googleUnavailable = false, googleToken = null) }
+        val token = try {
+            fetchToken()
+        } catch (e: GoogleSignInUnavailable) {
+            _state.update { it.copy(googleUnavailable = true) }
+            return@run
+        } ?: return@run
+        try {
+            auth.googleSignIn(token)
+        } catch (e: Exception) {
+            if ((UiError.from(e) as? UiError.Server)?.code == "pseudo_required") {
+                _state.update { it.copy(googleToken = token) }
+                return@run
+            }
+            throw e
+        }
+    }
+
+    fun googleCreate(pseudo: String, language: String) = run {
+        val token = _state.value.googleToken ?: return@run
+        auth.googleSignIn(token, pseudo, language)
+        _state.update { it.copy(googleToken = null) }
+    }
+
+    fun googleCancel() {
+        _state.update { it.copy(googleToken = null, error = null) }
     }
 
     fun register(email: String, password: String, pseudo: String, language: String) = run {

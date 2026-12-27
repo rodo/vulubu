@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 00:20+0100\n"
+"POT-Creation-Date: 2026-12-27 00:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
 "1000000 == 0 ? 1 : 2;\n"
 
-#: accounts/admin.py:23
+#: accounts/admin.py:35
 msgid "Permissions"
 msgstr "Permissions"
 
-#: accounts/admin.py:24
+#: accounts/admin.py:36
 msgid "Important dates"
 msgstr "Dates importantes"
 
@@ -98,11 +98,28 @@ msgstr "profil"
 msgid "profiles"
 msgstr "profils"
 
+#: accounts/models.py:135
+msgid "provider"
+msgstr "fournisseur"
+
+#: accounts/models.py:137
+msgid "subject"
+msgstr "identifiant"
+
+#: accounts/models.py:142
+msgid "social account"
+msgstr "identité externe"
+
+#: accounts/models.py:143
+msgid "social accounts"
+msgstr "identités externes"
+
 #: accounts/serializers.py:17
 msgid "This pseudo is already taken."
 msgstr "Ce pseudo est déjà pris."
 
-#: accounts/serializers.py:25 accounts/serializers.py:95
+#: accounts/serializers.py:25 accounts/serializers.py:100
+#: accounts/serializers.py:120
 msgid "3 to 30 letters, digits, dots, dashes or underscores."
 msgstr "De 3 à 30 lettres, chiffres, points, tirets ou tirets bas."
 
@@ -115,15 +132,15 @@ msgid "Confirm your e-mail address first: we sent you a link."
 msgstr ""
 "Confirmez d'abord votre adresse e-mail : nous vous avons envoyé un lien."
 
-#: accounts/serializers.py:100
+#: accounts/serializers.py:105
 msgid "500 characters at most."
 msgstr "500 caractères au maximum."
 
-#: accounts/services.py:51
+#: accounts/services.py:54
 msgid "Confirm your e-mail address"
 msgstr "Confirmez votre adresse e-mail"
 
-#: accounts/services.py:76
+#: accounts/services.py:79
 msgid "Reset your password"
 msgstr "Réinitialisez votre mot de passe"
 
@@ -205,10 +222,34 @@ msgstr ""
 "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis "
 "l'application."
 
+#: accounts/views.py:62
+msgid "Google sign-in failed, try again."
+msgstr "La connexion Google a échoué, réessayez."
+
+#: accounts/views.py:63
+msgid "Your Google account has no verified e-mail address."
+msgstr "Votre compte Google n'a pas d'adresse e-mail vérifiée."
+
+#: accounts/views.py:64
+msgid "This account is linked to another Google account."
+msgstr "Ce compte est relié à un autre compte Google."
+
+#: accounts/views.py:65
+msgid "Choose a pseudo to create your account."
+msgstr "Choisissez un pseudo pour créer votre compte."
+
+#: accounts/views.py:66
+msgid "This account is disabled."
+msgstr "Ce compte est désactivé."
+
 #
-#: accounts/views.py:121
+#: accounts/views.py:163
 msgid "Wrong password."
 msgstr "Mot de passe incorrect."
+
+#: accounts/views.py:165
+msgid "Type your pseudo to confirm."
+msgstr "Saisissez votre pseudo pour confirmer."
 
 #: catalog/apps.py:8
 msgid "Catalogue"

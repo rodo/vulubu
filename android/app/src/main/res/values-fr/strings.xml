@@ -275,4 +275,11 @@
     <string name="report_reason_other">Autre</string>
     <string name="report_comment">Commentaire (facultatif)</string>
     <string name="report_sent">Merci, la modération va regarder.</string>
+    <string name="login_google">Continuer avec Google</string>
+    <string name="login_google_unavailable">La connexion Google n\'est pas disponible sur cet appareil.</string>
+    <string name="login_or">ou avec votre adresse e-mail</string>
+    <string name="google_pseudo_title">Bienvenue !</string>
+    <string name="google_pseudo_text">Choisissez le pseudo que les autres verront pour créer votre compte.</string>
+    <string name="google_pseudo_submit">Créer mon compte</string>
+    <string name="delete_type_pseudo">Saisissez votre pseudo pour confirmer</string>
 </resources>

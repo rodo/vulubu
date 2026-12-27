@@ -8,18 +8,20 @@ import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.AppVersion
 import org.quiedeville.vulubu.core.api.AuthorDto
 import org.quiedeville.vulubu.core.api.CandidateDto
+import org.quiedeville.vulubu.core.api.DeleteAccountRequest
 import org.quiedeville.vulubu.core.api.EmailRequest
 import org.quiedeville.vulubu.core.api.EntryCounts
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
 import org.quiedeville.vulubu.core.api.ExternalWorkRequest
+import org.quiedeville.vulubu.core.api.GoogleSignInRequest
+import org.quiedeville.vulubu.core.api.GoogleTokens
 import org.quiedeville.vulubu.core.api.LoginRequest
 import org.quiedeville.vulubu.core.api.LookupResult
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.MissingArtwork
-import org.quiedeville.vulubu.core.api.PasswordRequest
 import org.quiedeville.vulubu.core.api.PublicProfile
 import org.quiedeville.vulubu.core.api.RankingRow
 import org.quiedeville.vulubu.core.api.RefreshRequest
@@ -89,6 +91,30 @@ class FakeApi : VulubuApi {
             )
         }
         return Me(body.email, false, body.pseudo)
+    }
+
+    /** CPT-5: Google identities (ID token → pseudo) that already have an account. */
+    val googleAccounts = mutableMapOf<String, String>()
+    val googleCalls = mutableListOf<GoogleSignInRequest>()
+
+    override suspend fun googleSignIn(body: GoogleSignInRequest): GoogleTokens {
+        googleCalls += body
+        val known = googleAccounts[body.idToken]
+        if (known == null && body.pseudo == null) {
+            httpError(
+                400,
+                """{"detail":"Choose a pseudo to create your account.","code":"pseudo_required"}"""
+            )
+        }
+        if (body.pseudo == "taken") {
+            httpError(
+                400,
+                """{"detail":"Invalid input.","code":"invalid","errors":{"pseudo":["This pseudo is already taken."]}}"""
+            )
+        }
+        val pseudo = known ?: body.pseudo!!.also { googleAccounts[body.idToken] = it }
+        me = me.copy(email = "$pseudo@gmail.com", pseudo = pseudo, hasPassword = false)
+        return GoogleTokens("access", "refresh", created = known == null)
     }
 
     override suspend fun login(body: LoginRequest): TokenPair {
@@ -288,8 +314,17 @@ class FakeApi : VulubuApi {
         return me
     }
 
-    override suspend fun deleteAccount(body: PasswordRequest): Response<Unit> {
+    override suspend fun deleteAccount(body: DeleteAccountRequest): Response<Unit> {
         calls += "delete-account"
+        if (!me.hasPassword) {
+            if (!body.pseudo.equals(me.pseudo, ignoreCase = true)) {
+                httpError(
+                    400,
+                    """{"detail":"Invalid input.","code":"invalid","errors":{"pseudo":["Type your pseudo."]}}"""
+                )
+            }
+            return Response.success(204, Unit)
+        }
         if (body.password != deletePassword) {
             httpError(
                 400,
