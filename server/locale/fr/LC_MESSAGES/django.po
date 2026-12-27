@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 01:28+0100\n"
+"POT-Creation-Date: 2026-12-27 15:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -222,36 +222,36 @@ msgstr ""
 "Ce lien n'est pas valide ou a expiré. Demandez-en un nouveau depuis "
 "l'application."
 
-#: accounts/views.py:62
+#: accounts/views.py:69
 msgid "Google sign-in is not available right now."
 msgstr "La connexion Google n'est pas disponible pour le moment."
 
-#: accounts/views.py:63
+#: accounts/views.py:70
 msgid "Google sign-in failed, try again."
 msgstr "La connexion Google a échoué, réessayez."
 
-#: accounts/views.py:64
+#: accounts/views.py:71
 msgid "Your Google account has no verified e-mail address."
 msgstr "Votre compte Google n'a pas d'adresse e-mail vérifiée."
 
-#: accounts/views.py:65
+#: accounts/views.py:72
 msgid "This account is linked to another Google account."
 msgstr "Ce compte est relié à un autre compte Google."
 
-#: accounts/views.py:66
+#: accounts/views.py:73
 msgid "Choose a pseudo to create your account."
 msgstr "Choisissez un pseudo pour créer votre compte."
 
-#: accounts/views.py:67
+#: accounts/views.py:74
 msgid "This account is disabled."
 msgstr "Ce compte est désactivé."
 
 #
-#: accounts/views.py:167
+#: accounts/views.py:175
 msgid "Wrong password."
 msgstr "Mot de passe incorrect."
 
-#: accounts/views.py:169
+#: accounts/views.py:177
 msgid "Type your pseudo to confirm."
 msgstr "Saisissez votre pseudo pour confirmer."
 
@@ -371,7 +371,7 @@ msgstr "nombre d'épisodes"
 msgid "episode runtime (minutes)"
 msgstr "durée d'un épisode (minutes)"
 
-#: catalog/models.py:194 social/models.py:76
+#: catalog/models.py:194 social/models.py:78 social/models.py:134
 msgid "status"
 msgstr "état"
 
@@ -387,7 +387,7 @@ msgstr "couverture"
 msgid "poster"
 msgstr "affiche"
 
-#: catalog/models.py:247
+#: catalog/models.py:247 social/models.py:123
 msgid "pending"
 msgstr "en attente"
 
@@ -601,15 +601,19 @@ msgstr "Curseur invalide."
 msgid "Invalid date and time."
 msgstr "Date et heure non valides."
 
-#: social/admin.py:30
+#: social/admin.py:31
 msgid "reported shared note"
 msgstr "note partagée signalée"
 
-#: social/admin.py:37
+#: social/admin.py:35
+msgid "reported recommendation message"
+msgstr "message de la recommandation signalée"
+
+#: social/admin.py:42
 msgid "Dismiss the selected reports"
 msgstr "Classer sans suite les signalements sélectionnés"
 
-#: social/admin.py:41
+#: social/admin.py:46
 msgid "Mark the selected reports as actioned"
 msgstr "Marquer les signalements sélectionnés comme traités"
 
@@ -663,64 +667,101 @@ msgstr "classé sans suite"
 msgid "actioned"
 msgstr "traité"
 
-#: social/models.py:74
+#: social/models.py:76
 msgid "reason"
 msgstr "motif"
 
-#: social/models.py:75
+#: social/models.py:77
 msgid "comment"
 msgstr "commentaire"
 
-#: social/models.py:78
+#: social/models.py:80
 msgid "resolved at"
 msgstr "résolu le"
 
-#: social/models.py:81
+#: social/models.py:83
 msgid "report"
 msgstr "signalement"
 
-#: social/models.py:82
+#: social/models.py:84
 msgid "reports"
 msgstr "signalements"
 
-#: social/serializers.py:102
-msgid "Report either a user or an entry."
-msgstr "Signalez soit un utilisateur, soit une fiche."
+#: social/models.py:124
+msgid "accepted"
+msgstr "acceptée"
+
+#: social/models.py:125
+msgid "declined"
+msgstr "refusée"
+
+#: social/models.py:133
+msgid "message"
+msgstr "message"
+
+#: social/models.py:137
+msgid "answered at"
+msgstr "répondue le"
+
+#: social/models.py:140
+msgid "recommendation"
+msgstr "recommandation"
+
+#: social/models.py:141
+msgid "recommendations"
+msgstr "recommandations"
+
+#: social/serializers.py:104
+msgid "Report either a user, an entry or a recommendation."
+msgstr "Signalez soit un utilisateur, soit une fiche, soit une recommandation."
 
 #
-#: social/views.py:30 stats/views.py:60
+#: social/views.py:34 stats/views.py:60
 msgid "Unknown type."
 msgstr "Type inconnu."
 
-#: social/views.py:59
+#: social/views.py:63
 msgid "This field is required."
 msgstr "Ce champ est obligatoire."
 
 #
 #
-#: social/views.py:60 stats/views.py:62
+#: social/views.py:64 stats/views.py:62
 msgid "Unknown value."
 msgstr "Valeur inconnue."
 
-#: social/views.py:100
+#: social/views.py:115
 msgid "Type at least 2 characters."
 msgstr "Saisissez au moins 2 caractères."
 
-#: social/views.py:140
+#: social/views.py:155
 msgid "You cannot follow yourself."
 msgstr "Vous ne pouvez pas vous suivre vous-même."
 
-#: social/views.py:142
+#: social/views.py:157
 msgid "Unblock this account to follow it."
 msgstr "Débloquez ce compte pour le suivre."
 
-#: social/views.py:178
+#: social/views.py:193
 msgid "You cannot block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
-#: social/views.py:224
+#: social/views.py:239
 msgid "You cannot report yourself."
 msgstr "Vous ne pouvez pas vous signaler vous-même."
+
+#: social/views.py:294
+#, python-format
+msgid ""
+"You can only recommend a work to people who follow you back: %(pseudos)s."
+msgstr ""
+"Vous ne pouvez recommander une œuvre qu'aux personnes qui vous suivent en "
+"retour : %(pseudos)s."
+
+#: social/views.py:299
+msgid "You have sent too many recommendations today, try again tomorrow."
+msgstr ""
+"Vous avez envoyé trop de recommandations aujourd'hui, réessayez demain."
 
 #: stats/apps.py:8
 msgid "Statistics"

@@ -275,4 +275,21 @@
     <string name="google_pseudo_text">Choose the pseudo others will see to create your account.</string>
     <string name="google_pseudo_submit">Create my account</string>
     <string name="delete_type_pseudo">Type your pseudo to confirm</string>
+    <!-- SOC-10: recommendations -->
+    <string name="action_recommend">Recommend</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_decline">Decline</string>
+    <string name="action_more">More options</string>
+    <string name="block_pseudo">Block %1$s</string>
+    <string name="recommend_title">Recommend “%1$s”</string>
+    <string name="recommend_no_friends">You can only recommend a work to people you follow who follow you back.</string>
+    <string name="recommend_message">Message (optional)</string>
+    <string name="recommend_already">Already recommended</string>
+    <plurals name="recommend_sent">
+        <item quantity="one">Recommended to %1$d person</item>
+        <item quantity="other">Recommended to %1$d people</item>
+    </plurals>
+    <string name="inbox_title">Recommendations</string>
+    <string name="inbox_empty">No recommendation for now. When a friend recommends you a work, it shows up here.</string>
+    <string name="report_recommendation_title">Report this recommendation</string>
 </resources>

@@ -52,7 +52,7 @@ class Block(models.Model):
 
 
 class Report(models.Model):
-    """SOC-8: a user or an entry reported to the moderators (docs/data-model.md § 4.3)."""
+    """SOC-8: a user, an entry or a recommendation reported to the moderators (docs/data-model.md § 4.3)."""
 
     class Reason(models.TextChoices):
         SPAM = 'spam', _('spam')
@@ -71,6 +71,8 @@ class Report(models.Model):
                                     related_name='reports_received', db_index=False)
     target_entry = models.ForeignKey('entries.Entry', on_delete=models.CASCADE, null=True, blank=True,
                                      related_name='reports', db_index=False)
+    target_recommendation = models.ForeignKey('social.Recommendation', on_delete=models.CASCADE, null=True,
+                                              blank=True, related_name='reports', db_index=False)
     reason = models.TextField(_('reason'), choices=Reason.choices)
     comment = models.TextField(_('comment'), blank=True, default='', db_default='')
     status = models.TextField(_('status'), choices=State.choices, default=State.OPEN, db_default=State.OPEN)
@@ -86,10 +88,14 @@ class Report(models.Model):
             models.CheckConstraint(condition=Q(comment__length__lte=1000), name='social_report_comment_length'),
             models.CheckConstraint(condition=Q(status__in=['open', 'dismissed', 'actioned']),
                                    name='social_report_status_valid'),
-            # Exactly one target: num_nonnulls(target_user_id, target_entry_id) = 1.
+            # Exactly one target: num_nonnulls(target_user_id, target_entry_id, target_recommendation_id) = 1.
             models.CheckConstraint(
-                condition=(Q(target_user__isnull=False, target_entry__isnull=True)
-                           | Q(target_user__isnull=True, target_entry__isnull=False)),
+                condition=(Q(target_user__isnull=False, target_entry__isnull=True,
+                             target_recommendation__isnull=True)
+                           | Q(target_user__isnull=True, target_entry__isnull=False,
+                               target_recommendation__isnull=True)
+                           | Q(target_user__isnull=True, target_entry__isnull=True,
+                               target_recommendation__isnull=False)),
                 name='social_report_one_target',
             ),
         ]
@@ -98,7 +104,64 @@ class Report(models.Model):
             models.Index(fields=['reporter'], name='social_report_reporter_idx'),
             models.Index(fields=['target_user'], name='social_report_target_user_idx'),
             models.Index(fields=['target_entry'], name='social_report_target_entry_idx'),
+            models.Index(fields=['target_recommendation'], name='social_report_target_reco_idx'),
         ]
 
     def __str__(self):
         return f'{self.reason} ({self.status})'
+
+
+class Recommendation(models.Model):
+    """SOC-10: a work recommended to a mutual follow (docs/data-model.md § 4.4).
+
+    The sender never learns the outcome. Answered rows are kept.
+    """
+
+    MESSAGE_MAX = 280
+
+    class State(models.TextChoices):
+        PENDING = 'pending', _('pending')
+        ACCEPTED = 'accepted', _('accepted')
+        DECLINED = 'declined', _('declined')
+
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                               related_name='recommendations_sent', db_index=False)
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                  related_name='recommendations_received', db_index=False)
+    work = models.ForeignKey('catalog.Work', on_delete=models.CASCADE, related_name='recommendations',
+                             db_index=False)
+    message = models.TextField(_('message'), blank=True, default='', db_default='')
+    status = models.TextField(_('status'), choices=State.choices, default=State.PENDING,
+                              db_default=State.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+    answered_at = models.DateTimeField(_('answered at'), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('recommendation')
+        verbose_name_plural = _('recommendations')
+        constraints = [
+            models.CheckConstraint(condition=Q(message__length__lte=280), name='social_reco_message_length'),
+            models.CheckConstraint(condition=Q(status__in=['pending', 'accepted', 'declined']),
+                                   name='social_reco_status_valid'),
+            models.CheckConstraint(condition=~Q(sender=F('recipient')), name='social_reco_not_self'),
+            # Answered exactly when it is no longer pending.
+            models.CheckConstraint(
+                condition=(Q(status='pending', answered_at__isnull=True)
+                           | (~Q(status='pending') & Q(answered_at__isnull=False))),
+                name='social_reco_answered_at',
+            ),
+            # At most one pending recommendation per (sender, recipient, work).
+            models.UniqueConstraint(fields=['sender', 'recipient', 'work'], condition=Q(status='pending'),
+                                    name='social_reco_pending_uniq'),
+        ]
+        indexes = [
+            # The inbox and its badge.
+            models.Index(fields=['recipient', 'created_at'], condition=Q(status='pending'),
+                         name='social_reco_inbox_idx'),
+            # The daily cap of a sender.
+            models.Index(fields=['sender', 'created_at'], name='social_reco_sender_idx'),
+            models.Index(fields=['work'], name='social_reco_work_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.sender_id} → {self.recipient_id}: {self.work_id} ({self.status})'

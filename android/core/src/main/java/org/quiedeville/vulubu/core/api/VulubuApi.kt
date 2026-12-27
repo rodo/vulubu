@@ -103,6 +103,26 @@ interface VulubuApi {
     @GET("shared-entries/{id}/")
     suspend fun sharedEntry(@Path("id") id: String): SharedEntryDto
 
+    /** SOC-10: my mutual follows; `work` marks who already has it pending from me. */
+    @GET("me/friends/")
+    suspend fun friends(@Query("work") work: String? = null): List<FriendDto>
+
+    @POST("recommendations/")
+    suspend fun recommend(@Body body: RecommendRequest): RecommendResult
+
+    @GET("recommendations/")
+    suspend fun recommendations(): List<RecommendationDto>
+
+    @GET("recommendations/count/")
+    suspend fun recommendationCount(): RecommendationCount
+
+    /** When the work is already in my list; otherwise saving an entry accepts it. */
+    @POST("recommendations/{id}/accept/")
+    suspend fun acceptRecommendation(@Path("id") id: Long): Response<Unit>
+
+    @POST("recommendations/{id}/decline/")
+    suspend fun declineRecommendation(@Path("id") id: Long): Response<Unit>
+
     @GET("works/{id}/entries/")
     suspend fun workEntries(
         @Path("id") id: String,

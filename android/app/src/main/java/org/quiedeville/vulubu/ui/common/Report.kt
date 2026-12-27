@@ -51,10 +51,11 @@ enum class ReportReason(val apiValue: String, val label: Int) {
     OTHER("other", R.string.report_reason_other)
 }
 
-/** What is reported: an account or one of its shared entries. */
+/** What is reported: an account, one of its shared entries, or a recommendation I received. */
 sealed interface ReportTarget {
     data class User(val pseudo: String) : ReportTarget
     data class Entry(val id: String) : ReportTarget
+    data class Recommendation(val id: Long) : ReportTarget
 }
 
 data class ReportState(
@@ -81,6 +82,11 @@ class ReportViewModel(private val social: SocialRepository, target: ReportTarget
                 reason.apiValue,
                 comment.trim(),
                 entryId = target.id
+            )
+            is ReportTarget.Recommendation -> ReportRequest(
+                reason.apiValue,
+                comment.trim(),
+                recommendationId = target.id
             )
         }
         viewModelScope.launch {
@@ -114,15 +120,12 @@ fun ReportScreen(state: ReportState, onSend: (ReportReason, String) -> Unit, onB
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(
-                            if (state.target is ReportTarget.User) {
-                                R.string.action_report_user
-                            } else {
-                                R.string.report_entry_title
-                            }
-                        )
-                    )
+                    val title = when (state.target) {
+                        is ReportTarget.User -> R.string.action_report_user
+                        is ReportTarget.Recommendation -> R.string.report_recommendation_title
+                        else -> R.string.report_entry_title
+                    }
+                    Text(stringResource(title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

@@ -7,7 +7,7 @@ from catalog.serializers import WorkSerializer
 from entries.models import Entry
 from vulubu.images import media_url
 
-from .models import Report
+from .models import Recommendation, Report
 
 
 class AuthorSerializer(serializers.Serializer):
@@ -90,14 +90,54 @@ class PublicProfileSerializer(UserSummarySerializer):
 
 
 class ReportSerializer(serializers.Serializer):
-    """SOC-8: POST reports/ — one target: a user (`pseudo`) or an entry (`entry_id`)."""
+    """SOC-8: POST reports/ — one target: a user (`pseudo`), an entry (`entry_id`) or a
+    recommendation I received (`recommendation_id`, SOC-10)."""
 
     pseudo = serializers.CharField(required=False, max_length=30)
     entry_id = serializers.UUIDField(required=False)
+    recommendation_id = serializers.IntegerField(required=False)
     reason = serializers.ChoiceField(choices=Report.Reason.choices)
     comment = serializers.CharField(required=False, allow_blank=True, default='', max_length=1000)
 
     def validate(self, attrs):
-        if ('pseudo' in attrs) == ('entry_id' in attrs):
-            raise serializers.ValidationError(_('Report either a user or an entry.'), code='one_target')
+        if sum(key in attrs for key in ('pseudo', 'entry_id', 'recommendation_id')) != 1:
+            raise serializers.ValidationError(_('Report either a user, an entry or a recommendation.'),
+                                              code='one_target')
         return attrs
+
+
+class FriendSerializer(UserSummarySerializer):
+    """SOC-10: a mutual follow I can recommend a work to."""
+
+    already_recommended = serializers.SerializerMethodField(
+        help_text='a recommendation of this work from me is still pending for them')
+
+    class Meta(UserSummarySerializer.Meta):
+        fields = ['pseudo', 'avatar_url', 'already_recommended']
+
+    def get_already_recommended(self, profile) -> bool:
+        return profile.user_id in self.context.get('pending_ids', set())
+
+
+class RecommendSerializer(serializers.Serializer):
+    """SOC-10: POST recommendations/"""
+
+    work_id = serializers.UUIDField()
+    recipients = serializers.ListField(child=serializers.CharField(max_length=30), min_length=1, max_length=50)
+    message = serializers.CharField(required=False, allow_blank=True, default='',
+                                    max_length=Recommendation.MESSAGE_MAX)
+
+
+class RecommendationSerializer(serializers.ModelSerializer):
+    """SOC-10: a recommendation in my inbox."""
+
+    sender = serializers.SerializerMethodField()
+    work = WorkSerializer(read_only=True)
+
+    class Meta:
+        model = Recommendation
+        fields = ['id', 'sender', 'work', 'message', 'created_at']
+
+    @extend_schema_field(AuthorSerializer)
+    def get_sender(self, recommendation):
+        return AuthorSerializer().to_representation(recommendation.sender)

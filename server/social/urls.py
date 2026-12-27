@@ -16,4 +16,11 @@ api_urlpatterns = [
     path('reports/', views.ReportView.as_view(), name='reports'),
     path('me/following/', views.MyFollowsView.as_view(direction='following'), name='me-following'),
     path('me/followers/', views.MyFollowsView.as_view(direction='followers'), name='me-followers'),
+    path('me/friends/', views.FriendsView.as_view(), name='me-friends'),
+    path('recommendations/', views.RecommendationListView.as_view(), name='recommendations'),
+    path('recommendations/count/', views.RecommendationCountView.as_view(), name='recommendations-count'),
+    path('recommendations/<int:pk>/accept/', views.RecommendationAnswerView.as_view(accept=True),
+         name='recommendation-accept'),
+    path('recommendations/<int:pk>/decline/', views.RecommendationAnswerView.as_view(),
+         name='recommendation-decline'),
 ]

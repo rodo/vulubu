@@ -14,6 +14,7 @@ import org.quiedeville.vulubu.core.api.EntryCounts
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
 import org.quiedeville.vulubu.core.api.ExternalWorkRequest
+import org.quiedeville.vulubu.core.api.FriendDto
 import org.quiedeville.vulubu.core.api.GoogleSignInRequest
 import org.quiedeville.vulubu.core.api.GoogleTokens
 import org.quiedeville.vulubu.core.api.LoginRequest
@@ -24,6 +25,10 @@ import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.MissingArtwork
 import org.quiedeville.vulubu.core.api.PublicProfile
 import org.quiedeville.vulubu.core.api.RankingRow
+import org.quiedeville.vulubu.core.api.RecommendRequest
+import org.quiedeville.vulubu.core.api.RecommendResult
+import org.quiedeville.vulubu.core.api.RecommendationCount
+import org.quiedeville.vulubu.core.api.RecommendationDto
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
 import org.quiedeville.vulubu.core.api.ReportRequest
@@ -448,9 +453,63 @@ class FakeApi : VulubuApi {
     override suspend fun blocked() = blocked.sorted().map(::summary)
 
     override suspend fun report(body: ReportRequest): Response<Unit> {
-        calls += "report:${body.pseudo ?: body.entryId}:${body.reason}"
+        calls += "report:${body.pseudo ?: body.entryId ?: body.recommendationId}:${body.reason}"
         reports += body
         return Response.success(201, Unit)
+    }
+
+    // ── Recommendations (SOC-10) ─────────────────────────────────────
+
+    val inbox = mutableListOf<RecommendationDto>()
+    val recommended = mutableListOf<RecommendRequest>()
+
+    /** (sender pseudo, work id) pairs already pending from me. */
+    val pendingFromMe = mutableSetOf<Pair<String, String>>()
+
+    fun recommendation(id: Long, sender: String, workId: String, message: String = "") =
+        RecommendationDto(id, AuthorDto(sender), works.getValue(workId), message, tick()).also {
+            inbox +=
+                it
+        }
+
+    override suspend fun friends(work: String?): List<FriendDto> {
+        calls += "friends:${work.orEmpty()}"
+        return following.intersect(followers).filter { it !in blocked }.sorted()
+            .map { FriendDto(it, alreadyRecommended = (it to work.orEmpty()) in pendingFromMe) }
+    }
+
+    override suspend fun recommend(body: RecommendRequest): RecommendResult {
+        calls += "recommend:${body.workId}:${body.recipients.joinToString(",")}"
+        recommended += body
+        body.recipients.forEach { pendingFromMe += it to body.workId }
+        return RecommendResult(body.recipients.size)
+    }
+
+    override suspend fun recommendations(): List<RecommendationDto> {
+        calls += "recommendations"
+        return inbox.filter { it.sender.pseudo !in blocked }.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun recommendationCount() = RecommendationCount(
+        inbox.count {
+            it.sender.pseudo !in
+                blocked
+        }
+    )
+
+    override suspend fun acceptRecommendation(id: Long) = answer("accept", id)
+
+    override suspend fun declineRecommendation(id: Long) = answer("decline", id)
+
+    private fun answer(kind: String, id: Long): Response<Unit> {
+        calls += "$kind:$id"
+        if (!inbox.removeIf {
+                it.id == id
+            }
+        ) {
+            httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+        }
+        return Response.success(204, Unit)
     }
 
     override suspend fun adminStats(period: String): AdminStats =

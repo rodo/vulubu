@@ -1,10 +1,15 @@
+from datetime import timedelta
+
+from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models.functions import Now
+from django.utils import timezone
 
 from accounts.models import Profile
 from catalog.models import WorkType
 
-from .models import Block, Follow, Report
+from .models import Block, Follow, Recommendation, Report
 from .visibility import blocks_between, visible_entries
 
 ENTRY_RELATED = ('work__artwork', 'work__book_details', 'work__film_details', 'work__series_details',
@@ -25,6 +30,18 @@ class CannotTargetSelf(Exception):
 
 class NotReportable(Exception):
     """The entry does not exist, or the reporter cannot see it."""
+
+
+class NotMutual(Exception):
+    """Some recipients are not mutual follows (or a block stands between)."""
+
+    def __init__(self, pseudos):
+        super().__init__(pseudos)
+        self.pseudos = pseudos
+
+
+class DailyLimit(Exception):
+    """The sender would go over RECOMMENDATIONS_DAILY_LIMIT."""
 
 
 def active_profile(pseudo: str) -> Profile | None:
@@ -72,12 +89,19 @@ def unblock(viewer, target) -> None:
     Block.objects.filter(blocker=viewer, blocked=target).delete()
 
 
-def report(viewer, reason: str, comment: str, target_user=None, entry_id=None) -> Report:
-    """SOC-8: a user, or an entry the reporter can see (its shared note), for the moderators."""
+def report(viewer, reason: str, comment: str, target_user=None, entry_id=None, recommendation_id=None) -> Report:
+    """SOC-8: a user, an entry the reporter can see (its shared note), or a recommendation
+    they received (its message, SOC-10), for the moderators."""
     if target_user is not None:
         if target_user.pk == viewer.pk:
             raise CannotTargetSelf()
         return Report.objects.create(reporter=viewer, target_user=target_user, reason=reason, comment=comment)
+    if recommendation_id is not None:
+        recommendation = Recommendation.objects.filter(pk=recommendation_id, recipient=viewer).first()
+        if recommendation is None:
+            raise NotReportable()
+        return Report.objects.create(reporter=viewer, target_recommendation=recommendation, reason=reason,
+                                     comment=comment)
     entry = visible_entries(viewer).filter(pk=entry_id).exclude(user=viewer).first()
     if entry is None:
         raise NotReportable()
@@ -137,3 +161,69 @@ def search(viewer, query: str, limit: int = 20):
             .filter(pseudo__istartswith=query, user__is_active=True)
             .exclude(user=viewer).exclude(user__in=hidden).exclude(user__in=hiding)
             .order_by('pseudo')[:limit])
+
+
+# ── Recommendations (SOC-10) ──────────────────────────────────────
+
+def mutual_follows(viewer):
+    """The active profiles I follow and who follow me back; a block ends both follows (SOC-8)."""
+    follows_me = Follow.objects.filter(follower=OuterRef('user_id'), followed=viewer)
+    return (Profile.objects.select_related('user')
+            .filter(user__is_active=True, user__followers__follower=viewer)
+            .filter(Exists(follows_me))
+            .exclude(user__in=Block.objects.filter(blocker=viewer).values('blocked'))
+            .exclude(user__in=Block.objects.filter(blocked=viewer).values('blocker'))
+            .order_by('pseudo'))
+
+
+def pending_recipient_ids(sender, work) -> set[int]:
+    return set(Recommendation.objects.filter(sender=sender, work=work, status=Recommendation.State.PENDING)
+               .values_list('recipient_id', flat=True))
+
+
+@transaction.atomic
+def recommend(sender, work, pseudos: list[str], message: str) -> int:
+    """Recommend `work` to mutual follows. Those who already have it pending from me are
+    skipped (and counted as sent); an unknown or non-mutual pseudo refuses the whole send,
+    and so does going over the daily cap. Returns the number of recipients."""
+    wanted = {p.lower() for p in pseudos}
+    friends = {p.pseudo.lower(): p.user for p in mutual_follows(sender) if p.pseudo.lower() in wanted}
+    missing = sorted(p for p in pseudos if p.lower() not in friends)
+    if missing:
+        raise NotMutual(missing)
+    # Locks my account row, so that two sends at once cannot both pass the cap.
+    type(sender).objects.select_for_update().filter(pk=sender.pk).first()
+    since = timezone.now() - timedelta(days=1)
+    sent_today = Recommendation.objects.filter(sender=sender, created_at__gte=since).count()
+    already = pending_recipient_ids(sender, work)
+    new = [user for user in friends.values() if user.pk not in already]
+    if sent_today + len(new) > settings.RECOMMENDATIONS_DAILY_LIMIT:
+        raise DailyLimit()
+    Recommendation.objects.bulk_create(
+        [Recommendation(sender=sender, recipient=user, work=work, message=message) for user in new])
+    return len(friends)
+
+
+def inbox(viewer):
+    """My pending recommendations, newest first; nothing from an inactive or blocked sender."""
+    blocked = Block.objects.filter(Q(blocker=viewer, blocked=OuterRef('sender_id'))
+                                   | Q(blocker=OuterRef('sender_id'), blocked=viewer))
+    return (Recommendation.objects
+            .filter(recipient=viewer, status=Recommendation.State.PENDING, sender__is_active=True)
+            .exclude(Exists(blocked))
+            .select_related('sender__profile', 'work__artwork', 'work__book_details', 'work__film_details',
+                            'work__series_details')
+            .order_by('-created_at', '-id'))
+
+
+def answer(viewer, recommendation_id, accepted: bool) -> bool:
+    """Accept (already in my list) or decline one of my pending recommendations. False if unknown."""
+    state = Recommendation.State.ACCEPTED if accepted else Recommendation.State.DECLINED
+    return bool(inbox(viewer).filter(pk=recommendation_id).update(status=state, answered_at=Now()))
+
+
+def accept_for_entry(user, work) -> int:
+    """An entry of mine for `work` reached the server: its pending recommendations are accepted,
+    whichever way the entry was created (accept flow, quick-add, search)."""
+    return (Recommendation.objects.filter(recipient=user, work=work, status=Recommendation.State.PENDING)
+            .update(status=Recommendation.State.ACCEPTED, answered_at=Now()))

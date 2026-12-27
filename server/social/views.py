@@ -1,3 +1,5 @@
+import uuid
+
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -13,10 +15,12 @@ from vulubu import pagination
 from . import rankings, services
 from .models import Block, Follow
 from .serializers import (
-    PublicProfileSerializer, RankingRowSerializer, ReportSerializer, SharedEntrySerializer, UserSummarySerializer,
+    FriendSerializer, PublicProfileSerializer, RankingRowSerializer, RecommendationSerializer, RecommendSerializer,
+    ReportSerializer, SharedEntrySerializer, UserSummarySerializer,
 )
 
 TYPE_PARAM = OpenApiParameter('type', str, enum=WorkType.values, description='only this type of work')
+INBOX_LIMIT = 200
 CURSOR_PARAM = OpenApiParameter('cursor', str, description='`next` of the previous page')
 ENTRY_PAGE = inline_serializer('SharedEntryPage', {
     'results': SharedEntrySerializer(many=True),
@@ -230,10 +234,88 @@ class ReportView(APIView):
         target_user = profile_or_404(data['pseudo'], request.user).user if 'pseudo' in data else None
         try:
             services.report(request.user, data['reason'], data['comment'], target_user=target_user,
-                            entry_id=data.get('entry_id'))
+                            entry_id=data.get('entry_id'), recommendation_id=data.get('recommendation_id'))
         except services.CannotTargetSelf:
             raise ValidationError({'non_field_errors': [_('You cannot report yourself.')]},
                                   code='report_self') from None
         except services.NotReportable:
             raise NotFound() from None
         return Response(status=status.HTTP_201_CREATED)
+
+
+# ── Recommendations (SOC-10) ──────────────────────────────────────
+
+class FriendsView(APIView):
+    """GET me/friends/?work= — my mutual follows, the only people I can recommend a work to."""
+
+    @extend_schema(
+        parameters=[OpenApiParameter('work', str, description='marks who already has this work pending from me')],
+        responses=FriendSerializer(many=True),
+    )
+    def get(self, request):
+        profiles = list(services.mutual_follows(request.user))
+        pending = set()
+        work_id = request.query_params.get('work')
+        if work_id:
+            work = Work.objects.filter(pk=work_id).first() if _is_uuid(work_id) else None
+            if work is None:
+                raise NotFound()
+            pending = services.pending_recipient_ids(request.user, work)
+        return Response(FriendSerializer(profiles, many=True, context={'pending_ids': pending}).data)
+
+
+def _is_uuid(value) -> bool:
+    try:
+        uuid.UUID(str(value))
+    except ValueError:
+        return False
+    return True
+
+
+class RecommendationListView(APIView):
+    """SOC-10: GET recommendations/ (my pending ones, newest first) and POST (send)."""
+
+    @extend_schema(responses=RecommendationSerializer(many=True))
+    def get(self, request):
+        rows = services.inbox(request.user)[:INBOX_LIMIT]
+        return Response(RecommendationSerializer(rows, many=True).data)
+
+    @extend_schema(request=RecommendSerializer,
+                   responses={201: inline_serializer('RecommendResult', {'sent': serializers.IntegerField()})})
+    def post(self, request):
+        serializer = RecommendSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        work = get_object_or_404(Work, pk=data['work_id'])
+        try:
+            sent = services.recommend(request.user, work, data['recipients'], data['message'].strip())
+        except services.NotMutual as e:
+            raise ValidationError(
+                {'non_field_errors': [_('You can only recommend a work to people who follow you back: %(pseudos)s.')
+                                % {'pseudos': ', '.join(e.pseudos)}]},
+                code='not_mutual') from None
+        except services.DailyLimit:
+            raise ValidationError(
+                {'non_field_errors': [_('You have sent too many recommendations today, try again tomorrow.')]},
+                code='daily_limit') from None
+        return Response({'sent': sent}, status=status.HTTP_201_CREATED)
+
+
+class RecommendationCountView(APIView):
+    """SOC-10: GET recommendations/count/ — the badge."""
+
+    @extend_schema(responses=inline_serializer('RecommendationCount', {'pending': serializers.IntegerField()}))
+    def get(self, request):
+        return Response({'pending': services.inbox(request.user).count()})
+
+
+class RecommendationAnswerView(APIView):
+    """SOC-10: POST recommendations/{id}/accept/ (the work is already in my list) and .../decline/"""
+
+    accept = False
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request, pk):
+        if not services.answer(request.user, pk, self.accept):
+            raise NotFound()
+        return Response(status=status.HTTP_204_NO_CONTENT)
