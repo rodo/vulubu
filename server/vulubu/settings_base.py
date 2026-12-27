@@ -119,6 +119,7 @@ SPECTACULAR_SETTINGS = {
     'SCHEMA_PATH_PREFIX': '/api/v1',
     'ENUM_NAME_OVERRIDES': {
         'VisibilityEnum': 'accounts.models.Visibility',
+        'BibliographyVisibilityEnum': 'bibliographies.models.BibliographyVisibility',
         'WorkTypeEnum': 'catalog.models.WorkType',
         'EntryStatusEnum': 'entries.models.Status',
         'ArtworkStatusEnum': ['pending', 'ok', 'none', 'error'],
