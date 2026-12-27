@@ -16,3 +16,11 @@ def fetch_artwork(work_id: str) -> None:
 def check_videos(timestamp: int) -> None:
     """Issue #17: every night, check a batch of videos at their platform."""
     services.check_videos()
+
+
+@app.periodic(cron='15 4 * * *')
+@app.task(queue='artwork', queueing_lock='recount_names')
+def recount_names(timestamp: int) -> None:
+    """OEU-16: every night, recount the names of the predictive input and drop the unused ones.
+    On the `artwork` queue, as `check_videos`: the queue the worker is known to consume."""
+    services.recount_names()

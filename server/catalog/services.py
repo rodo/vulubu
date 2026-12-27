@@ -1,5 +1,7 @@
 """Catalogue workflows: lookup, creation without duplicates, artwork."""
 import logging
+import math
+from collections import Counter
 from dataclasses import dataclass, field
 
 from django.conf import settings
@@ -12,8 +14,8 @@ from vulubu import images
 
 from .models import (
     DETAILS_MODELS, DETAILS_RELATED_NAME, OPENING_ACT_FIELDS, OPENING_ACT_KINDS, STAGE_FIELDS, STAGE_KINDS,
-    Artwork, ArtworkStatus, BookDetails, Performance, ShowDetails, Venue, VideoDetails, Work, WorkType, artwork_kind,
-    work_prefetch,
+    Artwork, ArtworkStatus, BookDetails, NameSuggestion, Performance, ShowDetails, Venue, VideoDetails, Work, WorkType,
+    artwork_kind, work_prefetch,
 )
 from .normalize import normalize_title
 from .providers import registry
@@ -585,3 +587,78 @@ def fill_show_details(user, work: Work, values: dict) -> Work:
     work.save(update_fields=['updated_at'])
     logger.info('show credits of %s filled by %s: %s', work.pk, user.pk, sorted(values))
     return Work.objects.select_related('artwork', 'show_details').prefetch_related(work_prefetch()).get(pk=work.pk)
+
+
+# ── Predictive input (OEU-16, OEU-17) ──────────────────────────────
+
+NAME_SUGGESTIONS = 10
+
+
+def suggest_names(role: str, query: str, limit: int = NAME_SUGGESTIONS) -> list[NameSuggestion]:
+    """The known names of a role that look like `query` (OEU-16): the most similar, then the
+    most cited, plus those that start with it (a trigram misses a 2-character query)."""
+    normalized = normalize_title(query)
+    if not normalized:
+        return []
+    names = (NameSuggestion.objects
+             .filter(role=role, hidden=False)
+             .filter(Q(name_normalized__trigram_similar=normalized) | Q(name_normalized__startswith=normalized))
+             .annotate(similarity=TrigramSimilarity('name_normalized', normalized))
+             .order_by('-similarity', '-uses', 'name_normalized'))
+    return list(names[:limit])
+
+
+@transaction.atomic
+def recount_names() -> dict:
+    """Every night (OEU-16): `uses` is recounted from the shows, the names no show cites any
+    more are deleted (except the hidden ones, so that they stay hidden), and the cited names
+    missing from the dictionary (a show saved before it, a raw SQL change) are added."""
+    counts, spelling = Counter(), {}
+    for details in ShowDetails.objects.only(*NAME_FIELDS).iterator(chunk_size=2000):
+        keys = set()
+        for role, name in details.cited_names():
+            name = name.strip()[:200]
+            key = (role, normalize_title(name))
+            if key[1]:
+                keys.add(key)
+                spelling.setdefault(key, name)
+        counts.update(keys)
+    known = {(row.role, row.name_normalized): row for row in NameSuggestion.objects.select_for_update()}
+    changed = []
+    for key, row in known.items():
+        if row.uses != counts.get(key, 0):
+            row.uses = counts.get(key, 0)
+            changed.append(row)
+    NameSuggestion.objects.bulk_update(changed, ['uses'], batch_size=1000)
+    deleted, _ = NameSuggestion.objects.filter(uses=0, hidden=False).delete()
+    missing = [NameSuggestion(role=role, name=spelling[(role, normalized)], name_normalized=normalized,
+                              uses=counts[(role, normalized)])
+               for role, normalized in counts.keys() - known.keys()]
+    NameSuggestion.objects.bulk_create(missing, ignore_conflicts=True, batch_size=1000)
+    outcome = {'updated': len(changed), 'deleted': deleted, 'added': len(missing)}
+    logger.info('name suggestions recounted: %s', outcome)
+    return outcome
+
+
+NAME_FIELDS = ('work_id', 'playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company')
+NEARBY_METERS = 100
+EARTH_RADIUS_METERS = 6_371_000
+
+
+def distance_meters(lat1, lon1, lat2, lon2) -> float:
+    """Great-circle distance (haversine): enough at the scale of a town."""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi, dlambda = phi2 - phi1, math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+    return 2 * EARTH_RADIUS_METERS * math.asin(math.sqrt(a))
+
+
+def nearby_venue(insee: str, latitude: float, longitude: float) -> Venue | None:
+    """OEU-17: the known venue of the town closest to a point, 100 m away at most. A town has
+    few venues: the distance is computed here, without PostGIS."""
+    best, best_distance = None, NEARBY_METERS
+    for venue in Venue.objects.filter(insee=insee, latitude__isnull=False, longitude__isnull=False):
+        distance = distance_meters(latitude, longitude, venue.latitude, venue.longitude)
+        if distance <= best_distance:
+            best, best_distance = venue, distance
+    return best

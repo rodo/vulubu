@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.12**, 2026-12-27 (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.13**, 2026-12-27 (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -511,14 +511,16 @@ CREATE TABLE catalog_name_suggestion (
     name             text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 200),   -- graphie affichée (la première saisie)
     name_normalized  text NOT NULL,
     uses             integer NOT NULL DEFAULT 1 CHECK (uses >= 0),               -- spectacles qui citent ce nom pour ce rôle
+    hidden           boolean NOT NULL DEFAULT false,                             -- masqué par l'équipe : jamais proposé
     CONSTRAINT catalog_name_suggestion_uniq UNIQUE (role, name_normalized)
 );
 CREATE INDEX catalog_name_suggestion_trgm ON catalog_name_suggestion USING gin (name_normalized gin_trgm_ops);
 ```
 
 - Un dictionnaire, pas une table de personnes : il ne sert qu'à proposer des noms (OEU-16). Les spectacles gardent leurs noms en `text[]` (§ 5.2).
-- Alimentation : à chaque enregistrement d'un spectacle, ses noms sont insérés (`INSERT … ON CONFLICT (role, name_normalized) DO NOTHING`), pour être proposés tout de suite. Chaque nuit, `uses` est recalculé à partir de `catalog_show_details` (`unnest` des tableaux) et les noms qui ne sont plus cités (`uses = 0`) sont supprimés.
-- Requête : `WHERE role = :role AND name_normalized % :q ORDER BY similarity(name_normalized, :q) DESC, uses DESC LIMIT 10`, plus les noms qui commencent par `:q` (le trigramme rate les saisies de 2 caractères).
+- Alimentation : à chaque enregistrement d'un spectacle (`ShowDetails.save()`, donc l'API comme l'admin), ses noms sont insérés (`INSERT … ON CONFLICT (role, name_normalized) DO NOTHING`), pour être proposés tout de suite. Chaque nuit (tâche `recount_names`), `uses` est recalculé à partir de `catalog_show_details`, en Python puisque `name_normalized` est calculé en Python (§ 5.2) ; les noms qui ne sont plus cités (`uses = 0`) sont supprimés, et les noms cités qui manquent (spectacle modifié sans passer par `save()`) sont ajoutés.
+- Modération : l'équipe masque un nom depuis l'admin (`hidden`). Il n'est plus jamais proposé, et le reste malgré les enregistrements (`DO NOTHING`) et le recalcul, qui ne supprime pas un nom masqué même à `uses = 0`. Le nom lui-même se corrige dans le spectacle, sur signalement (`wrong_info`).
+- Requête : `WHERE role = :role AND NOT hidden AND name_normalized % :q ORDER BY similarity(name_normalized, :q) DESC, uses DESC LIMIT 10`, plus les noms qui commencent par `:q` (le trigramme rate les saisies de 2 caractères).
 - Aucune colonne ne relie un nom au compte qui l'a saisi : la table ne révèle rien des utilisateurs.
 
 ## 6. Fiches (`entries`)

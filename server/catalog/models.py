@@ -380,6 +380,81 @@ class ShowDetails(BaseDetails):
             models.UniqueConstraint(fields=['datatourisme_uuid'], name='catalog_show_datatourisme_uniq'),
         ]
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # OEU-16: its names are suggested right away, whatever saved the show (API, admin).
+        NameSuggestion.record(self)
+
+    def cited_names(self) -> list[tuple[str, str]]:
+        """(role, name) of every name the show cites, as typed."""
+        names = [(role, name) for role, field in NAME_ROLE_FIELDS.items() if field != 'company'
+                 for name in getattr(self, field) or []]
+        if self.company:
+            names.append((NameRole.COMPANY, self.company))
+        return names
+
+
+class NameRole(models.TextChoices):
+    """OEU-16: the roles of the predictive input of a show's names."""
+
+    PLAYWRIGHT = 'playwright', _('playwright')
+    DIRECTOR = 'director', _('director')
+    CAST = 'cast', _('cast member')
+    PERFORMER = 'performer', _('performer')
+    OPENING_ACT = 'opening_act', _('opening act')
+    COMPANY = 'company', _('company')
+
+
+NAME_ROLE_FIELDS = {
+    NameRole.PLAYWRIGHT: 'playwrights', NameRole.DIRECTOR: 'directors', NameRole.CAST: 'cast_members',
+    NameRole.PERFORMER: 'performers', NameRole.OPENING_ACT: 'opening_acts', NameRole.COMPANY: 'company',
+}
+
+
+class NameSuggestion(models.Model):
+    """OEU-16: a dictionary of the names cited by shows, per role (docs/data-model.md § 5.7).
+    Not a table of persons, and nothing links a name to the account that typed it."""
+
+    id = models.BigAutoField(primary_key=True)
+    role = models.TextField(_('role'), choices=NameRole.choices)
+    name = models.TextField(_('name'))  # as first typed
+    name_normalized = models.TextField(editable=False)
+    uses = models.IntegerField(_('uses'), default=1, db_default=1)  # shows citing it, recounted every night
+    # Moderation: a hidden name is never suggested, and stays hidden through saves and recounts.
+    hidden = models.BooleanField(_('hidden'), default=False, db_default=False)
+
+    class Meta:
+        db_table = 'catalog_name_suggestion'
+        verbose_name = _('name suggestion')
+        verbose_name_plural = _('name suggestions')
+        constraints = [
+            models.CheckConstraint(condition=Q(role__in=NameRole.values), name='catalog_name_suggestion_role'),
+            models.CheckConstraint(condition=Q(name__length__gte=1, name__length__lte=200),
+                                   name='catalog_name_suggestion_name_length'),
+            models.CheckConstraint(condition=Q(uses__gte=0), name='catalog_name_suggestion_uses_min'),
+            models.UniqueConstraint(fields=['role', 'name_normalized'], name='catalog_name_suggestion_uniq'),
+        ]
+        indexes = [
+            GinIndex(fields=['name_normalized'], opclasses=['gin_trgm_ops'], name='catalog_name_suggestion_trgm'),
+        ]
+
+    def __str__(self):
+        return f'{self.name} ({self.role})'
+
+    @classmethod
+    def record(cls, details) -> None:
+        """Insert the names of a show that are not known yet (ON CONFLICT DO NOTHING):
+        `uses` of the known ones is left to the nightly recount."""
+        rows, seen = [], set()
+        for role, name in details.cited_names():
+            name = name.strip()[:200]
+            key = (role, normalize_title(name))
+            if key[1] and key not in seen:
+                seen.add(key)
+                rows.append(cls(role=role, name=name, name_normalized=key[1]))
+        if rows:
+            cls.objects.bulk_create(rows, ignore_conflicts=True)
+
 
 DETAILS_MODELS = {
     WorkType.BOOK: BookDetails,

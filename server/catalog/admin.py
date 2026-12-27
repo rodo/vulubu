@@ -1,7 +1,9 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 
 from .models import (
-    Artwork, BookDetails, FilmDetails, LookupCache, Performance, SeriesDetails, ShowDetails, Venue, VideoDetails, Work,
+    Artwork, BookDetails, FilmDetails, LookupCache, NameSuggestion, Performance, SeriesDetails, ShowDetails, Venue,
+    VideoDetails, Work,
 )
 
 
@@ -103,3 +105,28 @@ class PerformanceAdmin(admin.ModelAdmin):
     raw_id_fields = ['work', 'venue']
     readonly_fields = ['created_by', 'created_at']
     list_select_related = ['work', 'venue', 'created_by']
+
+
+@admin.register(NameSuggestion)
+class NameSuggestionAdmin(admin.ModelAdmin):
+    """OEU-16: hide a name so that it is never suggested again; it stays hidden through
+    saves and recounts. The name itself is corrected in the show (report `wrong_info`)."""
+
+    list_display = ['name', 'role', 'uses', 'hidden']
+    list_filter = ['role', 'hidden']
+    list_editable = ['hidden']
+    search_fields = ['name', 'name_normalized']
+    readonly_fields = ['role', 'name', 'name_normalized', 'uses']
+    ordering = ['role', 'name_normalized']
+    actions = ['hide', 'show']
+
+    def has_add_permission(self, request):
+        return False  # fed by the shows only
+
+    @admin.action(description=_('Hide the selected names'))
+    def hide(self, request, queryset):
+        queryset.update(hidden=True)
+
+    @admin.action(description=_('Show the selected names again'))
+    def show(self, request, queryset):
+        queryset.update(hidden=False)
