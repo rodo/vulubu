@@ -15,27 +15,15 @@
         "Ace Books"
       ],
       "number_of_pages_median": 604,
-      "edition_key": [
-        "OL26242482M"
-      ],
-      "subject": [
-        "Science fiction"
-      ],
+      "edition_key": ["OL26242482M"],
+      "subject": ["Science fiction"],
+      "series_name": ["Dune Chronicles"],
       "editions": {
         "numFound": 120,
         "start": 0,
         "numFoundExact": true,
         "docs": [
-          {
-            "key": "/books/OL50000000M",
-            "isbn": [
-              "2266320483",
-              "9782266320481"
-            ],
-            "language": [
-              "fre"
-            ]
-          }
+          {"key": "/books/OL50000000M", "isbn": ["2266320483", "9782266320481"], "language": ["fre"]}
         ]
       }
     },

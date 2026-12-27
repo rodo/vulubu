@@ -78,7 +78,11 @@ data class ReportRequest(
     /** SOC-10: a recommendation I received (its message). */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("recommendation_id")
-    val recommendationId: Long? = null
+    val recommendationId: Long? = null,
+    /** Issue #39: a wrong publisher or collection of a work. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("work_id")
+    val workId: String? = null
 )
 
 /** SOC-10: a mutual follow, the only people I can recommend a work to. */

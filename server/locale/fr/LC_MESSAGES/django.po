@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 15:43+0100\n"
+"POT-Creation-Date: 2026-12-27 18:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -311,11 +311,11 @@ msgstr "œuvre"
 msgid "works"
 msgstr "œuvres"
 
-#: catalog/models.py:125
+#: catalog/models.py:125 catalog/views.py:25
 msgid "publisher"
 msgstr "éditeur"
 
-#: catalog/models.py:126
+#: catalog/models.py:126 catalog/views.py:25
 msgid "collection"
 msgstr "collection"
 
@@ -371,7 +371,7 @@ msgstr "nombre d'épisodes"
 msgid "episode runtime (minutes)"
 msgstr "durée d'un épisode (minutes)"
 
-#: catalog/models.py:194 social/models.py:78 social/models.py:134
+#: catalog/models.py:194 social/models.py:83 social/models.py:143
 msgid "status"
 msgstr "état"
 
@@ -387,7 +387,7 @@ msgstr "couverture"
 msgid "poster"
 msgstr "affiche"
 
-#: catalog/models.py:247 social/models.py:123
+#: catalog/models.py:247 social/models.py:132
 msgid "pending"
 msgstr "en attente"
 
@@ -456,17 +456,34 @@ msgstr "Seuls les livres ont un ISBN."
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
-#: catalog/views.py:81
+#: catalog/serializers.py:261
+msgid "Give a publisher or a collection."
+msgstr "Indiquez un éditeur ou une collection."
+
+#: catalog/views.py:86
 msgid "The provider cannot be reached. Try again later."
 msgstr "Le fournisseur est injoignable. Réessayez plus tard."
 
-#: catalog/views.py:84
+#: catalog/views.py:89
 msgid "Not found at this provider."
 msgstr "Introuvable chez ce fournisseur."
 
-#: catalog/views.py:97
+#: catalog/views.py:102
 msgid "This id is already used by another work."
 msgstr "Cet identifiant est déjà utilisé par une autre œuvre."
+
+#: catalog/views.py:123
+msgid "Only a book has a publisher and a collection."
+msgstr "Seul un livre a un éditeur et une collection."
+
+#: catalog/views.py:126
+msgid "Add this book to your list to complete it."
+msgstr "Ajoutez ce livre à votre liste pour le compléter."
+
+#: catalog/views.py:129
+#, python-format
+msgid "Already filled in: %(fields)s. Report it if it is wrong."
+msgstr "Déjà renseigné : %(fields)s. Signalez-le si c'est faux."
 
 #: entries/apps.py:8
 msgid "Entries"
@@ -639,81 +656,85 @@ msgstr "blocage"
 msgid "blocks"
 msgstr "blocages"
 
-#: social/models.py:58
+#: social/models.py:59
 msgid "spam"
 msgstr "spam"
 
-#: social/models.py:59
+#: social/models.py:60
 msgid "abuse"
 msgstr "abus"
 
-#: social/models.py:60
+#: social/models.py:61
 msgid "spoiler"
 msgstr "divulgâcheur"
 
-#: social/models.py:61
+#: social/models.py:62
 msgid "other"
 msgstr "autre"
 
 #: social/models.py:64
+msgid "wrong information"
+msgstr "information erronée"
+
+#: social/models.py:67
 msgid "open"
 msgstr "ouvert"
 
-#: social/models.py:65
+#: social/models.py:68
 msgid "dismissed"
 msgstr "classé sans suite"
 
-#: social/models.py:66
+#: social/models.py:69
 msgid "actioned"
 msgstr "traité"
 
-#: social/models.py:76
+#: social/models.py:81
 msgid "reason"
 msgstr "motif"
 
-#: social/models.py:77
+#: social/models.py:82
 msgid "comment"
 msgstr "commentaire"
 
-#: social/models.py:80
+#: social/models.py:85
 msgid "resolved at"
 msgstr "résolu le"
 
-#: social/models.py:83
+#: social/models.py:88
 msgid "report"
 msgstr "signalement"
 
-#: social/models.py:84
+#: social/models.py:89
 msgid "reports"
 msgstr "signalements"
 
-#: social/models.py:124
+#: social/models.py:133
 msgid "accepted"
 msgstr "acceptée"
 
-#: social/models.py:125
+#: social/models.py:134
 msgid "declined"
 msgstr "refusée"
 
-#: social/models.py:133
+#: social/models.py:142
 msgid "message"
 msgstr "message"
 
-#: social/models.py:137
+#: social/models.py:146
 msgid "answered at"
 msgstr "répondue le"
 
-#: social/models.py:140
+#: social/models.py:149
 msgid "recommendation"
 msgstr "recommandation"
 
-#: social/models.py:141
+#: social/models.py:150
 msgid "recommendations"
 msgstr "recommandations"
 
-#: social/serializers.py:104
-msgid "Report either a user, an entry or a recommendation."
-msgstr "Signalez soit un utilisateur, soit une fiche, soit une recommandation."
+#: social/serializers.py:105
+msgid "Report either a user, an entry, a recommendation or a work."
+msgstr "Signalez soit un utilisateur, soit une fiche, soit une recommandation, soit une œuvre."
 
 #
 #: social/views.py:34 stats/views.py:60
@@ -746,11 +767,11 @@ msgstr "Débloquez ce compte pour le suivre."
 msgid "You cannot block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
-#: social/views.py:239
+#: social/views.py:240
 msgid "You cannot report yourself."
 msgstr "Vous ne pouvez pas vous signaler vous-même."
 
-#: social/views.py:294
+#: social/views.py:295
 #, python-format
 msgid ""
 "You can only recommend a work to people who follow you back: %(pseudos)s."
@@ -758,7 +779,7 @@ msgstr ""
 "Vous ne pouvez recommander une œuvre qu'aux personnes qui vous suivent en "
 "retour : %(pseudos)s."
 
-#: social/views.py:299
+#: social/views.py:300
 msgid "You have sent too many recommendations today, try again tomorrow."
 msgstr ""
 "Vous avez envoyé trop de recommandations aujourd'hui, réessayez demain."

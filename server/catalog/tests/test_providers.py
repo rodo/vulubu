@@ -22,6 +22,9 @@ class OpenLibraryTests(MockedProviders, TestCase):
         # A work has many editions: the ISBN-13 of the best one in the search language
         self.assertEqual((dune.details['isbn13'], dune.details['isbn10']), ('9782266320481', '2266320483'))
         self.assertIsNone(results[1].details['isbn13'])  # its best edition has no ISBN
+        self.assertEqual(dune.details['publisher'], 'Chilton Books')
+        self.assertEqual(dune.details['collection'], 'Dune Chronicles')  # series_name (issue #39)
+        self.assertIsNone(results[1].details['collection'])
         self.assertEqual(dune.artwork_url, url('openlibrary_covers', '/b/id/11481354-L.jpg?default=false'))
         request = self.http.calls[0].request
         self.assertIn('title=Dune', request.url)

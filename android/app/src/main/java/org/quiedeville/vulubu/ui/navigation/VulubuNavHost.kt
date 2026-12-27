@@ -41,6 +41,8 @@ import org.quiedeville.vulubu.ui.auth.ForgotPasswordScreen
 import org.quiedeville.vulubu.ui.auth.GoogleSignIn
 import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
+import org.quiedeville.vulubu.ui.book.BookDetailsScreen
+import org.quiedeville.vulubu.ui.book.BookDetailsViewModel
 import org.quiedeville.vulubu.ui.common.LocalPendingRecommendations
 import org.quiedeville.vulubu.ui.common.ReportScreen
 import org.quiedeville.vulubu.ui.common.ReportTarget
@@ -295,6 +297,17 @@ private fun AppNavHost(
             val work by vm.work.collectAsState()
             val error by vm.error.collectAsState()
             val reviews by vm.pager.state.collectAsState()
+            // Issue #39: the publisher or collection completed on the next screen.
+            val completed by entry.savedStateHandle.getStateFlow(
+                BOOK_COMPLETED,
+                false
+            ).collectAsState()
+            LaunchedEffect(completed) {
+                if (completed) {
+                    vm.refresh()
+                    entry.savedStateHandle[BOOK_COMPLETED] = false
+                }
+            }
             WorkScreen(
                 work,
                 error,
@@ -308,7 +321,33 @@ private fun AppNavHost(
                 quickAdd = rememberAppQuickAdd(container, navController),
                 onRecommend = {
                     work?.let { navController.navigate(Routes.recommend(it.id, it.title)) }
+                },
+                onCompleteBook = { navController.navigate(Routes.bookDetails(id)) },
+                onReportInfo = { navController.navigate(Routes.reportWork(id)) }
+            )
+        }
+        composable(
+            Routes.BOOK_DETAILS,
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val vm = viewModel { BookDetailsViewModel(container.catalog, id) }
+            val state by vm.state.collectAsState()
+            LaunchedEffect(state.saved) {
+                if (state.saved) {
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        BOOK_COMPLETED,
+                        true
+                    )
+                    navController.popBackStack()
                 }
+            }
+            BookDetailsScreen(
+                state,
+                onSave = vm::save,
+                onReport = { navController.navigate(Routes.reportWork(id)) },
+                onRetry = vm::load,
+                onBack = { navController.popBackStack() }
             )
         }
         composable(
@@ -416,14 +455,21 @@ private fun AppNavHost(
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
+                },
+                navArgument("work") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { entry ->
             val pseudo = entry.arguments?.getString("pseudo")
+            val reportedWork = entry.arguments?.getString("work")
             val recommendation = entry.arguments?.getString("recommendation")?.toLongOrNull()
             val target = when {
                 pseudo != null -> ReportTarget.User(pseudo)
                 recommendation != null -> ReportTarget.Recommendation(recommendation)
+                reportedWork != null -> ReportTarget.Work(reportedWork)
                 else -> ReportTarget.Entry(entry.arguments?.getString("entry").orEmpty())
             }
             val vm = viewModel { ReportViewModel(container.social, target) }
@@ -606,11 +652,15 @@ private fun AppNavHost(
                 onWork = { navController.navigate(Routes.work(it)) },
                 onRecommend = { workId, title ->
                     navController.navigate(Routes.recommend(workId, title))
-                }
+                },
+                onCompleteBook = { navController.navigate(Routes.bookDetails(it)) }
             )
         }
     }
 }
+
+/** Issue #39: set on the work page's entry when the next screen completed the book. */
+private const val BOOK_COMPLETED = "book_completed"
 
 /** SOC-9: the quick-add of the feed, user and work pages; Edit opens the entry form. */
 @Composable

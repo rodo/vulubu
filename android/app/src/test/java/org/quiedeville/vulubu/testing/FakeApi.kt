@@ -2,11 +2,13 @@ package org.quiedeville.vulubu.testing
 
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.AppVersion
 import org.quiedeville.vulubu.core.api.AuthorDto
+import org.quiedeville.vulubu.core.api.BookDetailsFill
 import org.quiedeville.vulubu.core.api.CandidateDto
 import org.quiedeville.vulubu.core.api.DeleteAccountRequest
 import org.quiedeville.vulubu.core.api.EmailRequest
@@ -189,6 +191,19 @@ class FakeApi : VulubuApi {
 
     override suspend fun work(id: String) =
         works[id] ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+
+    val bookFills = mutableListOf<Pair<String, BookDetailsFill>>()
+
+    /** Issue #39: the server fills only an empty field. */
+    override suspend fun fillBookDetails(id: String, body: BookDetailsFill): WorkDto {
+        calls += "fill:$id"
+        bookFills += id to body
+        val work = works[id] ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+        val details = work.details.toMutableMap()
+        body.details.publisher?.let { details.putIfAbsent("publisher", JsonPrimitive(it)) }
+        body.details.collection?.let { details.putIfAbsent("collection", JsonPrimitive(it)) }
+        return work.copy(details = JsonObject(details)).also { works[id] = it }
+    }
 
     override suspend fun syncEntries(since: String?, after: String?): SyncPage {
         calls += "sync:${since ?: ""}:${after ?: ""}"

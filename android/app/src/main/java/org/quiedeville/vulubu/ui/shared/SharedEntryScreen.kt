@@ -50,6 +50,7 @@ import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Avatar
+import org.quiedeville.vulubu.ui.common.BookPublishing
 import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.RatingDisplay
@@ -57,6 +58,7 @@ import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.WorkQuickAdd
+import org.quiedeville.vulubu.ui.common.bookDetails
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 
@@ -190,6 +192,7 @@ private fun SharedEntryBody(
         }
     }
     if (quickAdd != null) WorkQuickAdd(work, quickAdd)
+    work.bookDetails()?.let { BookPublishing(it) }
     BookshopLinks(work.bookshopLinks())
     val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
     Text(
