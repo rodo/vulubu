@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from catalog.models import Work, WorkType
 from vulubu import pagination
+from vulubu.client import knows, known_types
 
 from . import rankings, services
 from .models import Block, Follow
@@ -30,12 +31,14 @@ ENTRY_PAGE = inline_serializer('SharedEntryPage', {
 
 def work_type_param(request):
     value = request.query_params.get('type') or None
-    if value is not None and value not in WorkType.values:
+    if value is not None and value not in known_types(request):
         raise ValidationError({'type': [_('Unknown type.')]}, code='invalid_choice')
     return value
 
 
 def entry_page(request, queryset):
+    # Issue #17: an older app never receives a type it does not know.
+    queryset = queryset.filter(work_type__in=known_types(request))
     rows, next_cursor = pagination.page(queryset, request.query_params.get('cursor'))
     return Response({'results': SharedEntrySerializer(rows, many=True).data, 'next': next_cursor})
 
@@ -78,7 +81,7 @@ class RankingsView(APIView):
         responses=RankingRowSerializer(many=True),
     )
     def get(self, request):
-        work_type = choice_param(request, 'type', WorkType.values)
+        work_type = choice_param(request, 'type', known_types(request))
         period = choice_param(request, 'period', rankings.PERIODS, 'year')
         by = choice_param(request, 'by', rankings.ORDERS, 'objective')
         rows = rankings.rankings(work_type, period, by)
@@ -91,6 +94,8 @@ class WorkEntriesView(APIView):
     @extend_schema(parameters=[CURSOR_PARAM], responses=ENTRY_PAGE)
     def get(self, request, pk):
         work = get_object_or_404(Work, pk=pk)
+        if not knows(request, work.type):
+            raise NotFound()
         return entry_page(request, services.work_entries(request.user, work))
 
 
@@ -100,7 +105,7 @@ class SharedEntryView(APIView):
     @extend_schema(responses=SharedEntrySerializer)
     def get(self, request, pk):
         entry = services.shared_entry(request.user, pk)
-        if entry is None:
+        if entry is None or not knows(request, entry.work_type):
             raise NotFound()
         return Response(SharedEntrySerializer(entry).data)
 
@@ -126,6 +131,8 @@ class UserView(APIView):
         profile = profile_or_404(pseudo, request.user)
         for key, value in services.profile_figures(request.user, profile).items():
             setattr(profile, key, value)
+        types = known_types(request)
+        profile.entry_counts = {t: n for t, n in profile.entry_counts.items() if t in types}
         context = {
             'request': request,
             'following_ids': services.following_ids(request.user, [profile.user_id]),
@@ -278,7 +285,7 @@ class RecommendationListView(APIView):
 
     @extend_schema(responses=RecommendationSerializer(many=True))
     def get(self, request):
-        rows = services.inbox(request.user)[:INBOX_LIMIT]
+        rows = services.inbox(request.user).filter(work__type__in=known_types(request))[:INBOX_LIMIT]
         return Response(RecommendationSerializer(rows, many=True).data)
 
     @extend_schema(request=RecommendSerializer,
@@ -307,7 +314,7 @@ class RecommendationCountView(APIView):
 
     @extend_schema(responses=inline_serializer('RecommendationCount', {'pending': serializers.IntegerField()}))
     def get(self, request):
-        return Response({'pending': services.inbox(request.user).count()})
+        return Response({'pending': services.inbox(request.user).filter(work__type__in=known_types(request)).count()})
 
 
 class RecommendationAnswerView(APIView):

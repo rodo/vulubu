@@ -82,6 +82,7 @@ data class PersonalStats(
                     is WorkDetails.Series ->
                         minutes +=
                             seriesMinutes(details, item.entry.seasonsWatched)
+                    is WorkDetails.Video -> minutes += (details.durationSeconds ?: 0) / 60
                     null -> Unit
                 }
             }

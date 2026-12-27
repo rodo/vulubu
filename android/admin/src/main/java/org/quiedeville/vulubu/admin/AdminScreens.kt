@@ -65,17 +65,20 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.MissingArtwork
 
-private val TYPES = listOf("book", "film", "series")
+private val TYPES = listOf("book", "film", "series", "video")
 private val VISIBILITIES = listOf("private", "followers", "public")
 private val JOB_STATES = listOf("todo", "doing", "failed")
 private val ARTWORK_STATUSES = listOf("ok", "pending", "none", "error")
 
-/** Categorical slots 1-3 of the reference palette (validated all-pairs), light and dark steps. */
+/**
+ * Categorical slots 1-3 of the reference palette (validated all-pairs), light and dark steps;
+ * the fourth (videos, issue #17) is a violet chosen apart from them.
+ */
 @Composable
 private fun typeColors(): List<Color> = if (isSystemInDarkTheme()) {
-    listOf(Color(0xFF338CED), Color(0xFFE76624), Color(0xFF00A888))
+    listOf(Color(0xFF338CED), Color(0xFFE76624), Color(0xFF00A888), Color(0xFFA77BEA))
 } else {
-    listOf(Color(0xFF257DE0), Color(0xFFF47230), Color(0xFF00B894))
+    listOf(Color(0xFF257DE0), Color(0xFFF47230), Color(0xFF00B894), Color(0xFF8B5CD6))
 }
 
 @Composable
@@ -83,6 +86,7 @@ private fun typeLabel(type: String) = stringResource(
     when (type) {
         "book" -> R.string.type_books
         "film" -> R.string.type_films
+        "video" -> R.string.type_videos
         else -> R.string.type_series
     }
 )
@@ -247,7 +251,8 @@ private fun Dashboard(stats: AdminStats) {
     }
     // ADM-2: artwork.
     TableCard(R.string.artwork_by_type, listOf("") + ARTWORK_STATUSES.map { artworkStatus(it) }) {
-        TYPES.map { t ->
+        // A video's thumbnail is a link, never fetched (issue #17): no artwork row.
+        TYPES.filter { it != "video" }.map { t ->
             listOf(typeLabel(t)) +
                 ARTWORK_STATUSES.map { "${stats.artwork.byType[t]?.get(it) ?: 0}" }
         }

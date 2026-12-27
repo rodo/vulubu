@@ -3,6 +3,7 @@ package org.quiedeville.vulubu.sync
 import androidx.room.withTransaction
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
+import org.quiedeville.vulubu.core.api.ApiClient
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
@@ -95,7 +96,11 @@ class Syncer(
     }
 
     private suspend fun pull() {
-        val since = db.syncMeta().get(CURSOR)
+        // Issue #17: the server leaves out the types an app does not know. When this app knows
+        // more types than at the last sync (an update), the next sync starts from scratch, so
+        // that the entries it never received arrive.
+        val knownTypes = ApiClient.TypesInterceptor.TYPES
+        val since = db.syncMeta().get(CURSOR).takeIf { db.syncMeta().get(TYPES) == knownTypes }
         var page = api.syncEntries(since = since)
         while (true) {
             db.withTransaction {
@@ -112,7 +117,10 @@ class Syncer(
                     db.entries().upsert(remote.toEntity())
                     db.tags().setTags(remote.id, remote.tags)
                 }
-                page.cursor?.let { db.syncMeta().put(SyncMetaEntity(CURSOR, it)) }
+                page.cursor?.let {
+                    db.syncMeta().put(SyncMetaEntity(CURSOR, it))
+                    db.syncMeta().put(SyncMetaEntity(TYPES, knownTypes))
+                }
             }
             val next = page.next ?: break
             page = api.syncEntries(after = next)
@@ -122,5 +130,8 @@ class Syncer(
     companion object {
         const val CURSOR = "cursor"
         const val LAST_SYNC = "last_sync"
+
+        /** The work types this app knew at the last sync (issue #17). */
+        const val TYPES = "types"
     }
 }

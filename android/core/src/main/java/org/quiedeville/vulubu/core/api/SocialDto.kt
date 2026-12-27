@@ -48,7 +48,12 @@ data class UserSummary(
 )
 
 @Serializable
-data class EntryCounts(val book: Int = 0, val film: Int = 0, val series: Int = 0)
+data class EntryCounts(
+    val book: Int = 0,
+    val film: Int = 0,
+    val series: Int = 0,
+    val video: Int = 0
+)
 
 @Serializable
 data class PublicProfile(

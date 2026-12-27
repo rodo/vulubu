@@ -140,6 +140,9 @@ EMAIL_VERIFICATION_MAX_AGE = timedelta(days=3)
 GOOGLE_BOOKS_API_KEY = ''
 TMDB_API_TOKEN = ''
 OMDB_API_KEY = ''
+# Issue #17: optional, like TMDB. Without it (or over the daily quota of 10,000
+# units) a YouTube video is created from oEmbed, without duration or date.
+YOUTUBE_API_KEY = ''
 CATALOG_PROVIDER_URLS = {
     'openlibrary': 'https://openlibrary.org',
     'openlibrary_covers': 'https://covers.openlibrary.org',
@@ -148,6 +151,10 @@ CATALOG_PROVIDER_URLS = {
     'tmdb_images': 'https://image.tmdb.org/t/p/w780',
     'omdb': 'https://www.omdbapi.com',
     'tvmaze': 'https://api.tvmaze.com',
+    'youtube': 'https://www.youtube.com',
+    'youtube_api': 'https://www.googleapis.com/youtube/v3',
+    'vimeo': 'https://vimeo.com',
+    'dailymotion': 'https://api.dailymotion.com',
 }
 # Provider chains per work type: the first is the main one, the next ones
 # are fallbacks.
@@ -155,7 +162,11 @@ CATALOG_PROVIDERS = {
     'book': ['openlibrary', 'googlebooks'],
     'film': ['tmdb_movie', 'omdb'],
     'series': ['tmdb_tv', 'tvmaze'],
+    # Issue #17: not a chain: the platform of the pasted URL answers alone.
+    'video': ['youtube', 'vimeo', 'dailymotion'],
 }
+# Issue #17: the nightly check of the videos (deleted or private on the platform).
+VIDEO_CHECK_BATCH = 200
 CATALOG_HTTP_TIMEOUT = 10  # seconds
 CATALOG_USER_AGENT = 'vulubu/0.1 (+https://github.com/rodo/vulubu)'
 CATALOG_LOOKUP_CACHE_DAYS = 30

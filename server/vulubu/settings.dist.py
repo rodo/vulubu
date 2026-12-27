@@ -45,6 +45,8 @@ TMDB_API_TOKEN = os.environ.get('TMDB_API_TOKEN', '')
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
 CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', '')
 OMDB_API_KEY = os.environ.get('OMDB_API_KEY', '')
+# Issue #17: duration and date of YouTube videos (optional: oEmbed alone without it).
+YOUTUBE_API_KEY = os.environ.get('YOUTUBE_API_KEY', '')
 
 # Throttle rates can be raised from the environment (load tests in CI).
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {  # noqa: F405

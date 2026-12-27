@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.8**, 2026-12-27 (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.9**, 2026-12-27 (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -40,6 +40,7 @@ erDiagram
     catalog_work ||--o| catalog_book_details : "si type = book"
     catalog_work ||--o| catalog_film_details : "si type = film"
     catalog_work ||--o| catalog_series_details : "si type = series"
+    catalog_work ||--o| catalog_video_details : "si type = video"
     catalog_work ||--o| catalog_artwork : "visuel"
     catalog_work ||--o{ entries_entry : "fiches"
     catalog_work ||--o{ social_recommendation : "recommandée"
@@ -53,7 +54,7 @@ erDiagram
 |---|---|
 | `accounts` | `accounts_user`, `accounts_profile`, `accounts_social_account` |
 | `social` | `social_follow`, `social_block`, `social_report`, `social_recommendation` |
-| `catalog` | `catalog_work`, `catalog_book_details`, `catalog_film_details`, `catalog_series_details`, `catalog_artwork`, `catalog_lookup_cache` |
+| `catalog` | `catalog_work`, `catalog_book_details`, `catalog_film_details`, `catalog_series_details`, `catalog_video_details`, `catalog_artwork`, `catalog_lookup_cache` |
 | `entries` | `entries_entry`, `entries_tag`, `entries_entry_tags` |
 | `stats` | `stats_login_version` (§ 11) ; le reste en requêtes d'agrégation sur les tables ci-dessus |
 | procrastinate | tables `procrastinate_*`, gérées par la bibliothèque |
@@ -219,7 +220,7 @@ CREATE INDEX social_reco_work_idx ON social_recommendation (work_id);
 ```sql
 CREATE TABLE catalog_work (
     id                 uuid PRIMARY KEY DEFAULT uuidv7(),
-    type               text NOT NULL CHECK (type IN ('book', 'film', 'series')),
+    type               text NOT NULL CHECK (type IN ('book', 'film', 'series', 'video')),
     title              text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 500),
     title_normalized   text NOT NULL,            -- minuscules, sans accents ni ponctuation, calculé par l'app
     original_title     text CHECK (char_length(original_title) <= 500),
@@ -228,7 +229,8 @@ CREATE TABLE catalog_work (
     genres             text[] NOT NULL DEFAULT '{}',
     synopsis           text NOT NULL DEFAULT '' CHECK (char_length(synopsis) <= 2000),
     source             text NOT NULL
-                       CHECK (source IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze', 'manual')),
+                       CHECK (source IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze',
+                                         'youtube', 'vimeo', 'dailymotion', 'manual')),
     created_by_id      bigint REFERENCES accounts_user (id) ON DELETE SET NULL,
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
@@ -307,9 +309,31 @@ CREATE TABLE catalog_series_details (
 CREATE UNIQUE INDEX catalog_series_tmdb_uniq   ON catalog_series_details (tmdb_id);
 CREATE UNIQUE INDEX catalog_series_imdb_uniq   ON catalog_series_details (imdb_id);
 CREATE UNIQUE INDEX catalog_series_tvmaze_uniq ON catalog_series_details (tvmaze_id);
+
+-- Issue #17 : une vidéo n'existe que par son lien (OEU-11).
+CREATE TABLE catalog_video_details (
+    work_id           uuid PRIMARY KEY,
+    work_type         text NOT NULL DEFAULT 'video' CHECK (work_type = 'video'),
+    platform          text NOT NULL CHECK (platform IN ('youtube', 'vimeo', 'dailymotion')),
+    video_id          text NOT NULL,
+    url               text NOT NULL CHECK (url ~ '^https://' AND char_length(url) <= 500),
+    channel           text CHECK (char_length(channel) <= 200),
+    duration_seconds  integer CHECK (duration_seconds > 0),
+    published_on      date,
+    thumbnail_url     text CHECK (thumbnail_url ~ '^https://' AND char_length(thumbnail_url) <= 500),  -- lien, jamais stocké (VIS-6)
+    unavailable_at    timestamptz,   -- supprimée ou privée, vu par la vérification de nuit (§ 7)
+    checked_at        timestamptz,   -- dernière vérification
+    FOREIGN KEY (work_id, work_type) REFERENCES catalog_work (id, type) ON DELETE CASCADE,
+    CONSTRAINT catalog_video_id_format CHECK (
+           (platform = 'youtube'     AND video_id ~ '^[A-Za-z0-9_-]{11}$')
+        OR (platform = 'vimeo'       AND video_id ~ '^[0-9]{1,12}$')
+        OR (platform = 'dailymotion' AND video_id ~ '^[A-Za-z0-9]{5,20}$')),
+    CONSTRAINT catalog_video_platform_id_uniq UNIQUE (platform, video_id)
+);
+CREATE INDEX catalog_video_checked_idx ON catalog_video_details (checked_at ASC NULLS FIRST);
 ```
 
-- Les index uniques sur les identifiants externes portent le **dédoublonnage** (OEU-5) : un même film TMDB ne peut exister qu'une fois. Ils servent aussi d'index de recherche par identifiant.
+- Les index uniques sur les identifiants externes portent le **dédoublonnage** (OEU-5) : un même film TMDB ne peut exister qu'une fois, une même vidéo (plateforme, id) aussi. Ils servent aussi d'index de recherche par identifiant.
 - Les métadonnées des films et des séries (nombre de saisons, état) sont **rafraîchies** par une tâche périodique pour les séries `ongoing` (une fois par semaine), ce qui met à jour `catalog_work.updated_at`.
 - Les œuvres saisies à la main (`source = 'manual'`) n'ont pas d'identifiant externe. Elles sont dédoublonnées par l'app sur `(type, title_normalized, year)` avec confirmation de l'utilisateur, sans contrainte en base : deux œuvres différentes peuvent avoir le même titre et la même année.
 
@@ -320,7 +344,8 @@ CREATE TABLE catalog_artwork (
     work_id         uuid PRIMARY KEY REFERENCES catalog_work (id) ON DELETE CASCADE,
     kind            text NOT NULL CHECK (kind IN ('cover', 'poster')),
     status          text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'ok', 'none', 'error')),
-    provider        text CHECK (provider IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze', 'upload')),
+    provider        text CHECK (provider IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze',
+                                             'youtube', 'vimeo', 'dailymotion', 'upload')),  -- une vidéo n'a jamais de ligne ici (VIS-6)
     source_url      text,
     image           text,          -- chemin relatif à MEDIA_ROOT : artwork/<sha256>.webp
     thumbnail       text,          -- artwork/<sha256>-200.webp
@@ -352,8 +377,9 @@ Cache des réponses brutes des fournisseurs pendant 30 jours, pour limiter les a
 ```sql
 CREATE TABLE catalog_lookup_cache (
     id          bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-    work_type   text NOT NULL CHECK (work_type IN ('book', 'film', 'series')),
-    provider    text NOT NULL CHECK (provider IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze')),
+    work_type   text NOT NULL CHECK (work_type IN ('book', 'film', 'series', 'video')),
+    provider    text NOT NULL CHECK (provider IN ('openlibrary', 'googlebooks', 'tmdb', 'omdb', 'tvmaze',
+                                                  'youtube', 'vimeo', 'dailymotion')),
     query_key   text NOT NULL,          -- requête normalisée : « isbn:9782070612758 », « q:dune|lang:fr »…
     payload     jsonb NOT NULL CHECK (jsonb_typeof(payload) IN ('object', 'array')),
     fetched_at  timestamptz NOT NULL DEFAULT now(),
@@ -375,7 +401,7 @@ CREATE TABLE entries_entry (
     id                uuid PRIMARY KEY,                 -- généré par l'app (UUID v7), jamais par le serveur
     user_id           bigint NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
     work_id           uuid NOT NULL,
-    work_type         text NOT NULL CHECK (work_type IN ('book', 'film', 'series')),
+    work_type         text NOT NULL CHECK (work_type IN ('book', 'film', 'series', 'video')),
     finished_on       date,                             -- NULL = pas de date de fin (défaut)
     status            text NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'finished', 'abandoned')),
     rating_objective  smallint CHECK (rating_objective BETWEEN 0 AND 5),   -- NULL = non notée
@@ -509,6 +535,7 @@ CREATE INDEX entries_entry_tags_tag_idx ON entries_entry_tags (tag_id);   -- fil
 | Cache des fournisseurs | purge des entrées de plus de 30 jours |
 | Visuels | suppression des fichiers qui ne sont plus référencés par `catalog_artwork` |
 | Séries en cours | rafraîchissement hebdomadaire des métadonnées |
+| Vidéos (issue #17) | chaque nuit à 3 h 30 (queue `artwork`), les 200 vidéos les moins récemment vérifiées (`checked_at` nul d'abord) : `unavailable_at` posé si la plateforme répond 401, 403, 404 ou 410, effacé si la vidéo revient ; une plateforme injoignable laisse `checked_at` inchangé ; une vidéo YouTube créée par oEmbed est complétée (durée, date, chaîne) quand la clé `YOUTUBE_API_KEY` est configurée. Rien n'est supprimé : les fiches restent |
 | Jobs procrastinate | suppression des jobs terminés depuis plus de 3 mois (comme dans batosurlo) |
 | Recommandations (§ 4.4) | conservées sans purge une fois répondues ; supprimées avec le compte de l'expéditeur ou du destinataire, ou avec l'œuvre |
 | Versions à la connexion (§ 11) | conservées sans purge : anonymes, sans lien avec un compte, donc rien à supprimer avec un compte |
@@ -537,7 +564,7 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 | `work` | les œuvres de mes fiches (et celles consultées récemment), avec le tronc commun, `people`, un champ `details_json` sérialisé par type, l'état et les URL du visuel, le chemin de sa copie locale (`local_artwork`) et `sync_state` (`pending` pour une œuvre saisie à la main hors ligne) |
 | `entry` | mes fiches, mêmes colonnes que `entries_entry` (sauf `user_id`, `created_at`, `deleted_at`), plus `sync_state` (`synced`, `pending`, `deleting`) et `sync_error` (raison d'un refus du serveur) ; `updated_at` est celui du serveur, nul tant que la fiche n'a jamais été envoyée |
 | `tag`, `entry_tag` | mes tags ; la clé de `tag` est le libellé en minuscules (unicité sans tenir compte de la casse, comme sur le serveur) |
-| `sync_meta` | le curseur de synchronisation (`cursor`), la date de la dernière synchronisation (`last_sync`) et le compte propriétaire des données locales (`account`) |
+| `sync_meta` | le curseur de synchronisation (`cursor`), les types connus quand il a été posé (`types`, ex. `book,film,series,video` : un curseur posé avec moins de types est ignoré, issue #17), la date de la dernière synchronisation (`last_sync`) et le compte propriétaire des données locales (`account`) |
 
 - Les fiches des autres utilisateurs (fil, page d'une œuvre) ne sont pas stockées dans Room : elles passent par le cache HTTP.
 - Les visuels de mes fiches sont copiés dans le stockage interne de l'app ; le chemin local est une colonne de `work`.

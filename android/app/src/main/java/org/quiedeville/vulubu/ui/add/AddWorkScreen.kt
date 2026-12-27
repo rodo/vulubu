@@ -63,7 +63,8 @@ fun AddWorkScreen(
     onPickWork: (WorkDto) -> Unit,
     onPickCandidate: (CandidateDto) -> Unit,
     onManual: (WorkType) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onVideoUrl: (String) -> Unit = {}
 ) {
     val type = state.type
     Scaffold(
@@ -100,6 +101,8 @@ fun AddWorkScreen(
                 null
             ) {
                 TypeChoice(onType)
+            } else if (type == WorkType.VIDEO) {
+                VideoPane(state, onVideoUrl, onPickWork, onPickCandidate)
             } else {
                 SearchPane(
                     state,
@@ -283,6 +286,82 @@ private fun SearchPane(
             }, modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("manual")) {
                 Icon(Icons.Filled.Edit, null)
                 Text(stringResource(R.string.action_manual), Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+/** Issue #17: a video is found by its URL only (pasted, or shared from the platform's app). */
+@Composable
+private fun VideoPane(
+    state: AddWorkState,
+    onVideoUrl: (String) -> Unit,
+    onPickWork: (WorkDto) -> Unit,
+    onPickCandidate: (CandidateDto) -> Unit
+) {
+    var url by rememberSaveable(state.videoUrl) { mutableStateOf(state.videoUrl) }
+    LazyColumn(Modifier.fillMaxSize().testTag("search-results")) {
+        item {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    url,
+                    { url = it },
+                    label = { Text(stringResource(R.string.field_video_url)) },
+                    supportingText = { Text(stringResource(R.string.video_url_help)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Search
+                    ),
+                    keyboardActions = KeyboardActions(onSearch = { onVideoUrl(url) }),
+                    modifier = Modifier.fillMaxWidth().testTag("video-url")
+                )
+                Button(
+                    onClick = { onVideoUrl(url) },
+                    enabled = url.isNotBlank() && !state.busy,
+                    modifier = Modifier.fillMaxWidth().testTag("find-video")
+                ) {
+                    Icon(Icons.Filled.Search, null)
+                    Text(stringResource(R.string.action_find_video), Modifier.padding(start = 8.dp))
+                }
+                ErrorText(state.error)
+                if (state.result?.providersFailed == true) {
+                    Text(
+                        stringResource(R.string.lookup_providers_failed),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+        val result = state.result ?: return@LazyColumn
+        items(result.local, key = { "w-" + it.id }) { work ->
+            ResultRow(
+                WorkType.VIDEO,
+                work.title,
+                work.people.firstOrNull(),
+                work.year,
+                work.artwork.thumbnailUrl,
+                catalogued = true
+            ) { onPickWork(work) }
+            HorizontalDivider()
+        }
+        items(result.external, key = { "c-" + it.provider + it.externalId }) { c ->
+            ResultRow(
+                WorkType.VIDEO,
+                c.title,
+                c.people.firstOrNull(),
+                c.year,
+                c.artworkUrl,
+                catalogued = c.workId != null
+            ) { onPickCandidate(c) }
+            HorizontalDivider()
+        }
+        if (result.local.isEmpty() && result.external.isEmpty() && !result.providersFailed) {
+            item {
+                Text(
+                    stringResource(R.string.video_not_found),
+                    Modifier.padding(16.dp).testTag("video-not-found")
+                )
             }
         }
     }

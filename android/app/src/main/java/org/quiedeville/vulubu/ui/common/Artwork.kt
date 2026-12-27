@@ -32,6 +32,7 @@ fun generatedColor(type: WorkType, title: String): Color {
         WorkType.BOOK -> 28f
         WorkType.FILM -> 222f
         WorkType.SERIES -> 152f
+        WorkType.VIDEO -> 280f
     }
     val shade = (title.hashCode() and 0x7fffffff) % 5
     return Color.hsl(hue, 0.45f, 0.28f + shade * 0.05f)
@@ -95,7 +96,9 @@ fun WorkArtwork(
     width: Dp? = null
 ) {
     val small = width != null && width < 80.dp
-    val shaped = modifier.aspectRatio(2f / 3f).clip(RoundedCornerShape(if (small) 4.dp else 8.dp))
+    // A video's thumbnail is landscape (issue #17); covers and posters are portrait.
+    val ratio = if (type == WorkType.VIDEO) 16f / 9f else 2f / 3f
+    val shaped = modifier.aspectRatio(ratio).clip(RoundedCornerShape(if (small) 4.dp else 8.dp))
     val model: Any? = localPath?.let(::File)?.takeIf { it.exists() } ?: url
     if (model == null) {
         GeneratedArtwork(type, title, person, shaped, small)

@@ -14,6 +14,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.Route
+import org.quiedeville.vulubu.core.model.WorkType
 import retrofit2.HttpException
 import retrofit2.Retrofit
 
@@ -52,6 +53,7 @@ object ApiClient {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(BearerInterceptor(tokens))
+        .addInterceptor(TypesInterceptor())
         .apply { clientVersion?.let { addInterceptor(ClientVersionInterceptor(it)) } }
         .authenticator(RefreshAuthenticator(tokens, baseUrl, onLoggedOut))
         .build()
@@ -76,6 +78,21 @@ object ApiClient {
             return chain.proceed(
                 request.newBuilder().header("Authorization", "Bearer $access").build()
             )
+        }
+    }
+
+    /**
+     * Issue #17: tells the server which work types this app knows. Without the header (apps
+     * up to 0.7.x) the server leaves videos out, since those apps throw on an unknown type.
+     */
+    class TypesInterceptor : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response = chain.proceed(
+            chain.request().newBuilder().header(TYPES_HEADER, TYPES).build()
+        )
+
+        companion object {
+            const val TYPES_HEADER = "X-Vulubu-Types"
+            val TYPES = WorkType.entries.joinToString(",") { it.apiValue }
         }
     }
 

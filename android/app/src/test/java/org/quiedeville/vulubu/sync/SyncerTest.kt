@@ -72,6 +72,22 @@ class SyncerTest {
     }
 
     @Test
+    fun anUpdateThatKnowsMoreTypesSyncsFromScratchOnce() = runTest {
+        api.addWork(workId)
+        api.remoteEntry("r1", workId)
+        // The cursor left by a version that did not know videos (no types recorded).
+        db.syncMeta().put(
+            org.quiedeville.vulubu.data.local.SyncMetaEntity(Syncer.CURSOR, "2026-12-01T00:00:00Z")
+        )
+        syncer.sync()
+        assertTrue(api.calls.contains("sync::"))
+        assertEquals("book,film,series,video", db.syncMeta().get(Syncer.TYPES))
+        val cursor = db.syncMeta().get(Syncer.CURSOR)
+        syncer.sync()
+        assertTrue(api.calls.contains("sync:$cursor:"))
+    }
+
+    @Test
     fun pagesAreFollowed() = runTest {
         api.addWork(workId)
         repeat(5) { api.remoteEntry("r$it", workId) }

@@ -4,7 +4,10 @@ package org.quiedeville.vulubu.core.model
 enum class WorkType(val apiValue: String) {
     BOOK("book"),
     FILM("film"),
-    SERIES("series")
+    SERIES("series"),
+
+    /** Issue #17: an online video (YouTube, Vimeo, Dailymotion), added from its URL. */
+    VIDEO("video")
     ;
 
     companion object {

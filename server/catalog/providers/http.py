@@ -20,14 +20,18 @@ NOT_FOUND = {'__status__': 404}
 
 
 class ProviderError(Exception):
-    """The provider answered something unusable."""
+    """The provider answered something unusable. `status`: the HTTP status, if any."""
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
 
 
 class ProviderUnavailable(ProviderError):
     """Temporary failure: retry later, after `retry_after` seconds if known."""
 
-    def __init__(self, message, retry_after=None):
-        super().__init__(message)
+    def __init__(self, message, retry_after=None, status=None):
+        super().__init__(message, status)
         self.retry_after = retry_after
 
 
@@ -51,6 +55,11 @@ def _session() -> requests.Session:
     return session
 
 
+def _without_key(url: str) -> str:
+    # A URL in an error message (and so in the logs) never carries an API key.
+    return url.split('?')[0]
+
+
 def get_json(url: str, params: dict | None = None, headers: dict | None = None):
     """GET a JSON document; return NOT_FOUND on 404."""
     try:
@@ -60,9 +69,10 @@ def get_json(url: str, params: dict | None = None, headers: dict | None = None):
     if response.status_code == 404:
         return NOT_FOUND
     if response.status_code == 429 or response.status_code >= 500:
-        raise ProviderUnavailable(f'HTTP {response.status_code} on {url}', _retry_after(response))
+        raise ProviderUnavailable(f'HTTP {response.status_code} on {url}', _retry_after(response),
+                                  status=response.status_code)
     if response.status_code != 200:
-        raise ProviderError(f'HTTP {response.status_code} on {url}')
+        raise ProviderError(f'HTTP {response.status_code} on {_without_key(url)}', status=response.status_code)
     try:
         payload = response.json()
     except ValueError as exc:

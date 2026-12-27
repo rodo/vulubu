@@ -25,6 +25,7 @@
     <string name="type_books">Livres</string>
     <string name="type_films">Films</string>
     <string name="type_series">Séries</string>
+    <string name="type_videos">Vidéos</string>
     <string name="artwork_by_type">Visuels par type</string>
     <string name="artwork_by_source">Visuels par source</string>
     <string name="artwork_ok">Trouvé</string>

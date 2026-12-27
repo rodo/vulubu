@@ -44,6 +44,34 @@ sealed interface WorkDetails {
         val status: String? = null
     ) : WorkDetails
 
+    /** Issue #17: an online video; its thumbnail is the platform's link. */
+    data class Video(
+        val platform: String? = null,
+        val videoId: String? = null,
+        val url: String? = null,
+        val channel: String? = null,
+        val durationSeconds: Int? = null,
+        val publishedOn: String? = null,
+        val thumbnailUrl: String? = null,
+        /** Set when the platform no longer shows the video (deleted or private). */
+        val unavailableAt: String? = null
+    ) : WorkDetails {
+        val platformName: String?
+            get() = when (platform) {
+                "youtube" -> "YouTube"
+                "vimeo" -> "Vimeo"
+                "dailymotion" -> "Dailymotion"
+                else -> null
+            }
+
+        /** "1:02:03" or "3:33". */
+        val durationText: String?
+            get() = durationSeconds?.takeIf { it > 0 }?.let { total ->
+                val (h, m, s) = Triple(total / 3600, total / 60 % 60, total % 60)
+                if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+            }
+    }
+
     companion object {
         fun parse(type: WorkType, json: JsonObject): WorkDetails = when (type) {
             WorkType.BOOK -> Book(
@@ -70,6 +98,16 @@ sealed interface WorkDetails {
                 episodeCount = json.int("episode_count"),
                 episodeRuntimeMinutes = json.int("episode_runtime_minutes"),
                 status = json.string("source_status")
+            )
+            WorkType.VIDEO -> Video(
+                platform = json.string("platform"),
+                videoId = json.string("video_id"),
+                url = json.string("url"),
+                channel = json.string("channel"),
+                durationSeconds = json.int("duration_seconds"),
+                publishedOn = json.string("published_on"),
+                thumbnailUrl = json.string("thumbnail_url"),
+                unavailableAt = json.string("unavailable_at")
             )
         }
 

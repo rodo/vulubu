@@ -38,4 +38,4 @@ Spécifications : `docs/specifications.md`. Modèle de données : `docs/data-mod
 
    * every constraint of `docs/data-model.md` must exist in the Django migrations (`Meta.constraints`, or `RunSQL` when Django cannot express it); update the document when the schema changes
 
-   * tests never call the real external providers (Open Library, Google Books, TMDB, OMDb, TVmaze): mock them
+   * tests never call the real external providers (Open Library, Google Books, TMDB, OMDb, TVmaze, YouTube, Vimeo, Dailymotion): mock them

@@ -315,4 +315,14 @@
     <string name="book_details_rule">Vous pouvez renseigner ce qui manque. Une valeur déjà renseignée est corrigée par les modérateurs : signalez-la si elle est fausse.</string>
     <string name="action_report_wrong_info">Signaler une information erronée</string>
     <string name="report_reason_wrong_info">Information erronée</string>
+    <!-- Issue #17 : vidéos -->
+    <string name="type_video">Vidéo</string>
+    <string name="type_videos">Vidéos</string>
+    <string name="field_video_url">Lien de la vidéo</string>
+    <string name="video_url_help">Un lien YouTube, Vimeo ou Dailymotion</string>
+    <string name="action_find_video">Trouver la vidéo</string>
+    <string name="video_not_found">Vidéo introuvable : elle a peut-être été supprimée ou rendue privée.</string>
+    <string name="video_unavailable">Cette vidéo n’est plus disponible sur sa plateforme.</string>
+    <string name="action_watch_on">Regarder sur %1$s</string>
+    <string name="share_target_label">Ajouter à vulubu</string>
 </resources>

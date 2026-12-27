@@ -40,12 +40,12 @@ class AdminStatsTests(VulubuTestCase):
     def test_figures(self):
         data = services.compute('7d')
         self.assertEqual(data['users'], {'total': 2, 'new': 2, 'active': 0})
-        self.assertEqual(data['entries']['total'], {'book': 2, 'film': 1, 'series': 0})
+        self.assertEqual(data['entries']['total'], {'book': 2, 'film': 1, 'series': 0, 'video': 0})
         self.assertEqual(data['entries']['by_visibility'], {'private': 1, 'followers': 1, 'public': 1})
         self.assertEqual(len(data['entries']['series']), 7)
         self.assertEqual(data['entries']['series'][-1], {'date': timezone.localdate().isoformat(), 'book': 2, 'film': 1,
-                                                          'series': 0})
-        self.assertEqual(data['works'], {'book': 1, 'film': 1, 'series': 0})
+                                                          'series': 0, 'video': 0})
+        self.assertEqual(data['works'], {'book': 1, 'film': 1, 'series': 0, 'video': 0})
         self.assertEqual(data['artwork']['by_type']['film']['error'], 1)
         self.assertEqual(data['artwork']['by_source']['openlibrary']['success_rate'], 1.0)
         self.assertEqual(data['artwork']['by_source']['tmdb']['success_rate'], 0.0)

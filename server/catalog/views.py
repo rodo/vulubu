@@ -3,13 +3,15 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
+from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from vulubu.client import knows
+
 from . import services
-from .models import DETAILS_RELATED_NAME, Work
+from .models import DETAILS_RELATED_NAME, Work, WorkType
 from .serializers import (
     BookDetailsFillSerializer, ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer,
     ManualWorkSerializer, WorkDetailSerializer, WorkSerializer,
@@ -38,8 +40,9 @@ class WorkLookupView(APIView):
 
     @extend_schema(
         parameters=[
-            OpenApiParameter('type', str, required=True, enum=['book', 'film', 'series']),
+            OpenApiParameter('type', str, required=True, enum=WorkType.values),
             OpenApiParameter('q', str), OpenApiParameter('author', str), OpenApiParameter('isbn', str),
+            OpenApiParameter('url', str, description='a video: its URL, or a shared text that contains it'),
         ],
         responses=LookupResultSerializer,
     )
@@ -47,6 +50,9 @@ class WorkLookupView(APIView):
         query = LookupQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         data = query.validated_data
+        if data['type'] == WorkType.VIDEO:
+            result = services.lookup_video(data['platform'], data['video_id'], user_language(request.user))
+            return Response(LookupResultSerializer(result).data)
         result = services.lookup(
             data['type'], query=data.get('q'), author=data.get('author'), isbn13=data.get('isbn'),
             language=user_language(request.user),
@@ -59,7 +65,7 @@ class WorkListView(APIView):
 
     @extend_schema(
         request=inline_serializer('WorkCreate', fields={
-            'type': serializers.ChoiceField(choices=['book', 'film', 'series']),
+            'type': serializers.ChoiceField(choices=WorkType.values),
             'provider': serializers.CharField(required=False),
             'external_id': serializers.CharField(required=False),
             'title': serializers.CharField(required=False),
@@ -109,6 +115,8 @@ class WorkDetailView(APIView):
     @extend_schema(responses=WorkDetailSerializer)
     def get(self, request, pk):
         work = get_object_or_404(Work.objects.select_related('artwork'), pk=pk)
+        if not knows(request, work.type):
+            raise NotFound()
         return Response(WorkDetailSerializer(work).data)
 
     @extend_schema(request=BookDetailsFillSerializer, responses=WorkDetailSerializer)

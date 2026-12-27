@@ -22,6 +22,7 @@ class WorkType(models.TextChoices):
     BOOK = 'book', _('book')
     FILM = 'film', _('film')
     SERIES = 'series', _('series')
+    VIDEO = 'video', _('video')
 
 
 class Source(models.TextChoices):
@@ -30,6 +31,9 @@ class Source(models.TextChoices):
     TMDB = 'tmdb', 'TMDB'
     OMDB = 'omdb', 'OMDb'
     TVMAZE = 'tvmaze', 'TVmaze'
+    YOUTUBE = 'youtube', 'YouTube'
+    VIMEO = 'vimeo', 'Vimeo'
+    DAILYMOTION = 'dailymotion', 'Dailymotion'
     MANUAL = 'manual', _('manual')
 
 
@@ -226,15 +230,81 @@ class SeriesDetails(BaseDetails):
         ]
 
 
+class VideoPlatform(models.TextChoices):
+    """Issue #17: the platforms whose URLs are recognised (also `catalog_work.source`)."""
+
+    YOUTUBE = 'youtube', 'YouTube'
+    VIMEO = 'vimeo', 'Vimeo'
+    DAILYMOTION = 'dailymotion', 'Dailymotion'
+
+
+# The shape of a video id on each platform (docs/data-model.md § 5.2).
+VIDEO_ID_REGEX = {
+    VideoPlatform.YOUTUBE: r'^[A-Za-z0-9_-]{11}$',
+    VideoPlatform.VIMEO: r'^[0-9]{1,12}$',
+    VideoPlatform.DAILYMOTION: r'^[A-Za-z0-9]{5,20}$',
+}
+
+
+class VideoDetails(BaseDetails):
+    """One online video (issue #17): a work per (platform, video id). The thumbnail is
+    a link to the platform's image, not a stored artwork."""
+
+    WORK_TYPE = WorkType.VIDEO
+
+    work = models.OneToOneField(Work, primary_key=True, on_delete=models.CASCADE, related_name='video_details')
+    work_type = models.TextField(default=WorkType.VIDEO, db_default=WorkType.VIDEO, editable=False)
+    platform = models.TextField(_('platform'), choices=VideoPlatform.choices)
+    video_id = models.TextField(_('video id'))
+    url = models.TextField(_('URL'))
+    channel = models.TextField(_('channel'), null=True, blank=True)
+    duration_seconds = models.IntegerField(_('duration (seconds)'), null=True, blank=True)
+    published_on = models.DateField(_('publication date'), null=True, blank=True)
+    thumbnail_url = models.TextField(_('thumbnail URL'), null=True, blank=True)
+    # Set by the nightly check when the platform no longer shows the video; cleared if it comes back.
+    unavailable_at = models.DateTimeField(_('unavailable since'), null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        db_table = 'catalog_video_details'
+        verbose_name = _('video details')
+        constraints = [
+            models.CheckConstraint(condition=Q(work_type=WorkType.VIDEO), name='catalog_video_details_work_type'),
+            models.CheckConstraint(condition=Q(platform__in=VideoPlatform.values), name='catalog_video_platform_valid'),
+            models.CheckConstraint(
+                condition=(Q(platform=VideoPlatform.YOUTUBE, video_id__regex=VIDEO_ID_REGEX[VideoPlatform.YOUTUBE])
+                           | Q(platform=VideoPlatform.VIMEO, video_id__regex=VIDEO_ID_REGEX[VideoPlatform.VIMEO])
+                           | Q(platform=VideoPlatform.DAILYMOTION,
+                               video_id__regex=VIDEO_ID_REGEX[VideoPlatform.DAILYMOTION])),
+                name='catalog_video_id_format',
+            ),
+            models.CheckConstraint(condition=Q(url__regex=r'^https://') & Q(url__length__lte=500),
+                                   name='catalog_video_url_format'),
+            models.CheckConstraint(condition=Q(channel__length__lte=200), name='catalog_video_channel_length'),
+            models.CheckConstraint(condition=Q(duration_seconds__gt=0), name='catalog_video_duration_positive'),
+            models.CheckConstraint(
+                condition=Q(thumbnail_url__regex=r'^https://') & Q(thumbnail_url__length__lte=500),
+                name='catalog_video_thumbnail_url_format',
+            ),
+            models.UniqueConstraint(fields=['platform', 'video_id'], name='catalog_video_platform_id_uniq'),
+        ]
+        indexes = [
+            # The nightly check takes the videos checked longest ago (never checked first).
+            models.Index(models.F('checked_at').asc(nulls_first=True), name='catalog_video_checked_idx'),
+        ]
+
+
 DETAILS_MODELS = {
     WorkType.BOOK: BookDetails,
     WorkType.FILM: FilmDetails,
     WorkType.SERIES: SeriesDetails,
+    WorkType.VIDEO: VideoDetails,
 }
 DETAILS_RELATED_NAME = {
     WorkType.BOOK: 'book_details',
     WorkType.FILM: 'film_details',
     WorkType.SERIES: 'series_details',
+    WorkType.VIDEO: 'video_details',
 }
 
 

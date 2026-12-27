@@ -16,6 +16,7 @@ fun WorkType.label(): Int = when (this) {
     WorkType.BOOK -> R.string.type_book
     WorkType.FILM -> R.string.type_film
     WorkType.SERIES -> R.string.type_series
+    WorkType.VIDEO -> R.string.type_video
 }
 
 @StringRes
@@ -23,9 +24,10 @@ fun WorkType.pluralLabel(): Int = when (this) {
     WorkType.BOOK -> R.string.type_books
     WorkType.FILM -> R.string.type_films
     WorkType.SERIES -> R.string.type_series_plural
+    WorkType.VIDEO -> R.string.type_videos
 }
 
-/** "To read" / "read" for a book, "to watch" / "watched" for a film or a series (FIC-3). */
+/** "To read" / "read" for a book, "to watch" / "watched" for a film, a series or a video (FIC-3). */
 @StringRes
 fun EntryStatus.label(type: WorkType): Int = when (this) {
     EntryStatus.PLANNED -> if (type ==

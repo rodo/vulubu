@@ -45,11 +45,13 @@ import org.quiedeville.vulubu.ui.common.Pager
 import org.quiedeville.vulubu.ui.common.QuickAdd
 import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.UiError
+import org.quiedeville.vulubu.ui.common.VideoLink
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.WorkQuickAdd
 import org.quiedeville.vulubu.ui.common.bookDetails
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
+import org.quiedeville.vulubu.ui.common.videoDetails
 
 /** SOC-3: a work, its averages and the reviews I may read. */
 class WorkViewModel(private val social: SocialRepository, private val workId: String) :
@@ -177,7 +179,7 @@ private fun WorkHeader(
             work.people.firstOrNull(),
             null,
             work.artwork.url,
-            Modifier.width(110.dp),
+            Modifier.width(if (type == WorkType.VIDEO) 160.dp else 110.dp),
             110.dp
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -230,6 +232,7 @@ private fun WorkHeader(
         }
     }
     BookshopLinks(work.bookshopLinks(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    VideoLink(work.videoDetails(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     if (work.synopsis.isNotBlank()) {
         Text(
             work.synopsis,

@@ -9,6 +9,8 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from vulubu.client import knows, known_types
+
 from . import services
 from .models import Entry
 from .serializers import EntrySerializer, EntryWriteSerializer
@@ -53,7 +55,7 @@ class EntryListView(APIView):
             since = parse_datetime(request.query_params['since'])
             if since is None or since.tzinfo is None:
                 raise ValidationError({'since': [_('Invalid date and time.')]}, code='invalid')
-        rows, has_more = services.sync_page(request.user, since=since, after=after)
+        rows, has_more = services.sync_page(request.user, since=since, after=after, types=known_types(request))
         cursor = rows[-1].updated_at if rows else (request.query_params.get('since') or None)
         return Response({
             'results': EntrySerializer(rows, many=True).data,
@@ -68,9 +70,9 @@ class EntryDetailView(APIView):
     def _mine(self, request, pk):
         entry = (Entry.objects.filter(pk=pk, user=request.user)
                  .select_related('work__artwork', 'work__book_details', 'work__film_details',
-                                 'work__series_details')
+                                 'work__series_details', 'work__video_details')
                  .prefetch_related('tags').first())
-        if entry is None:
+        if entry is None or not knows(request, entry.work_type):
             raise NotFound()
         return entry
 

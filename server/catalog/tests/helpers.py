@@ -12,8 +12,9 @@ FIXTURES = Path(__file__).parent / 'fixtures'
 # Keys of the providers that need one: tests never use real keys.
 with_keys = override_settings(
     GOOGLE_BOOKS_API_KEY='test-google-key', TMDB_API_TOKEN='test-tmdb-token', OMDB_API_KEY='test-omdb-key',
+    YOUTUBE_API_KEY='test-youtube-key',
 )
-without_keys = override_settings(GOOGLE_BOOKS_API_KEY='', TMDB_API_TOKEN='', OMDB_API_KEY='')
+without_keys = override_settings(GOOGLE_BOOKS_API_KEY='', TMDB_API_TOKEN='', OMDB_API_KEY='', YOUTUBE_API_KEY='')
 
 
 def fixture(name: str):

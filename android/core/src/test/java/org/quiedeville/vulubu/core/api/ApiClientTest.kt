@@ -75,6 +75,18 @@ class ApiClientTest {
     }
 
     @Test
+    fun everyCallSaysWhichWorkTypesTheAppKnows() = runTest {
+        // Issue #17: without this header the server hides videos, which older apps cannot read.
+        server.enqueue(json(200, """{"access": "A1", "refresh": "R1"}"""))
+        server.enqueue(json(200, me))
+        api.login(LoginRequest("a@example.org", "secret"))
+        api.me()
+        repeat(2) {
+            assertEquals("book,film,series,video", server.takeRequest().headers["X-Vulubu-Types"])
+        }
+    }
+
+    @Test
     fun withoutAClientVersionNothingIsSent() = runTest {
         server.enqueue(json(200, """{"access": "A1", "refresh": "R1"}"""))
         api.login(LoginRequest("a@example.org", "secret"))

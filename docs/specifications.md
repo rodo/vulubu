@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.17**, 2026-12-27. Livres, films et séries. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.18**, 2026-12-27. Livres, films, séries et vidéos. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -17,16 +17,17 @@ Vocabulaire du document :
 
 | Terme | Sens |
 |---|---|
-| œuvre | un livre, un film ou une série du catalogue partagé (`Work`) |
-| type | `book`, `film` ou `series` |
+| œuvre | un livre, un film, une série ou une vidéo du catalogue partagé (`Work`) |
+| type | `book`, `film`, `series` ou `video` |
 | fiche | ce qu'un utilisateur écrit sur une œuvre : statut, date, notes, avis, note partagée (`Entry`) |
 | avis | texte libre d'une fiche, **visible de son seul auteur** |
 | note partagée | texte libre d'une fiche, visible de ceux qui peuvent voir la fiche (abonnés ou tout le monde, selon sa visibilité) |
-| visuel | la couverture d'un livre ou l'affiche d'un film ou d'une série (`Artwork`) |
+| visuel | la couverture d'un livre, l'affiche d'un film ou d'une série (`Artwork`), ou la miniature d'une vidéo (lien vers la plateforme, jamais stockée) |
 
 ### Hors périmètre (v1)
 
 - Application iOS et client web complet. Le serveur n'expose qu'une page publique minimale et l'admin Django. L'administration courante passe par l'app Android d'admin (§ 6.4).
+- Autres plateformes vidéo que YouTube, Vimeo et Dailymotion (PeerTube, Twitch…).
 - Autres types d'œuvres (jeux vidéo, BD en tant que type distinct, albums de musique, podcasts). Le modèle doit permettre d'en ajouter un sans refonte.
 - Fiche par épisode ou par saison d'une série : une série a une seule œuvre et une fiche par visionnage, avec les saisons vues (FIC-7).
 - Publicité, abonnement payant ou toute autre exploitation commerciale : vulubu est **gratuit et sans publicité** (condition d'usage de TMDB, § 7).
@@ -88,19 +89,19 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 
 **Tronc commun** : type, titre, titre original, année, langue originale, genres, synopsis court, visuel, source et identifiants externes, créateur de l'entrée et date de création.
 
-| Caractéristique | Livre | Film | Série |
-|---|---|---|---|
-| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze |
-| Personnes | auteurs, traducteur | réalisateurs, 5 acteurs principaux | créateurs, 5 acteurs principaux |
-| Édition / production | éditeur, collection | pays de production | chaîne ou plateforme d'origine, pays |
-| Dates | année de publication | année de sortie | année de début et année de fin |
-| Taille | nombre de pages | durée (minutes) | nombre de saisons, nombre d'épisodes, durée moyenne d'un épisode |
-| État | | | en cours / terminée / annulée (à la source) |
-| Visuel | couverture | affiche | affiche |
-| Libellés dans l'app | « à lire », « lu », « lecteurs » | « à voir », « vu », « spectateurs » | « à voir », « vue », « spectateurs » |
+| Caractéristique | Livre | Film | Série | Vidéo |
+|---|---|---|---|---|
+| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze | plateforme (YouTube, Vimeo, Dailymotion) et id de la vidéo, URL |
+| Personnes | auteurs, traducteur | réalisateurs, 5 acteurs principaux | créateurs, 5 acteurs principaux | chaîne |
+| Édition / production | éditeur, collection | pays de production | chaîne ou plateforme d'origine, pays | plateforme |
+| Dates | année de publication | année de sortie | année de début et année de fin | date de publication |
+| Taille | nombre de pages | durée (minutes) | nombre de saisons, nombre d'épisodes, durée moyenne d'un épisode | durée (secondes) |
+| État | | | en cours / terminée / annulée (à la source) | indisponible depuis (supprimée ou privée, vérifiée chaque nuit) |
+| Visuel | couverture | affiche | affiche | miniature de la plateforme (lien) |
+| Libellés dans l'app | « à lire », « lu », « lecteurs » | « à voir », « vu », « spectateurs » | « à voir », « vue », « spectateurs » | « à voir », « vue », « spectateurs » |
 
 - Les **mini-séries** sont des *séries* et les **téléfilms** des *films*, comme dans TMDB. Aucun traitement à part.
-- Le dédoublonnage du catalogue (OEU-5) utilise l'identifiant le plus fiable de chaque type : ISBN-13 pour un livre, id TMDB pour un film ou une série, puis le titre normalisé + l'année + la première personne (auteur ou réalisateur).
+- Le dédoublonnage du catalogue (OEU-5) utilise l'identifiant le plus fiable de chaque type : ISBN-13 pour un livre, id TMDB pour un film ou une série, puis le titre normalisé + l'année + la première personne (auteur ou réalisateur). Une vidéo est unique par plateforme et id de vidéo.
 - Ajouter un type plus tard revient à créer une nouvelle table de détails, un fournisseur de recherche et de visuel, et ses libellés. Les fiches, notes, classements et règles de partage ne changent pas.
 
 ### 3.3 Recherche et identification d'une œuvre
@@ -116,6 +117,9 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 | OEU-7 | Livre : scan en série (plusieurs livres à la suite sans quitter la caméra) | C |
 | OEU-8 | Film : scan du code-barres d'un DVD ou Blu-ray | C |
 | OEU-9 | Livre : « Acheter en librairie indépendante », un bouton par plateforme (Librairies indépendantes, Place des Libraires) qui ouvre la page du livre dans un onglet personnalisé du navigateur (Custom Tab, sinon le navigateur), jamais dans une WebView. URL construite à partir de l'ISBN-13, ou de l'ISBN-10 converti s'il est seul connu ; sans ISBN valide, rien n'est affiché ; jamais pour un film ou une série. Sur le détail de mes fiches (juste au-dessus de « Recommander »), la page de l'œuvre (sous l'ajout rapide) et la fiche partagée. Les plateformes sont une liste de données dans `:core` (nom, modèle d'URL avec `{isbn13}`) : en ajouter une est une ligne (décision 29, issue #42) | S |
+| OEU-11 | Vidéo : ajoutée **par son lien** seulement (YouTube, Vimeo, Dailymotion ; formes courtes, *shorts*, lecteurs intégrés compris), jamais par titre ni à la main. Le serveur lit l'id dans le lien et interroge la plateforme : YouTube Data API si la clé `YOUTUBE_API_KEY` est configurée, sinon (ou quota épuisé) oEmbed, complété plus tard par la vérification de nuit ; oEmbed pour Vimeo ; API publique sans clé pour Dailymotion. Une plateforme non prise en charge donne `unsupported_platform` | M |
+| OEU-12 | Vidéo : « Partager » depuis l'app YouTube, Vimeo ou Dailymotion (ou tout texte contenant un lien) ouvre vulubu sur la recherche du lien ; un seul résultat ouvre directement une nouvelle fiche *à voir*, ou ma fiche si la vidéo est déjà dans ma liste | M |
+| OEU-13 | Vidéo : bouton « Regarder sur YouTube / Vimeo / Dailymotion » (page de l'œuvre, détail de ma fiche, fiche partagée), qui ouvre l'app de la plateforme ou le navigateur ; une vidéo indisponible le signale au-dessus | M |
 | OEU-10 | Livre : éditeur et collection (200 caractères au plus chacun). Saisis à la main (OEU-4, facultatifs) ou repris des fournisseurs (éditeur : Open Library et Google Books ; collection : la série d'Open Library, `series_name`). Affichés avec leur libellé (« Éditeur : », « Collection : ») sur le détail de mes fiches, la page de l'œuvre et la fiche partagée. Un utilisateur qui a une fiche (non supprimée) sur le livre complète un champ **vide** (crayon sur le détail de sa fiche et sur la page de l'œuvre, écran 14, en ligne seulement) ; une valeur déjà renseignée ne se remplace pas : « Signaler une information erronée » (SOC-8), et un modérateur la corrige (API ou admin Django). Décision 30, issue #39 | S |
 
 Règles du scan (OEU-3) :
@@ -137,6 +141,7 @@ Règles du scan (OEU-3) :
 | VIS-3 | Sans visuel trouvé : un visuel généré (titre, auteur ou réalisateur, sur un fond dont la couleur dépend du type), jamais une image cassée | M |
 | VIS-4 | L'utilisateur peut photographier ou choisir une image pour une œuvre qui n'a pas de visuel | S |
 | VIS-5 | Signaler un mauvais visuel (modération dans l'admin) | C |
+| VIS-6 | Vidéo : la miniature est un **lien** vers l'image de la plateforme, ni téléchargée ni stockée ; l'app la charge directement (la plateforme voit alors l'adresse IP de l'appareil, ce que dit la politique de confidentialité) | M |
 
 Fournisseurs par type :
 
@@ -270,7 +275,8 @@ Une œuvre est renvoyée avec ses champs communs et un objet `details` dont le c
 | GET/POST | `recommendations/` | mes recommandations reçues en attente, des plus récentes aux plus anciennes (200 au plus ; ni expéditeur inactif ni blocage) / recommander `{"work_id", "recipients": [pseudos], "message"?}` → 201 `{"sent"}`. Un destinataire qui a déjà l'œuvre en attente de ma part est ignoré mais compté ; un pseudo qui n'est pas un abonnement mutuel refuse tout l'envoi (`not_mutual`), tout comme le dépassement du plafond quotidien (`daily_limit`) (SOC-10) |
 | GET | `recommendations/count/` | `{"pending"}`, le badge |
 | POST | `recommendations/{id}/accept/`, `recommendations/{id}/decline/` | accepter (l'œuvre est déjà dans ma liste) / refuser une de mes recommandations en attente (204 ; 404 sinon). Enregistrer une fiche sur l'œuvre (`PUT entries/{uuid}/`) accepte aussi ses recommandations en attente |
-| GET | `works/lookup/?type=book\|film\|series&q=` (ou `&isbn=` pour un livre) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) |
+| GET | `works/lookup/?type=book\|film\|series\|video&q=` (ou `&isbn=` pour un livre, `&url=` pour une vidéo, obligatoire) | recherche dans le catalogue local, puis chez les fournisseurs du type (avec cache) ; une vidéo déjà cataloguée est rendue sans appel à sa plateforme (OEU-11) |
+| (en-tête) | toutes les routes | `X-Vulubu-Types: book,film,series,video` : les types connus de l'app. Sans cet en-tête (app antérieure à la v0.7.17), le serveur ne renvoie que livres, films et séries : listes, fil, classements, boîte de réception, synchronisation et compteurs du profil les omettent, une œuvre ou une fiche d'un autre type donne 404 |
 | POST | `works/` | créer une œuvre (manuelle ou à partir d'un résultat externe) ; déclenche la récupération du visuel |
 | GET | `works/{id}/` | œuvre avec ses détails et `stats` : les deux moyennes et le nombre de lecteurs ou de spectateurs, calculés sur les fiches partagées (abonnés ou publiques) des comptes actifs ; le nombre de lecteurs ne compte que les fiches terminées |
 | PATCH | `works/{id}/` | OEU-10 : `{"details": {"publisher"?, "collection"?}}`, livre seulement (`not_a_book`) ; 403 sans fiche non supprimée sur ce livre, sauf pour le staff ; un utilisateur ne remplit qu'un champ vide (`already_set` sinon, une valeur vide est ignorée), le staff remplace ou efface ; renvoie l'œuvre comme le GET |
@@ -326,11 +332,11 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 ### 6.2 Écrans
 
 1. **Accueil / connexion** : « Continuer avec Google » (choix du pseudo au premier passage), inscription, connexion par e-mail, mot de passe oublié.
-2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries*, filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ». La barre du haut ne garde que synchroniser, trier et filtrer.
-3. **Ajouter** : choix du type (livre, film, série), puis champ de recherche ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
+2. **Mes fiches** (écran d'accueil après connexion) : onglets *Tout / Livres / Films / Séries / Vidéos* (de même dans le fil, les classements et les statistiques), filtre rapide par statut (*à lire / à voir*, *en cours*, *finis*), liste ou grille de visuels, tris et filtres, bouton « + ». La barre du haut ne garde que synchroniser, trier et filtrer.
+3. **Ajouter** : choix du type (livre, film, série, vidéo), puis champ de recherche ; pour une vidéo, un champ « Lien de la vidéo » et le bouton « Trouver la vidéo », sans saisie manuelle (OEU-11, OEU-12) ; bouton scanner pour les livres ; résultats avec visuel, année et auteur ou réalisateur ; « introuvable ? saisir à la main ».
 4. **Fiche (édition)** : œuvre en tête, statut, date de fin (vide par défaut), note objective (étoiles), note personnelle (cœurs), toutes deux facultatives, champs spécifiques au type (format, support, version, saisons vues), avis (« visible de vous seul »), note partagée (« visible de ceux qui voient la fiche »), tags, visibilité.
 5. **Détail d'une fiche** : lecture seule ; dans la barre du haut, la page de l'œuvre, modifier et supprimer ; pour un livre, éditeur et collection avec un crayon tant que l'un manque (OEU-10, écran 14) ; en bas de l'écran, pour un livre, les liens « Acheter en librairie indépendante » (OEU-9), puis un bouton « Recommander » (SOC-10, écran 12), sauf pour une œuvre saisie hors ligne que le serveur ne connaît pas encore.
-6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), pour un livre, éditeur et collection (crayon tant que l'un manque si le livre est dans ma liste, écran 14) et « Signaler une information erronée » (OEU-10), liens vers les librairies indépendantes pour un livre (OEU-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12).
+6. **Œuvre** : visuel, caractéristiques du type, les deux moyennes communautaires, boutons *à lire / à voir* et *lu / vu* (ou « Dans votre liste : &lt;statut&gt; ») (SOC-9), pour un livre, éditeur et collection (crayon tant que l'un manque si le livre est dans ma liste, écran 14) et « Signaler une information erronée » (OEU-10), liens vers les librairies indépendantes pour un livre (OEU-9), notes partagées des autres utilisateurs ; « Recommander » dans la barre du haut (SOC-10, écran 12). Pour une vidéo : miniature au format 16/9, plateforme et durée, bouton « Regarder sur… » (OEU-13), aussi sur les écrans 5 et 11.
 7. **Fil** : fiches des comptes suivis, filtre par type ; dans la barre du haut, la boîte de réception des recommandations avec son badge (écran 13), qu'on retrouve aussi sur l'onglet *Fil* ; sur chaque fiche, le bouton divisé « + à lire / à voir ▾ » pour ajouter l'œuvre à ma liste (SOC-9). Toucher une fiche ouvre l'écran 11 ; le visuel et le titre ouvrent l'œuvre, l'auteur ouvre son profil.
 8. **Classements** : mon top et top communautaire, par type.
 9. **Profil** (moi ou un autre utilisateur) : statistiques par type, suivre, liste de ses fiches (avec le bouton divisé de SOC-9). Mon profil regroupe aussi les réglages (écran 10) et se termine par « Se déconnecter » et le numéro de version.
@@ -349,6 +355,7 @@ Dans `:core`, le type d'œuvre est une classe scellée (`Book`, `Film`, `Series`
 - Une fiche jamais envoyée et supprimée est simplement effacée de Room. À la connexion d'un autre compte, les données locales sont effacées.
 - Conflit : **la dernière écriture gagne** (`updated_at`). Une fiche n'est modifiée que par son auteur, donc les conflits ne surviennent qu'entre deux appareils du même utilisateur.
 - Les visuels affichés sont gardés dans le cache disque de Coil. Ceux de *mes* fiches sont aussi copiés dans le stockage interne de l'app, pour rester disponibles hors ligne même après une purge du cache.
+- Quand l'app connaît plus de types qu'à la synchronisation précédente (mise à jour qui ajoute les vidéos), la synchronisation suivante repart de zéro, pour recevoir les fiches que le serveur lui cachait.
 - La recherche d'œuvres et le fil demandent le réseau, avec un message clair hors ligne. Une œuvre saisie à la main hors ligne est créée localement et rattachée au serveur à la synchronisation.
 
 ### 6.4 Application d'admin (`:admin`)
@@ -380,7 +387,7 @@ Comme dans batosurlo : la langue source est l'**anglais** (`res/values/strings.x
 | Performance | p95 inférieur à 300 ms sur les routes de lecture de l'API, hors `works/lookup`, à vérifier par Gatling ; liste de 500 fiches fluide (LazyColumn, pagination Room) |
 | Sécurité | HTTPS obligatoire ; JWT access 15 min / refresh 30 jours avec rotation ; visibilité contrôlée côté serveur et testée ; images téléversées revérifiées (type réel, taille ≤ 5 Mo, ré-encodées) ; aucun secret dans le dépôt ; Semgrep en CI |
 | Vie privée | RGPD : export, suppression du compte (fiches supprimées, œuvres du catalogue conservées sans `created_by`), pas de tracker tiers |
-| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
+| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, métadonnées et miniatures (en lien) de YouTube, Vimeo et Dailymotion, dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
 | Disponibilité | l'application reste utilisable hors ligne pour ses propres fiches |
 | Accessibilité | contentDescription sur les visuels et les notes (« note objective : 4 sur 5 »), tailles de police dynamiques, contraste Material 3 |
 
@@ -414,7 +421,7 @@ Le tout est calqué sur batosurlo.
 - Chaque app a ses tests : modèles, sérialiseurs, permissions et **matrice de visibilité** (privée / abonnés / publique × auteur / abonné / autre / anonyme), synchronisation (`since`, suppressions, idempotence de `PUT`), tâches de visuel.
 - **Les trois types sont testés** : création et dédoublonnage d'une œuvre par type, refus d'un champ spécifique hors de son type (contraintes et sérialiseurs), classements qui ne mélangent pas les types.
 - Les routes `admin/*` sont testées pour vérifier qu'elles sont refusées à un compte non staff (403) et à un anonyme (401).
-- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze) est simulé avec des réponses enregistrées dans des fixtures JSON et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
+- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze, YouTube, Vimeo, Dailymotion) est simulé avec des réponses enregistrées dans des fixtures JSON et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
 - Fixture `test_data` (livres, films et séries) pour Gatling et le développement local.
 
 ### 9.3 Tests Android
@@ -495,6 +502,7 @@ Renovate : exécution hebdomadaire le mardi matin (Europe/Paris, `"schedule": ["
 | 28 | 2026-12-27 | Recommander une œuvre (issue #33) | Entre **abonnements mutuels** seulement, jamais en cas de blocage, pour ne pas ouvrir un canal de spam. Boîte de réception **dans l'app** (badge sur l'onglet *Fil* et icône dans sa barre), sans notification push. L'acceptation est **déduite côté serveur** : toute fiche du destinataire pour l'œuvre qui arrive au serveur accepte ses recommandations en attente ; cela marche hors ligne (la fiche est synchronisée plus tard) et quel que soit le chemin d'ajout ; en attendant, l'app masque la recommandation acceptée. Envoi à plusieurs : les doublons en attente sont ignorés, mais un pseudo non mutuel ou le plafond quotidien (20 destinataires sur 24 h glissantes) refusent tout l'envoi. Le message (280 caractères) peut être signalé, et l'expéditeur bloqué, depuis la boîte de réception. Les recommandations répondues sont gardées (traces pour la modération). Le choix des destinataires est un écran et non une boîte de dialogue : place pour le clavier et une longue liste, et Robolectric ne sait pas tester un champ de saisie dans une boîte de dialogue. Ajouté ensuite au détail de mes propres fiches (écran 5) : on recommande surtout ce qu'on a lu ou vu, et la page de l'œuvre n'était qu'à un geste de plus, peu visible |
 | 29 | 2026-12-27 | Acheter en librairie indépendante (issue #42) | Deux plateformes au départ, Librairies indépendantes (Syndicat de la librairie française) et Place des Libraires, dont les pages produit se construisent avec l'ISBN-13. La liste est une donnée de `:core` et pas de l'interface : ajouter une plateforme est une entrée ; la faire venir du serveur (sans nouvelle version de l'app) reste pour plus tard. Les noms des plateformes sont des marques, non traduits ; seul le titre de la section l'est (anglais et français : l'app n'a pas encore d'espagnol). Ouverture dans un Custom Tab (`androidx.browser`) : l'utilisateur garde ses cookies et son panier du navigateur, sans WebView |
 | 30 | 2026-12-27 | Éditeur et collection d'un livre (issue #39) | Première correction du catalogue partagé par les utilisateurs, volontairement étroite : seulement l'éditeur et la collection d'un livre, seulement pour combler un vide, seulement par quelqu'un qui a le livre dans sa liste. Remplacer une valeur (qui peut être juste pour une autre édition) reste aux modérateurs, sur signalement (nouvelle cible : l'œuvre, nouveau motif `wrong_info`). La collection vient de `series_name` d'Open Library, qui désigne souvent une série d'histoires (« Dune Chronicles ») plutôt qu'une collection d'éditeur : accepté, un modérateur corrige au besoin. Saisie dans un écran et pas une boîte de dialogue (comme la décision 28). Libellés en anglais et en français seulement : l'app n'a pas encore d'espagnol |
+| 31 | 2026-12-27 | Vidéos (issue #17) | Trois plateformes aux liens stables (YouTube, Vimeo, Dailymotion), reconnues par motif d'URL ; une vidéo n'existe que par son lien, sans saisie manuelle. YouTube Data API facultative (1 unité de quota par vidéo) : sans clé ou hors quota, oEmbed suffit pour créer l'œuvre, la durée et la date viennent à la vérification de nuit. Miniature en lien, jamais stockée. Une tâche de nuit (3 h 30, 200 vidéos, les moins récemment vérifiées d'abord) marque les vidéos supprimées ou privées sans les retirer : les fiches restent. Les anciennes apps plantent sur un type inconnu : le serveur filtre selon l'en-tête `X-Vulubu-Types` plutôt que d'imposer une mise à jour. Les fiches d'une vidéo ont les quatre statuts et aucun champ propre |
 
 ### 11.2 Questions ouvertes
 
@@ -518,4 +526,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.14 | 2026-12-27 | Recommander une œuvre à un abonnement mutuel ; boîte de réception et badge (SOC-10, SOC-8, § 5, écrans 6, 7, 12 et 13, décision 28, issue #33) | [specifications-v0.14.md](specifications-history/specifications-v0.14.md) |
 | v0.15 | 2026-12-27 | « Recommander » aussi depuis le détail de mes fiches (SOC-10, écrans 5 et 12, décision 28) | [specifications-v0.15.md](specifications-history/specifications-v0.15.md) |
 | v0.16 | 2026-12-27 | Liens d'achat en librairie indépendante pour les livres (OEU-9, écrans 5, 6 et 11, hors périmètre précisé, décision 29, issue #42) | [specifications-v0.16.md](specifications-history/specifications-v0.16.md) |
-| v0.17 | 2026-12-27 | Éditeur et collection d'un livre : saisie, affichage, complément d'un champ vide, signalement d'une information erronée (OEU-10, SOC-8, § 5, écrans 5, 6, 11 et 14, décision 30, issue #39) | version actuelle |
+| v0.17 | 2026-12-27 | Éditeur et collection d'un livre : saisie, affichage, complément d'un champ vide, signalement d'une information erronée (OEU-10, SOC-8, § 5, écrans 5, 6, 11 et 14, décision 30, issue #39) | [specifications-v0.17.md](specifications-history/specifications-v0.17.md) |
+| v0.18 | 2026-12-27 | Type vidéo : YouTube, Vimeo, Dailymotion, ajout par lien ou par partage, bouton « Regarder sur… », vérification de nuit, filtrage des anciennes apps (§ 3.2, OEU-11 à 13, VIS-6, § 5, § 6.3, écrans 2, 3, 5, 6 et 11, décision 31, issue #17) | version actuelle |
