@@ -42,6 +42,13 @@
     <string name="visibility_private">Private</string>
     <string name="visibility_followers">Followers</string>
     <string name="visibility_public">Public</string>
+    <string name="logins_by_android">Logins by Android version</string>
+    <string name="logins_by_app">Logins by app version</string>
+    <string name="logins_count">Logins</string>
+    <string name="logins_none">No login of the release app in this period.</string>
+    <string name="android_api">API level</string>
+    <string name="app_version">Version</string>
+    <string name="version_unknown">Unknown</string>
     <string name="job_queues">Job queues</string>
     <string name="job_todo">Waiting</string>
     <string name="job_doing">Running</string>

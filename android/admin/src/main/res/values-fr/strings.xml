@@ -41,6 +41,13 @@
     <string name="visibility_private">Privées</string>
     <string name="visibility_followers">Abonnés</string>
     <string name="visibility_public">Publiques</string>
+    <string name="logins_by_android">Connexions par version d\'Android</string>
+    <string name="logins_by_app">Connexions par version de l\'app</string>
+    <string name="logins_count">Connexions</string>
+    <string name="logins_none">Aucune connexion de l\'app publiée sur la période.</string>
+    <string name="android_api">Niveau d\'API</string>
+    <string name="app_version">Version</string>
+    <string name="version_unknown">Inconnue</string>
     <string name="job_queues">Files de tâches</string>
     <string name="job_todo">En attente</string>
     <string name="job_doing">En cours</string>

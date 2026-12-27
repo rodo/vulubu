@@ -27,3 +27,4 @@ GRANT SELECT (id, work_type, status, created_at, deleted_at) ON entries_entry   
 GRANT SELECT (id, type)                              ON catalog_work            TO vulubu_munin;
 GRANT SELECT (work_id, status, provider)             ON catalog_artwork         TO vulubu_munin;
 GRANT SELECT (id, provider, fetched_at)              ON catalog_lookup_cache    TO vulubu_munin;
+GRANT SELECT (day, android_sdk)                      ON stats_login_version     TO vulubu_munin;

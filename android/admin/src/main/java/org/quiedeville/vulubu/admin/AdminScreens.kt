@@ -272,7 +272,7 @@ private fun Dashboard(stats: AdminStats) {
     MoreFigures(stats)
 }
 
-/** ADM-4 to 6: top works, visibility of the entries, job queues. */
+/** ADM-4 to 6: top works, visibility of the entries, job queues; #37: versions at login. */
 @Composable
 private fun MoreFigures(stats: AdminStats) {
     val locale = LocalConfiguration.current.locales[0]
@@ -319,6 +319,26 @@ private fun MoreFigures(stats: AdminStats) {
                 listOf(queue) + JOB_STATES.map { "${counts[it] ?: 0}" }
             }
         }
+    }
+    LoginVersions(stats.versions)
+}
+
+/** #37: the versions sent by the release app at login (anonymous), most frequent first. */
+@Composable
+private fun LoginVersions(versions: AdminStats.VersionFigures) {
+    val unknown = stringResource(R.string.version_unknown)
+    val logins = stringResource(R.string.logins_count)
+    if (versions.logins == 0) {
+        TableCard(R.string.logins_by_android, emptyList()) {
+            listOf(listOf(stringResource(R.string.logins_none)))
+        }
+        return
+    }
+    TableCard(R.string.logins_by_android, listOf(stringResource(R.string.android_api), logins)) {
+        versions.androidSdk.map { listOf(it.value?.toString() ?: unknown, "${it.count}") }
+    }
+    TableCard(R.string.logins_by_app, listOf(stringResource(R.string.app_version), logins)) {
+        versions.appVersion.map { listOf(it.value ?: unknown, "${it.count}") }
     }
 }
 

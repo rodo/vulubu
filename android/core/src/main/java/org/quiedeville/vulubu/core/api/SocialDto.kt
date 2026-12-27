@@ -124,8 +124,24 @@ data class AdminStats(
     /** ADM-4: per type. */
     @SerialName("top_works") val topWorks: Map<String, TopWorks> = emptyMap(),
     /** ADM-5: per queue, jobs todo / doing / failed. */
-    val queues: Map<String, Map<String, Int>> = emptyMap()
+    val queues: Map<String, Map<String, Int>> = emptyMap(),
+    /** #37: logins of the release app in the period, by Android API level and by app version. */
+    val versions: VersionFigures = VersionFigures()
 ) {
+    /** A `null` value was not sent, or sent malformed. */
+    @Serializable
+    data class VersionFigures(
+        val logins: Int = 0,
+        @SerialName("android_sdk") val androidSdk: List<SdkCount> = emptyList(),
+        @SerialName("app_version") val appVersion: List<AppVersionCount> = emptyList()
+    )
+
+    @Serializable
+    data class SdkCount(val value: Int? = null, val count: Int = 0)
+
+    @Serializable
+    data class AppVersionCount(val value: String? = null, val count: Int = 0)
+
     @Serializable
     data class TopWorks(
         @SerialName("most_finished") val mostFinished: List<TopWork> = emptyList(),

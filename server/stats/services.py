@@ -17,6 +17,8 @@ from catalog.models import Artwork, ArtworkStatus, Work, WorkType
 from entries.models import Entry, Status
 from social.visibility import shared_entries
 
+from .models import LoginVersion
+
 PERIODS = {'7d': 7, '30d': 30, '365d': 365}
 CACHE_SECONDS = 300
 TOP_WORKS = 5
@@ -82,6 +84,7 @@ def compute(period: str, today: date | None = None) -> dict:
 
     return {
         'top_works': top_works(start_day, today),
+        'versions': login_versions(start_day, today),
         'queues': queues(),
         'period': period,
         'start': start_day.isoformat(),
@@ -131,6 +134,18 @@ def top_works(start_day: date, today: date) -> dict:
                             'rating_objective_avg': round(r['average'], 1)} for r in best],
         }
     return result
+
+
+def login_versions(start_day: date, today: date) -> dict:
+    """#37: logins of the release app in the period, by Android SDK and by app version,
+    most frequent first; `null` is a value the app did not send or sent malformed."""
+    logins = LoginVersion.objects.filter(day__gte=start_day, day__lte=today)
+
+    def by(field):
+        rows = logins.values(field).annotate(n=Count('id')).order_by('-n', field)
+        return [{'value': row[field], 'count': row['n']} for row in rows]
+
+    return {'logins': logins.count(), 'android_sdk': by('android_sdk'), 'app_version': by('app_version')}
 
 
 def queues() -> dict:
