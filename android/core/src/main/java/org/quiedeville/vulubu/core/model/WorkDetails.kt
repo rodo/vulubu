@@ -17,7 +17,7 @@ sealed interface WorkDetails {
         val isbn10: String? = null,
         val authors: List<String> = emptyList(),
         val publisher: String? = null,
-        /** The publisher's collection (issue #39); from Open Library's series it may be a story series. */
+        /** The publisher's collection (issue #39): from Open Library, maybe a story series. */
         val collection: String? = null,
         val pageCount: Int? = null
     ) : WorkDetails {

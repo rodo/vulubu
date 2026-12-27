@@ -19,7 +19,8 @@ object Routes {
     const val USER = "user/{pseudo}"
     const val SHARED_ENTRY = "shared/{id}"
     const val PEOPLE = "people/{mode}"
-    const val REPORT = "report?pseudo={pseudo}&entry={entry}&recommendation={recommendation}&work={work}"
+    const val REPORT =
+        "report?pseudo={pseudo}&entry={entry}&recommendation={recommendation}&work={work}"
     const val BOOK_DETAILS = "work/{id}/book-details"
     const val INBOX = "recommendations"
     const val RECOMMEND = "work/{id}/recommend?title={title}"
