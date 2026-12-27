@@ -6,7 +6,7 @@ from .base import Candidate, Provider, clip, language_code, names, positive, str
 
 OL_FIELDS = ','.join([
     'key', 'title', 'subtitle', 'author_name', 'first_publish_year', 'cover_i',
-    'publisher', 'number_of_pages_median', 'edition_key', 'subject',
+    'publisher', 'number_of_pages_median', 'edition_key', 'subject', 'series_name',
 ])
 
 
@@ -53,6 +53,8 @@ class OpenLibraryProvider(Provider):
         else:
             artwork = None
         publishers = names(doc.get('publisher', []), 1)
+        # A story series as often as a publisher's collection (issue #39, decision 30).
+        series = names(doc.get('series_name', []), 1)
         return Candidate(
             type='book', source=self.name,
             external_id=f'isbn:{isbn13}' if isbn13 else work_key,
@@ -62,6 +64,7 @@ class OpenLibraryProvider(Provider):
                 'isbn10': isbn13_to_10(isbn13) if isbn13 else None,
                 'authors': names(doc.get('author_name', []), 10),
                 'publisher': clip(publishers[0], 200) if publishers else None,
+                'collection': clip(series[0], 200) if series else None,
                 'page_count': positive(doc.get('number_of_pages_median')),
                 'openlibrary_id': work_key,
             },

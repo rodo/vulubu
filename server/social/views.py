@@ -234,7 +234,8 @@ class ReportView(APIView):
         target_user = profile_or_404(data['pseudo'], request.user).user if 'pseudo' in data else None
         try:
             services.report(request.user, data['reason'], data['comment'], target_user=target_user,
-                            entry_id=data.get('entry_id'), recommendation_id=data.get('recommendation_id'))
+                            entry_id=data.get('entry_id'), recommendation_id=data.get('recommendation_id'),
+                            work_id=data.get('work_id'))
         except services.CannotTargetSelf:
             raise ValidationError({'non_field_errors': [_('You cannot report yourself.')]},
                                   code='report_self') from None

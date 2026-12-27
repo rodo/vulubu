@@ -52,13 +52,16 @@ class Block(models.Model):
 
 
 class Report(models.Model):
-    """SOC-8: a user, an entry or a recommendation reported to the moderators (docs/data-model.md § 4.3)."""
+    """SOC-8: a user, an entry, a recommendation or a work's information reported to the moderators
+    (docs/data-model.md § 4.3)."""
 
     class Reason(models.TextChoices):
         SPAM = 'spam', _('spam')
         ABUSE = 'abuse', _('abuse')
         SPOILER = 'spoiler', _('spoiler')
         OTHER = 'other', _('other')
+        # Issue #39: a book's publisher or collection.
+        WRONG_INFO = 'wrong_info', _('wrong information')
 
     class State(models.TextChoices):
         OPEN = 'open', _('open')
@@ -73,6 +76,8 @@ class Report(models.Model):
                                      related_name='reports', db_index=False)
     target_recommendation = models.ForeignKey('social.Recommendation', on_delete=models.CASCADE, null=True,
                                               blank=True, related_name='reports', db_index=False)
+    target_work = models.ForeignKey('catalog.Work', on_delete=models.CASCADE, null=True, blank=True,
+                                    related_name='reports', db_index=False)
     reason = models.TextField(_('reason'), choices=Reason.choices)
     comment = models.TextField(_('comment'), blank=True, default='', db_default='')
     status = models.TextField(_('status'), choices=State.choices, default=State.OPEN, db_default=State.OPEN)
@@ -83,19 +88,22 @@ class Report(models.Model):
         verbose_name = _('report')
         verbose_name_plural = _('reports')
         constraints = [
-            models.CheckConstraint(condition=Q(reason__in=['spam', 'abuse', 'spoiler', 'other']),
+            models.CheckConstraint(condition=Q(reason__in=['spam', 'abuse', 'spoiler', 'other', 'wrong_info']),
                                    name='social_report_reason_valid'),
             models.CheckConstraint(condition=Q(comment__length__lte=1000), name='social_report_comment_length'),
             models.CheckConstraint(condition=Q(status__in=['open', 'dismissed', 'actioned']),
                                    name='social_report_status_valid'),
-            # Exactly one target: num_nonnulls(target_user_id, target_entry_id, target_recommendation_id) = 1.
+            # Exactly one target:
+            # num_nonnulls(target_user_id, target_entry_id, target_recommendation_id, target_work_id) = 1.
             models.CheckConstraint(
                 condition=(Q(target_user__isnull=False, target_entry__isnull=True,
-                             target_recommendation__isnull=True)
+                             target_recommendation__isnull=True, target_work__isnull=True)
                            | Q(target_user__isnull=True, target_entry__isnull=False,
-                               target_recommendation__isnull=True)
+                               target_recommendation__isnull=True, target_work__isnull=True)
                            | Q(target_user__isnull=True, target_entry__isnull=True,
-                               target_recommendation__isnull=False)),
+                               target_recommendation__isnull=False, target_work__isnull=True)
+                           | Q(target_user__isnull=True, target_entry__isnull=True,
+                               target_recommendation__isnull=True, target_work__isnull=False)),
                 name='social_report_one_target',
             ),
         ]
@@ -105,6 +113,7 @@ class Report(models.Model):
             models.Index(fields=['target_user'], name='social_report_target_user_idx'),
             models.Index(fields=['target_entry'], name='social_report_target_entry_idx'),
             models.Index(fields=['target_recommendation'], name='social_report_target_reco_idx'),
+            models.Index(fields=['target_work'], name='social_report_target_work_idx'),
         ]
 
     def __str__(self):

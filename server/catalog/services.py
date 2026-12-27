@@ -11,7 +11,7 @@ from django.utils import timezone
 from vulubu import images
 
 from .models import (
-    DETAILS_MODELS, DETAILS_RELATED_NAME, Artwork, ArtworkStatus, Source, Work, WorkType, artwork_kind,
+    DETAILS_MODELS, DETAILS_RELATED_NAME, Artwork, ArtworkStatus, BookDetails, Source, Work, WorkType, artwork_kind,
 )
 from .normalize import normalize_title
 from .providers import registry
@@ -262,3 +262,51 @@ def fetch_artwork(work_id, language: str = 'fr') -> tuple[str, int | None]:
             artwork.status, artwork.last_error = ArtworkStatus.NONE, None
     artwork.save()
     return outcome, delay
+
+
+# ── Publisher and collection of a book (issue #39) ────────────────
+
+BOOK_FILLABLE = ('publisher', 'collection')
+
+
+class NotABook(Exception):
+    """Only a book has a publisher and a collection."""
+
+
+class NotAllowed(Exception):
+    """Only a user with an entry for the work, or staff, may fill them."""
+
+
+class AlreadySet(Exception):
+    """A user fills an empty field; replacing a value is for staff."""
+
+    def __init__(self, fields):
+        super().__init__(fields)
+        self.fields = fields
+
+
+@transaction.atomic
+def fill_book_details(user, work: Work, values: dict) -> Work:
+    """Fill the missing publisher or collection of a shared book. Staff may replace
+    or clear a value; a user only fills an empty one, and only for a book in their list."""
+    from entries.models import Entry
+
+    if work.type != WorkType.BOOK:
+        raise NotABook()
+    if not user.is_staff and not Entry.objects.filter(user=user, work=work, deleted_at__isnull=True).exists():
+        raise NotAllowed()
+    details = BookDetails.objects.select_for_update().filter(work=work).first() or BookDetails(work=work)
+    values = {name: (values[name] or '').strip() or None for name in BOOK_FILLABLE if name in values}
+    if not user.is_staff:
+        taken = sorted(name for name, value in values.items()
+                       if value is not None and getattr(details, name) and getattr(details, name) != value)
+        if taken:
+            raise AlreadySet(taken)
+        # A user never clears a field.
+        values = {name: value for name, value in values.items() if value is not None}
+    for name, value in values.items():
+        setattr(details, name, value)
+    details.save()
+    work.save(update_fields=['updated_at'])
+    logger.info('book details of %s filled by %s: %s', work.pk, user.pk, sorted(values))
+    return Work.objects.select_related('artwork', 'book_details').get(pk=work.pk)

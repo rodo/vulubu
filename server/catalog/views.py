@@ -1,8 +1,9 @@
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -10,14 +11,18 @@ from rest_framework.views import APIView
 from . import services
 from .models import DETAILS_RELATED_NAME, Work
 from .serializers import (
-    ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer, ManualWorkSerializer, WorkDetailSerializer,
-    WorkSerializer,
+    BookDetailsFillSerializer, ExternalWorkSerializer, LookupQuerySerializer, LookupResultSerializer,
+    ManualWorkSerializer, WorkDetailSerializer, WorkSerializer,
 )
 
 
 def user_language(user) -> str:
     profile = getattr(user, 'profile', None)
     return getattr(profile, 'language', 'fr')
+
+
+# Issue #39: the names of the fields a reader may fill, as the app shows them.
+FILL_LABELS = {'publisher': gettext_lazy('publisher'), 'collection': gettext_lazy('collection')}
 
 
 class ProviderUnavailableError(APIException):
@@ -104,4 +109,24 @@ class WorkDetailView(APIView):
     @extend_schema(responses=WorkDetailSerializer)
     def get(self, request, pk):
         work = get_object_or_404(Work.objects.select_related('artwork'), pk=pk)
+        return Response(WorkDetailSerializer(work).data)
+
+    @extend_schema(request=BookDetailsFillSerializer, responses=WorkDetailSerializer)
+    def patch(self, request, pk):
+        """Issue #39: fill the missing publisher or collection of a book in my list (staff: replace)."""
+        work = get_object_or_404(Work, pk=pk)
+        serializer = BookDetailsFillSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            work = services.fill_book_details(request.user, work, serializer.validated_data['details'])
+        except services.NotABook:
+            raise ValidationError({'non_field_errors': [_('Only a book has a publisher and a collection.')]},
+                                  code='not_a_book') from None
+        except services.NotAllowed:
+            raise PermissionDenied(_('Add this book to your list to complete it.')) from None
+        except services.AlreadySet as e:
+            raise ValidationError(
+                {'non_field_errors': [_('Already filled in: %(fields)s. Report it if it is wrong.')
+                                      % {'fields': ', '.join(str(FILL_LABELS[name]) for name in e.fields)}]},
+                code='already_set') from None
         return Response(WorkDetailSerializer(work).data)

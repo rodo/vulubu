@@ -124,6 +124,17 @@ data class ExternalWorkRequest(
 )
 
 /** A work typed by hand (OEU-4); the id comes from the phone (offline creation). */
+/** Issue #39: PATCH works/{id}/ — a missing field left out is not sent. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class BookDetailsFill(val details: Values) {
+    @Serializable
+    data class Values(
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val publisher: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val collection: String? = null
+    )
+}
+
 @Serializable
 data class ManualWorkRequest(
     val id: String,

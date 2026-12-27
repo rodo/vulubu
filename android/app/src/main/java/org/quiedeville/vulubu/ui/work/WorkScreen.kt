@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.BookPublishing
 import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
@@ -45,6 +47,7 @@ import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.WorkQuickAdd
+import org.quiedeville.vulubu.ui.common.bookDetails
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 
@@ -99,7 +102,9 @@ fun WorkScreen(
     onBack: () -> Unit,
     onOpen: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null,
-    onRecommend: (() -> Unit)? = null
+    onRecommend: (() -> Unit)? = null,
+    onCompleteBook: (() -> Unit)? = null,
+    onReportInfo: (() -> Unit)? = null
 ) {
     Scaffold(
         snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
@@ -141,7 +146,11 @@ fun WorkScreen(
             header = {
                 item {
                     ErrorText(error)
-                    if (work != null) WorkHeader(work, locale, quickAdd)
+                    if (work !=
+                        null
+                    ) {
+                        WorkHeader(work, locale, quickAdd, onCompleteBook, onReportInfo)
+                    }
                     HorizontalDivider()
                 }
             }
@@ -150,7 +159,13 @@ fun WorkScreen(
 }
 
 @Composable
-private fun WorkHeader(work: WorkDto, locale: Locale, quickAdd: QuickAdd?) {
+private fun WorkHeader(
+    work: WorkDto,
+    locale: Locale,
+    quickAdd: QuickAdd?,
+    onCompleteBook: (() -> Unit)?,
+    onReportInfo: (() -> Unit)?
+) {
     val type = WorkType.fromApiValue(work.type)
     Row(
         Modifier.fillMaxWidth().padding(16.dp),
@@ -199,6 +214,21 @@ private fun WorkHeader(work: WorkDto, locale: Locale, quickAdd: QuickAdd?) {
     }
     // SOC-9: the header carries the quick-add; the reviews below are all about this work.
     if (quickAdd != null) WorkQuickAdd(work, quickAdd, Modifier.padding(horizontal = 16.dp))
+    // Issue #39: only a reader (the book is in my list) completes what is missing.
+    work.bookDetails()?.let { book ->
+        val inMyList = quickAdd?.mine?.containsKey(work.id) == true
+        BookPublishing(
+            book,
+            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            onComplete = onCompleteBook?.takeIf { inMyList }
+        )
+        if (onReportInfo != null) {
+            TextButton(
+                onClick = onReportInfo,
+                modifier = Modifier.padding(horizontal = 8.dp).testTag("report-work-info")
+            ) { Text(stringResource(R.string.action_report_wrong_info)) }
+        }
+    }
     BookshopLinks(work.bookshopLinks(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     if (work.synopsis.isNotBlank()) {
         Text(

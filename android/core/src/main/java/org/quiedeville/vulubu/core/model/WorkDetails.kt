@@ -17,6 +17,8 @@ sealed interface WorkDetails {
         val isbn10: String? = null,
         val authors: List<String> = emptyList(),
         val publisher: String? = null,
+        /** The publisher's collection (issue #39); from Open Library's series it may be a story series. */
+        val collection: String? = null,
         val pageCount: Int? = null
     ) : WorkDetails {
         /** Where to buy it from an independent bookshop (issue #42). */
@@ -49,6 +51,7 @@ sealed interface WorkDetails {
                 isbn10 = json.string("isbn10"),
                 authors = json.strings("authors"),
                 publisher = json.string("publisher"),
+                collection = json.string("collection"),
                 pageCount = json.int("page_count")
             )
             WorkType.FILM -> Film(

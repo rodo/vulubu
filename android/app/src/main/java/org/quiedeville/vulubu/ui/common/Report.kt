@@ -48,7 +48,16 @@ enum class ReportReason(val apiValue: String, val label: Int) {
     SPAM("spam", R.string.report_reason_spam),
     ABUSE("abuse", R.string.report_reason_abuse),
     SPOILER("spoiler", R.string.report_reason_spoiler),
-    OTHER("other", R.string.report_reason_other)
+    OTHER("other", R.string.report_reason_other),
+
+    /** Issue #39: a work's publisher or collection. */
+    WRONG_INFO("wrong_info", R.string.report_reason_wrong_info)
+}
+
+/** The reasons offered for a target: wrong information is only about a work. */
+fun ReportTarget.reasons(): List<ReportReason> = when (this) {
+    is ReportTarget.Work -> listOf(ReportReason.WRONG_INFO, ReportReason.OTHER)
+    else -> ReportReason.entries - ReportReason.WRONG_INFO
 }
 
 /** What is reported: an account, one of its shared entries, or a recommendation I received. */
@@ -56,6 +65,7 @@ sealed interface ReportTarget {
     data class User(val pseudo: String) : ReportTarget
     data class Entry(val id: String) : ReportTarget
     data class Recommendation(val id: Long) : ReportTarget
+    data class Work(val id: String) : ReportTarget
 }
 
 data class ReportState(
@@ -88,6 +98,11 @@ class ReportViewModel(private val social: SocialRepository, target: ReportTarget
                 comment.trim(),
                 recommendationId = target.id
             )
+            is ReportTarget.Work -> ReportRequest(
+                reason.apiValue,
+                comment.trim(),
+                workId = target.id
+            )
         }
         viewModelScope.launch {
             try {
@@ -106,7 +121,8 @@ class ReportViewModel(private val social: SocialRepository, target: ReportTarget
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportScreen(state: ReportState, onSend: (ReportReason, String) -> Unit, onBack: () -> Unit) {
-    var reason by rememberSaveable { mutableStateOf(ReportReason.SPAM) }
+    val reasons = state.target?.reasons() ?: ReportReason.entries
+    var reason by rememberSaveable { mutableStateOf(reasons.first()) }
     var comment by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val thanks = stringResource(R.string.report_sent)
@@ -123,6 +139,7 @@ fun ReportScreen(state: ReportState, onSend: (ReportReason, String) -> Unit, onB
                     val title = when (state.target) {
                         is ReportTarget.User -> R.string.action_report_user
                         is ReportTarget.Recommendation -> R.string.report_recommendation_title
+                        is ReportTarget.Work -> R.string.action_report_wrong_info
                         else -> R.string.report_entry_title
                     }
                     Text(stringResource(title))
@@ -142,7 +159,7 @@ fun ReportScreen(state: ReportState, onSend: (ReportReason, String) -> Unit, onB
             Modifier.padding(padding).padding(16.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ReportReason.entries.forEach { r ->
+            reasons.forEach { r ->
                 Row(
                     Modifier.fillMaxWidth()
                         .selectable(selected = reason == r, role = Role.RadioButton, onClick = {

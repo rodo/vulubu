@@ -7,7 +7,7 @@ from django.db.models.functions import Now
 from django.utils import timezone
 
 from accounts.models import Profile
-from catalog.models import WorkType
+from catalog.models import Work, WorkType
 
 from .models import Block, Follow, Recommendation, Report
 from .visibility import blocks_between, visible_entries
@@ -89,13 +89,20 @@ def unblock(viewer, target) -> None:
     Block.objects.filter(blocker=viewer, blocked=target).delete()
 
 
-def report(viewer, reason: str, comment: str, target_user=None, entry_id=None, recommendation_id=None) -> Report:
+def report(viewer, reason: str, comment: str, target_user=None, entry_id=None, recommendation_id=None,
+           work_id=None) -> Report:
     """SOC-8: a user, an entry the reporter can see (its shared note), or a recommendation
     they received (its message, SOC-10), for the moderators."""
     if target_user is not None:
         if target_user.pk == viewer.pk:
             raise CannotTargetSelf()
         return Report.objects.create(reporter=viewer, target_user=target_user, reason=reason, comment=comment)
+    if work_id is not None:
+        # Issue #39: a wrong publisher or collection of the shared catalogue.
+        work = Work.objects.filter(pk=work_id).first()
+        if work is None:
+            raise NotReportable()
+        return Report.objects.create(reporter=viewer, target_work=work, reason=reason, comment=comment)
     if recommendation_id is not None:
         recommendation = Recommendation.objects.filter(pk=recommendation_id, recipient=viewer).first()
         if recommendation is None:

@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.7**, 2026-12-27 (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.8**, 2026-12-27 (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -154,7 +154,7 @@ CREATE INDEX social_block_blocked_idx ON social_block (blocked_id);
 
 Bloquer un utilisateur supprime les abonnements dans les deux sens (dans la même transaction). Un utilisateur bloqué ne peut plus suivre celui qui l'a bloqué, et ne voit plus ses fiches.
 
-### 4.3 `social_report` (SOC-8, SOC-10)
+### 4.3 `social_report` (SOC-8, SOC-10, OEU-10)
 
 ```sql
 CREATE TABLE social_report (
@@ -163,22 +163,24 @@ CREATE TABLE social_report (
     target_user_id  bigint REFERENCES accounts_user (id) ON DELETE CASCADE,
     target_entry_id uuid  REFERENCES entries_entry (id) ON DELETE CASCADE,
     target_recommendation_id bigint REFERENCES social_recommendation (id) ON DELETE CASCADE,
-    reason        text NOT NULL CHECK (reason IN ('spam', 'abuse', 'spoiler', 'other')),
+    target_work_id  uuid  REFERENCES catalog_work (id) ON DELETE CASCADE,
+    reason        text NOT NULL CHECK (reason IN ('spam', 'abuse', 'spoiler', 'other', 'wrong_info')),
     comment       text NOT NULL DEFAULT '' CHECK (char_length(comment) <= 1000),
     status        text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'dismissed', 'actioned')),
     created_at    timestamptz NOT NULL DEFAULT now(),
     resolved_at   timestamptz,
     CONSTRAINT social_report_one_target
-        CHECK (num_nonnulls(target_user_id, target_entry_id, target_recommendation_id) = 1)
+        CHECK (num_nonnulls(target_user_id, target_entry_id, target_recommendation_id, target_work_id) = 1)
 );
 CREATE INDEX social_report_open_idx ON social_report (created_at) WHERE status = 'open';
 CREATE INDEX social_report_reporter_idx ON social_report (reporter_id);
 CREATE INDEX social_report_target_user_idx ON social_report (target_user_id);
 CREATE INDEX social_report_target_entry_idx ON social_report (target_entry_id);
 CREATE INDEX social_report_target_reco_idx ON social_report (target_recommendation_id);
+CREATE INDEX social_report_target_work_idx ON social_report (target_work_id);
 ```
 
-Traités dans l'admin Django. Une recommandation n'est signalable que par son destinataire (son message).
+Traités dans l'admin Django. Une recommandation n'est signalable que par son destinataire (son message). Une œuvre se signale pour une information erronée de son catalogue (motif `wrong_info`, éditeur ou collection d'un livre : OEU-10).
 
 ### 4.4 `social_recommendation` (SOC-10, issue #33)
 
@@ -265,6 +267,9 @@ CREATE TABLE catalog_book_details (
 );
 -- Plusieurs livres sans ISBN sont permis : on garde exprès le comportement par défaut (NULLS DISTINCT).
 CREATE UNIQUE INDEX catalog_book_isbn13_uniq ON catalog_book_details (isbn13);
+-- OEU-10 (issue #39) : `publisher` et `collection` sont les seuls champs du catalogue partagé qu'un utilisateur
+-- modifie (PATCH works/{id}/), et seulement s'ils sont vides et qu'il a une fiche non supprimée sur le livre.
+-- Le staff remplace ou efface. Règle applicative (le service la vérifie), pas une contrainte de la base.
 
 CREATE TABLE catalog_film_details (
     work_id          uuid PRIMARY KEY,

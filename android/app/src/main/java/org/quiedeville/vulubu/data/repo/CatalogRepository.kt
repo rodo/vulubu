@@ -3,6 +3,7 @@ package org.quiedeville.vulubu.data.repo
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.quiedeville.vulubu.core.api.BookDetailsFill
 import org.quiedeville.vulubu.core.api.CandidateDto
 import org.quiedeville.vulubu.core.api.ExternalWorkRequest
 import org.quiedeville.vulubu.core.api.LookupResult
@@ -23,6 +24,9 @@ data class ManualWork(
     val year: Int? = null,
     val people: List<String> = emptyList(),
     val isbn13: String? = null,
+    /** Issue #39: a book's publisher and collection. */
+    val publisher: String? = null,
+    val collection: String? = null,
     val pageCount: Int? = null,
     val runtimeMinutes: Int? = null,
     val seasonCount: Int? = null
@@ -30,6 +34,26 @@ data class ManualWork(
 
 /** OEU-1 to OEU-6: search (network only), pick or type a work, keep it locally. */
 class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) {
+    suspend fun work(id: String): WorkDto = api.work(id)
+
+    /**
+     * Issue #39: fill the missing publisher or collection of a book in my list (network only).
+     * The copy kept in Room, if any, takes the new values.
+     */
+    suspend fun fillBookDetails(id: String, publisher: String?, collection: String?): WorkDto {
+        val work = api.fillBookDetails(
+            id,
+            BookDetailsFill(
+                BookDetailsFill.Values(
+                    publisher?.trim()?.takeIf { it.isNotEmpty() },
+                    collection?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            )
+        )
+        works.get(id)?.let { local -> works.upsert(work.toEntity(local.localArtwork)) }
+        return work
+    }
+
     suspend fun lookup(
         type: WorkType,
         query: String?,
@@ -95,6 +119,14 @@ class CatalogRepository(private val api: VulubuApi, private val works: WorkDao) 
                 WorkType.BOOK -> {
                     fields["authors"] = people
                     work.isbn13?.let { fields["isbn13"] = JsonPrimitive(it) }
+                    work.publisher?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        fields["publisher"] =
+                            JsonPrimitive(it)
+                    }
+                    work.collection?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        fields["collection"] =
+                            JsonPrimitive(it)
+                    }
                     work.pageCount?.let { fields["page_count"] = JsonPrimitive(it) }
                 }
                 WorkType.FILM -> {
