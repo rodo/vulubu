@@ -157,6 +157,28 @@ class VideoNavTest {
     }
 
     @Test
+    fun theEntryShowsTheDurationTheServerCompletedLater() {
+        start()
+        // Saved on the phone before the server knew the duration (oEmbed, no API key).
+        val saved = videoDto().copy(
+            details = buildJsonObject {
+                put("platform", "youtube")
+                put("video_id", "dQw4w9WgXcQ")
+                put("url", watchUrl)
+            }
+        )
+        env.api.works[video] = videoDto() // the server has completed it since: 3:33
+        runBlocking {
+            env.db.works().upsert(saved.toEntity())
+            env.db.entries().upsert(
+                EntryEntity("e1", video, "video", null, syncState = "synced", updatedAt = "x")
+            )
+            navController.navigate(Routes.entry("e1"))
+        }
+        composeRule.waitUntilAtLeastOneExists(hasText("3:33", substring = true), 5_000)
+    }
+
+    @Test
     fun theWorkPageLinksToThePlatformAndSaysWhenItIsGone() {
         start()
         env.api.works[video] = videoDto(unavailable = true)

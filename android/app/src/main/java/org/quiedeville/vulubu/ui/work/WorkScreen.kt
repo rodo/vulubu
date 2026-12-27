@@ -52,6 +52,7 @@ import org.quiedeville.vulubu.ui.common.bookDetails
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 import org.quiedeville.vulubu.ui.common.videoDetails
+import org.quiedeville.vulubu.ui.common.videoFacts
 
 /** SOC-3: a work, its averages and the reviews I may read. */
 class WorkViewModel(private val social: SocialRepository, private val workId: String) :
@@ -185,11 +186,13 @@ private fun WorkHeader(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(work.title, style = MaterialTheme.typography.titleLarge)
             Text(
-                listOfNotNull(
-                    stringResource(type.label()),
-                    work.people.firstOrNull(),
-                    work.year?.toString()
-                ).joinToString(" · "),
+                (
+                    listOfNotNull(
+                        stringResource(type.label()),
+                        work.people.firstOrNull(),
+                        work.year?.toString()
+                    ) + work.videoDetails()?.let(::videoFacts).orEmpty()
+                    ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium
             )
             val stats = work.stats

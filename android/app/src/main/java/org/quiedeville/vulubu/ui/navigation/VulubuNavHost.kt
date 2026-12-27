@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -691,6 +692,19 @@ private fun AppNavHost(
             val id = entry.arguments?.getString("id").orEmpty()
             val item by container.entries.observe(id).collectAsState(initial = null)
             val scope = rememberCoroutineScope()
+            // The work as the server has it now (completed since it was saved); Room updates the
+            // screen. Offline, the local copy stays.
+            val workId = item?.work?.id
+            LaunchedEffect(workId) {
+                if (workId != null) {
+                    try {
+                        container.catalog.refresh(workId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                    }
+                }
+            }
             EntryDetailScreen(
                 item,
                 onEdit = { navController.navigate(Routes.editEntry(id)) },
