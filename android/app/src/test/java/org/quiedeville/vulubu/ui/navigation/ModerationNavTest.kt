@@ -64,6 +64,10 @@ class ModerationNavTest {
         }
     }
 
+    private fun waitForRoute(expected: String) = composeRule.waitUntil(5_000) {
+        navController.currentDestination?.route == expected
+    }
+
     private fun waitForTag(tag: String) =
         composeRule.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
 
@@ -96,13 +100,20 @@ class ModerationNavTest {
         env.api.sharedEntry("s1", "alice", dune, note = "Spoils the end")
         runBlocking { navController.navigate(Routes.user("alice")) }
         waitForText("Spoils the end")
-        composeRule.onNodeWithTag("report-s1").performClick()
+        // No Report button on the cards of a list (#34): the entry is reported from its screen.
+        composeRule.onNodeWithTag("report-s1").assertDoesNotExist()
+        composeRule.onNodeWithText("Spoils the end", useUnmergedTree = true).performClick()
+        waitForRoute(Routes.SHARED_ENTRY)
+        waitForTag("report-entry")
+        composeRule.onNodeWithTag("report-entry").performClick()
         waitForText("Report this note")
         composeRule.onNodeWithTag("reason-spoiler").performClick()
         composeRule.onNodeWithTag("report-send").performClick()
         composeRule.waitUntil(5_000) { "report:s1:spoiler" in env.api.calls }
-        // Sent: back to the user page.
-        composeRule.waitUntil(5_000) { navController.currentDestination?.route == Routes.USER }
+        // Sent: back to the entry, then to the user page.
+        waitForRoute(Routes.SHARED_ENTRY)
+        composeRule.runOnIdle { navController.popBackStack() }
+        waitForRoute(Routes.USER)
 
         composeRule.onNodeWithTag("report-user").performClick()
         waitForText("Report this account")
@@ -114,15 +125,23 @@ class ModerationNavTest {
     }
 
     @Test
-    fun myOwnNotesCannotBeReportedOnTheWorkPage() {
+    fun onlyOthersEntriesCanBeReportedFromTheirScreen() {
         start()
         env.api.sharedEntry("s1", "alice", dune, note = "Hers")
         env.container.tokens.pseudo = "reader"
         env.api.sharedEntry("s2", "reader", dune, note = "Mine")
         runBlocking { navController.navigate(Routes.work(dune)) }
         waitForText("Mine")
-        waitForTag("report-s1")
-        composeRule.onNodeWithTag("report-s2").assertDoesNotExist()
+        composeRule.onNodeWithTag("report-s1").assertDoesNotExist()
+        composeRule.onNodeWithText("Mine", useUnmergedTree = true).performClick()
+        waitForRoute(Routes.SHARED_ENTRY)
+        waitForTag("shared-note")
+        composeRule.onNodeWithTag("report-entry").assertDoesNotExist()
+        composeRule.runOnIdle { navController.popBackStack() }
+        waitForRoute(Routes.WORK)
+        composeRule.onNodeWithText("Hers", useUnmergedTree = true).performClick()
+        waitForRoute(Routes.SHARED_ENTRY)
+        waitForTag("report-entry")
     }
 
     @Test

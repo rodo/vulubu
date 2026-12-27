@@ -364,6 +364,11 @@ class FakeApi : VulubuApi {
         return rankings["$type/$period/$by"].orEmpty()
     }
 
+    override suspend fun sharedEntry(id: String) = also { calls += "shared-entry:$id" }.let {
+        shared.firstOrNull { it.id == id && visible(it) }
+            ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+    }
+
     override suspend fun workEntries(id: String, cursor: String?) =
         pageOf(shared.filter { it.work.id == id && visible(it) }, cursor)
 

@@ -113,6 +113,11 @@ def work_entries(viewer, work):
     return visible_entries(viewer).filter(work=work).select_related(*ENTRY_RELATED)
 
 
+def shared_entry(viewer, entry_id):
+    """One entry I may read, as on a list (#34); None when it is hidden from me or does not exist."""
+    return visible_entries(viewer).filter(pk=entry_id).select_related(*ENTRY_RELATED).first()
+
+
 def profile_figures(viewer, profile) -> dict:
     counts = visible_entries(viewer).filter(user=profile.user).aggregate(
         **{t: Count('id', filter=Q(work_type=t)) for t in WorkType.values}

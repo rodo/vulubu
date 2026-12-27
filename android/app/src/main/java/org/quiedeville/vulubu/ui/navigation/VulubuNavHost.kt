@@ -58,6 +58,8 @@ import org.quiedeville.vulubu.ui.profile.ProfileScreen
 import org.quiedeville.vulubu.ui.profile.ProfileViewModel
 import org.quiedeville.vulubu.ui.rankings.RankingsScreen
 import org.quiedeville.vulubu.ui.rankings.RankingsViewModel
+import org.quiedeville.vulubu.ui.shared.SharedEntryScreen
+import org.quiedeville.vulubu.ui.shared.SharedEntryViewModel
 import org.quiedeville.vulubu.ui.stats.StatsScreen
 import org.quiedeville.vulubu.ui.stats.StatsViewModel
 import org.quiedeville.vulubu.ui.user.UserScreen
@@ -152,7 +154,7 @@ fun VulubuNavHost(
                 onWork = { navController.navigate(Routes.work(it)) },
                 onSearchPeople = { navController.navigate(Routes.people(PeopleMode.SEARCH.name)) },
                 onNavigate = { navController.goTop(it) },
-                onReport = { navController.navigate(Routes.reportEntry(it)) },
+                onOpen = { navController.navigate(Routes.sharedEntry(it.id)) },
                 quickAdd = rememberAppQuickAdd(container, navController)
             )
         }
@@ -242,8 +244,7 @@ fun VulubuNavHost(
                 onRetry = vm::refresh,
                 onAuthor = { navController.navigate(Routes.user(it)) },
                 onBack = { navController.popBackStack() },
-                onReport = { navController.navigate(Routes.reportEntry(it)) },
-                me = container.tokens.pseudo,
+                onOpen = { navController.navigate(Routes.sharedEntry(it.id)) },
                 quickAdd = rememberAppQuickAdd(container, navController)
             )
         }
@@ -271,10 +272,34 @@ fun VulubuNavHost(
                 onToggleFollow = vm::toggleFollow,
                 onToggleBlock = vm::toggleBlock,
                 onReportUser = { navController.navigate(Routes.reportUser(pseudo)) },
-                onReportEntry = { navController.navigate(Routes.reportEntry(it)) },
                 onLoadMore = vm.pager::loadMore,
                 onRetry = vm::refresh,
                 onWork = { navController.navigate(Routes.work(it)) },
+                onBack = { navController.popBackStack() },
+                onOpenEntry = { navController.navigate(Routes.sharedEntry(it.id)) },
+                quickAdd = rememberAppQuickAdd(container, navController)
+            )
+        }
+        composable(
+            Routes.SHARED_ENTRY,
+            arguments = listOf(
+                navArgument("id") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val vm = viewModel { SharedEntryViewModel(container.social, id) }
+            val shared by vm.entry.collectAsState()
+            val error by vm.error.collectAsState()
+            SharedEntryScreen(
+                shared,
+                error,
+                me = container.tokens.pseudo,
+                onAuthor = { navController.navigate(Routes.user(it)) },
+                onWork = { navController.navigate(Routes.work(it)) },
+                onReport = { navController.navigate(Routes.reportEntry(it)) },
+                onRetry = vm::refresh,
                 onBack = { navController.popBackStack() },
                 quickAdd = rememberAppQuickAdd(container, navController)
             )

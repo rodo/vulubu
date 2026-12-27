@@ -17,6 +17,7 @@ object Routes {
     const val STATS = "stats"
     const val WORK = "work/{id}"
     const val USER = "user/{pseudo}"
+    const val SHARED_ENTRY = "shared/{id}"
     const val PEOPLE = "people/{mode}"
     const val REPORT = "report?pseudo={pseudo}&entry={entry}"
 
@@ -33,6 +34,8 @@ object Routes {
     fun work(id: String) = "work/$id"
 
     fun user(pseudo: String) = "user/${android.net.Uri.encode(pseudo)}"
+
+    fun sharedEntry(id: String) = "shared/$id"
 
     fun people(mode: String) = "people/$mode"
 

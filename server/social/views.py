@@ -90,6 +90,17 @@ class WorkEntriesView(APIView):
         return entry_page(request, services.work_entries(request.user, work))
 
 
+class SharedEntryView(APIView):
+    """GET shared-entries/{id}/ — one entry I may read, with the same rule as the lists (404 otherwise)."""
+
+    @extend_schema(responses=SharedEntrySerializer)
+    def get(self, request, pk):
+        entry = services.shared_entry(request.user, pk)
+        if entry is None:
+            raise NotFound()
+        return Response(SharedEntrySerializer(entry).data)
+
+
 class UserSearchView(APIView):
     """GET users/?q= — find someone to follow, by the start of their username."""
 

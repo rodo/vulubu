@@ -10,7 +10,7 @@ from catalog.models import Work
 from entries.models import Entry
 from vulubu.testing import VulubuTestCase, make_user
 
-from .models import Follow
+from .models import Block, Follow
 
 
 def make_work(work_type='book', title='Dune'):
@@ -143,10 +143,34 @@ class VisibilityTests(SocialTestCase):
         self.assertTrue(me['is_me'])
         self.assertEqual(me['entry_counts']['book'], 1)  # my private entry, seen by me
 
+    def test_one_shared_entry_follows_the_rule(self):
+        def status(entry_id):
+            return self.client.get(reverse('v1:shared-entry', args=[entry_id])).status_code
+
+        response = self.client.get(reverse('v1:shared-entry', args=[self.public.pk]))
+        self.assertEqual(response.status_code, 200, response.content)
+        entry = response.json()
+        self.assertEqual((entry['id'], entry['author']['pseudo']), (str(self.public.pk), 'Alice'))
+        self.assertNotIn('review', entry)
+        self.assertNotIn('tags', entry)
+        # Hidden or missing entries are all the same 404: nothing tells them apart.
+        for hidden in [self.followers.pk, self.private.pk, self.deleted.pk, uuid.uuid4()]:
+            self.assertEqual(status(hidden), 404, hidden)
+        Follow.objects.create(follower=self.me, followed=self.alice)
+        self.assertEqual(status(self.followers.pk), 200)
+        self.assertEqual(status(self.mine.pk), 200)
+        Block.objects.create(blocker=self.alice, blocked=self.me)
+        self.assertEqual(status(self.public.pk), 404)
+
+    def test_one_shared_entry_has_no_n_plus_one(self):
+        with self.assertNumQueries(1):
+            self.client.get(reverse('v1:shared-entry', args=[self.public.pk]))
+
     def test_anonymous_is_refused(self):
         self.client.force_authenticate(None)
         for url in [reverse('v1:feed'), reverse('v1:user-detail', args=['alice']),
-                    reverse('v1:work-entries', args=[self.work.pk])]:
+                    reverse('v1:work-entries', args=[self.work.pk]),
+                    reverse('v1:shared-entry', args=[self.public.pk])]:
             self.assertEqual(self.client.get(url).status_code, 401)
 
 

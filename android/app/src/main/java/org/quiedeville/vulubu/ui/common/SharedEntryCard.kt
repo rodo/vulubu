@@ -9,17 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +40,11 @@ import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.ui.auth.ErrorText
 
-/** Someone's entry in the feed, on a user page or on a work page. */
+/**
+ * Someone's entry in the feed, on a user page or on a work page. Tapping the card opens
+ * the entry ([onOpen], where it can be reported, #34); the author, the artwork and the
+ * title keep their own targets.
+ */
 @Composable
 fun SharedEntryCard(
     entry: SharedEntryDto,
@@ -52,13 +52,21 @@ fun SharedEntryCard(
     showWork: Boolean,
     onAuthor: (String) -> Unit,
     onWork: (String) -> Unit,
-    onReport: ((String) -> Unit)? = null,
+    onOpen: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null
 ) {
     val type = WorkType.fromApiValue(entry.workType)
     val work = entry.work
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth()
+            .then(
+                if (onOpen != null) {
+                    Modifier.clickable { onOpen(entry) }.testTag("open-${entry.id}")
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (showAuthor) {
@@ -132,26 +140,8 @@ fun SharedEntryCard(
             )
         }
         if (entry.quote.isNotBlank()) Text("« ${entry.quote} »", fontStyle = FontStyle.Italic)
-        if (onReport != null || quickAdd != null) {
-            Row(
-                Modifier.align(Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (quickAdd != null) CardQuickAdd(work, entry.id, quickAdd)
-                if (onReport != null) {
-                    TextButton(
-                        onClick = { onReport(entry.id) },
-                        modifier = Modifier.testTag("report-${entry.id}")
-                    ) {
-                        Icon(Icons.Outlined.Flag, null, Modifier.size(16.dp))
-                        Text(
-                            stringResource(R.string.action_report),
-                            Modifier.padding(start = 4.dp)
-                        )
-                    }
-                }
-            }
+        if (quickAdd != null) {
+            Box(Modifier.align(Alignment.End)) { CardQuickAdd(work, entry.id, quickAdd) }
         }
     }
 }
@@ -168,8 +158,7 @@ fun SharedEntryList(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    onReport: ((String) -> Unit)? = null,
-    reportable: (SharedEntryDto) -> Boolean = { true },
+    onOpen: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null,
     header: (LazyListScope.() -> Unit)? = null
 ) {
@@ -196,7 +185,7 @@ fun SharedEntryList(
                 showWork,
                 onAuthor,
                 onWork,
-                onReport.takeIf { reportable(entry) },
+                onOpen,
                 quickAdd
             )
             HorizontalDivider()

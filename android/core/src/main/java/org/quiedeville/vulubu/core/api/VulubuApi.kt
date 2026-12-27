@@ -99,6 +99,10 @@ interface VulubuApi {
         @Query("by") by: String
     ): List<RankingRow>
 
+    /** One entry I may read, as on the lists (404 when it is hidden from me). */
+    @GET("shared-entries/{id}/")
+    suspend fun sharedEntry(@Path("id") id: String): SharedEntryDto
+
     @GET("works/{id}/entries/")
     suspend fun workEntries(
         @Path("id") id: String,

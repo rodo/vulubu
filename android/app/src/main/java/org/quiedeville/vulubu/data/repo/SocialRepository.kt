@@ -23,6 +23,8 @@ class SocialRepository(
 
     suspend fun workEntries(workId: String, cursor: String?) = api.workEntries(workId, cursor)
 
+    suspend fun sharedEntry(id: String) = api.sharedEntry(id)
+
     suspend fun rankings(type: String, period: String, by: String) = api.rankings(type, period, by)
 
     suspend fun userEntries(pseudo: String, type: String?, cursor: String?) =
