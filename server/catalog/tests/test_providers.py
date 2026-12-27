@@ -19,7 +19,9 @@ class OpenLibraryTests(MockedProviders, TestCase):
         dune = results[0]
         self.assertEqual((dune.year, dune.people, dune.external_id), (1965, ['Frank Herbert'], 'OL893415W'))
         self.assertEqual(dune.details['openlibrary_id'], 'OL893415W')
-        self.assertIsNone(dune.details['isbn13'])  # an Open Library work has many editions
+        # A work has many editions: the ISBN-13 of the best one in the search language
+        self.assertEqual((dune.details['isbn13'], dune.details['isbn10']), ('9782266320481', '2266320483'))
+        self.assertIsNone(results[1].details['isbn13'])  # its best edition has no ISBN
         self.assertEqual(dune.details['publisher'], 'Chilton Books')
         self.assertEqual(dune.details['collection'], 'Dune Chronicles')  # series_name (issue #39)
         self.assertIsNone(results[1].details['collection'])
@@ -27,6 +29,8 @@ class OpenLibraryTests(MockedProviders, TestCase):
         request = self.http.calls[0].request
         self.assertIn('title=Dune', request.url)
         self.assertIn('author=Herbert', request.url)
+        self.assertIn('lang=fr', request.url)
+        self.assertIn('editions.isbn', request.url)
         self.assertTrue(request.headers['User-Agent'].startswith('vulubu/'))
 
     def test_search_by_isbn_keeps_the_isbn(self):
@@ -36,12 +40,22 @@ class OpenLibraryTests(MockedProviders, TestCase):
         self.assertEqual((book.details['isbn13'], book.details['isbn10']), ('9782070612758', '2070612759'))
         self.assertEqual(book.artwork_url, url('openlibrary_covers', '/b/isbn/9782070612758-L.jpg?default=false'))
 
+    def test_edition_isbn10_only_is_converted(self):
+        self.mock_json('openlibrary', '/search.json', {'docs': [{
+            'key': '/works/OL893415W', 'title': 'Dune',
+            'editions': {'docs': [{'key': '/books/OL1M', 'isbn': ['bad', '0441013597']}]},
+        }]})
+        [dune] = OpenLibraryProvider().search('Dune', language='en')
+        self.assertEqual(dune.details['isbn13'], '9780441013593')
+        self.assertEqual(dune.external_id, 'OL893415W')  # still the work, not the edition
+        self.assertIn('lang=en', self.http.calls[0].request.url)
+
     def test_answers_are_cached(self):
         self.mock_json('openlibrary', '/search.json', 'openlibrary_search_dune.json')
         OpenLibraryProvider().search('Dune')
         OpenLibraryProvider().search('DUNE')
         self.assertEqual(len(self.http.calls), 1)
-        self.assertTrue(LookupCache.objects.filter(provider='openlibrary', query_key='q:dune').exists())
+        self.assertTrue(LookupCache.objects.filter(provider='openlibrary', query_key='q:dune|lang:fr').exists())
 
     def test_404_means_no_result(self):
         self.mock_status('openlibrary', '/search.json', 404)

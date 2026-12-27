@@ -1,22 +1,38 @@
 """Book providers: Open Library, then Google Books."""
 from django.conf import settings
 
-from ..normalize import isbn13_to_10, is_valid_isbn13, to_isbn13
+from ..normalize import clean_isbn, isbn13_to_10, is_valid_isbn13, to_isbn13
 from .base import Candidate, Provider, clip, language_code, names, positive, strip_html, year_of
 
 OL_FIELDS = ','.join([
     'key', 'title', 'subtitle', 'author_name', 'first_publish_year', 'cover_i',
     'publisher', 'number_of_pages_median', 'edition_key', 'subject', 'series_name',
+    # The best edition of each work (Open Library ranks editions in `lang` first): its ISBN.
+    'editions', 'editions.key', 'editions.isbn', 'editions.language',
 ])
+
+
+def edition_isbn13(doc: dict) -> str | None:
+    """The ISBN-13 of the work's best edition (in the search language when there is one)."""
+    editions = (doc.get('editions') or {}).get('docs') or []
+    for edition in editions:
+        # An ISBN-13 as printed wins over one converted from an ISBN-10.
+        isbns = sorted(edition.get('isbn', []), key=lambda isbn: len(clean_isbn(isbn)) != 13)
+        found = next(filter(None, map(to_isbn13, isbns)), None)
+        if found:
+            return found
+    return None
 
 
 class OpenLibraryProvider(Provider):
     name = key = 'openlibrary'
     work_type = 'book'
 
-    def _search(self, query_key: str, params: dict, isbn13: str | None = None) -> list[Candidate]:
-        params = {**params, 'fields': OL_FIELDS, 'limit': settings.CATALOG_LOOKUP_MAX_RESULTS}
-        payload = self.fetch(query_key, '/search.json', params) or {}
+    def _search(self, query_key: str, params: dict, isbn13: str | None = None,
+                language: str = 'fr') -> list[Candidate]:
+        lang = language_code(language) or 'fr'
+        params = {**params, 'fields': OL_FIELDS, 'limit': settings.CATALOG_LOOKUP_MAX_RESULTS, 'lang': lang}
+        payload = self.fetch(f'{query_key}|lang:{lang}', '/search.json', params) or {}
         return [c for c in (self._candidate(doc, isbn13) for doc in payload.get('docs', [])) if c]
 
     def search(self, query, author=None, language='fr'):
@@ -25,17 +41,17 @@ class OpenLibraryProvider(Provider):
         if author:
             params['author'] = author
             key += f'|author:{author.lower()}'
-        return self._search(key, params)
+        return self._search(key, params, language=language)
 
     def search_isbn(self, isbn13, language='fr'):
-        return self._search(f'isbn:{isbn13}', {'q': f'isbn:{isbn13}'}, isbn13)
+        return self._search(f'isbn:{isbn13}', {'q': f'isbn:{isbn13}'}, isbn13, language)
 
     def details(self, external_id, language='fr'):
         # external_id: the Open Library work id ("OL45804W"), or "isbn:<13 digits>"
         if external_id.startswith('isbn:'):
             results = self.search_isbn(external_id[5:], language)
         else:
-            results = self._search(f'key:{external_id}', {'q': f'key:/works/{external_id}'})
+            results = self._search(f'key:{external_id}', {'q': f'key:/works/{external_id}'}, language=language)
         return results[0] if results else None
 
     def _candidate(self, doc: dict, isbn13: str | None) -> Candidate | None:
@@ -52,6 +68,9 @@ class OpenLibraryProvider(Provider):
             artwork = f"{covers}/b/id/{doc['cover_i']}-L.jpg?default=false"
         else:
             artwork = None
+        # Searched by ISBN: that edition. Else the best edition's ISBN, so the work
+        # has one (bookshop links, issue #42); the external id stays the work.
+        found = isbn13 or edition_isbn13(doc)
         publishers = names(doc.get('publisher', []), 1)
         # A story series as often as a publisher's collection (issue #39, decision 30).
         series = names(doc.get('series_name', []), 1)
@@ -60,8 +79,8 @@ class OpenLibraryProvider(Provider):
             external_id=f'isbn:{isbn13}' if isbn13 else work_key,
             title=title, year=year_of(doc.get('first_publish_year')),
             details={
-                'isbn13': isbn13,
-                'isbn10': isbn13_to_10(isbn13) if isbn13 else None,
+                'isbn13': found,
+                'isbn10': isbn13_to_10(found) if found else None,
                 'authors': names(doc.get('author_name', []), 10),
                 'publisher': clip(publishers[0], 200) if publishers else None,
                 'collection': clip(series[0], 200) if series else None,
