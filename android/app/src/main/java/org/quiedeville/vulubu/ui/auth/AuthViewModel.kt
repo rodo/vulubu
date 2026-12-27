@@ -1,5 +1,6 @@
 package org.quiedeville.vulubu.ui.auth
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,8 @@ data class AuthState(
     /** CPT-5: Credential Manager could not give a Google account. */
     val googleUnavailable: Boolean = false
 )
+
+private const val TAG = "VulubuAuth"
 
 class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
     private val _state = MutableStateFlow(AuthState())
@@ -51,16 +54,22 @@ class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
         val token = try {
             fetchToken()
         } catch (e: GoogleSignInUnavailable) {
+            Log.w(TAG, "Credential Manager gave no Google token", e)
             _state.update { it.copy(googleUnavailable = true) }
             return@run
-        } ?: return@run
+        } ?: return@run.also { Log.i(TAG, "Google sign-in cancelled") }
+        // Never log the token itself.
+        Log.i(TAG, "Google token received, calling the API")
         try {
             auth.googleSignIn(token)
         } catch (e: Exception) {
-            if ((UiError.from(e) as? UiError.Server)?.code == "pseudo_required") {
+            val error = UiError.from(e)
+            if ((error as? UiError.Server)?.code == "pseudo_required") {
+                Log.i(TAG, "New Google account: asking for a pseudo")
                 _state.update { it.copy(googleToken = token) }
                 return@run
             }
+            Log.w(TAG, "API refused the Google sign-in: $error", e)
             throw e
         }
     }
