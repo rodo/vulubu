@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -110,7 +112,16 @@ private fun SubmitButton(label: String, busy: Boolean, enabled: Boolean, onClick
         enabled = enabled && !busy,
         modifier = Modifier.fillMaxWidth().testTag("submit")
     ) {
-        if (busy) CircularProgressIndicator(Modifier.height(20.dp)) else Text(label)
+        if (busy) {
+            // Material's default is 40 dp with a 4 dp stroke: sized to the label line instead.
+            CircularProgressIndicator(
+                Modifier.size(20.dp).testTag("submit-progress"),
+                color = LocalContentColor.current,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Text(label)
+        }
     }
 }
 
