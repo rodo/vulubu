@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -16,8 +17,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +65,8 @@ fun EntryDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
-    onWork: ((String) -> Unit)? = null
+    onWork: ((String) -> Unit)? = null,
+    onRecommend: ((id: String, title: String) -> Unit)? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     Scaffold(
@@ -97,6 +101,19 @@ fun EntryDetailScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            // SOC-10: not for a work typed in offline that the server does not know yet.
+            if (item != null && onRecommend != null && item.work.syncState == "synced") {
+                Button(
+                    onClick = { onRecommend(item.work.id, item.work.title) },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp).testTag("recommend")
+                ) {
+                    Icon(Icons.Filled.Share, null)
+                    Text(stringResource(R.string.action_recommend), Modifier.padding(start = 8.dp))
+                }
+            }
         }
     ) { padding ->
         if (item == null) return@Scaffold

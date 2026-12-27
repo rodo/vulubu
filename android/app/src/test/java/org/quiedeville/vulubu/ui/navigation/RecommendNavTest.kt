@@ -23,6 +23,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.quiedeville.vulubu.core.api.RecommendRequest
+import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.repo.toEntity
 import org.quiedeville.vulubu.testing.TestEnv
 import org.quiedeville.vulubu.ui.add.BarcodeScanner
 import org.robolectric.annotation.Config
@@ -210,5 +212,37 @@ class RecommendNavTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodes(hasTestTag("recommendation-2")).fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    private fun myEntry(workId: String, workSync: String = "synced") = runBlocking {
+        env.db.works().upsert(env.api.works.getValue(workId).toEntity().copy(syncState = workSync))
+        env.db.entries().upsert(
+            EntryEntity("e1", workId, "book", "2026-12-01", syncState = "synced", updatedAt = "x")
+        )
+    }
+
+    @Test
+    fun myOwnEntryRecommendsItsWork() {
+        start {
+            api.following += "alice"
+            api.followers += "alice"
+        }
+        myEntry(dune)
+        runBlocking { navController.navigate(Routes.entry("e1")) }
+        waitForTag("recommend")
+        composeRule.onNodeWithTag("recommend").performClick()
+        waitForRoute(Routes.RECOMMEND)
+        waitForText("Recommend “Dune”")
+        waitForTag("friend-alice")
+        assertTrue("friends:$dune" in env.api.calls)
+    }
+
+    @Test
+    fun aWorkTheServerDoesNotKnowYetCannotBeRecommended() {
+        start()
+        myEntry(dune, workSync = "pending")
+        runBlocking { navController.navigate(Routes.entry("e1")) }
+        waitForTag("edit")
+        composeRule.onNodeWithTag("recommend").assertDoesNotExist()
     }
 }
