@@ -14,8 +14,8 @@ from vulubu import images
 
 from .models import (
     DETAILS_MODELS, DETAILS_RELATED_NAME, OPENING_ACT_FIELDS, OPENING_ACT_KINDS, STAGE_FIELDS, STAGE_KINDS,
-    Artwork, ArtworkStatus, BookDetails, NameSuggestion, Performance, ShowDetails, Venue, VideoDetails, Work, WorkType,
-    artwork_kind, work_prefetch,
+    Artwork, ArtworkStatus, BookDetails, NameSuggestion, Performance, ShowDetails, Source, Venue, VideoDetails, Work,
+    WorkType, artwork_kind, work_prefetch,
 )
 from .normalize import normalize_title
 from .providers import registry
@@ -105,6 +105,103 @@ def lookup(work_type: str, query: str | None = None, author: str | None = None,
             result.providers_failed = False
             break
     return result
+
+
+def search_local_shows(query: str, city: str, limit: int = 10) -> list[Work]:
+    """Catalogued shows whose title looks like `query` and with a performance in the town
+    (its name without case nor accents, or its INSEE code), among the best title matches."""
+    town = normalize_title(city)
+    shows = search_local(WorkType.SHOW, query, limit=SHOW_LOCAL_CANDIDATES)
+    return [work for work in shows
+            if any(p.venue.insee == city or normalize_title(p.venue.city or '') == town
+                   for p in work.performances.all())][:limit]
+
+
+SHOW_LOCAL_CANDIDATES = 50
+
+
+def lookup_show(query: str, city: str, language: str = 'fr') -> LookupResult:
+    """OEU-14: the local catalogue, then DATAtourisme, by a part of the title and a town. Each
+    DATAtourisme performance comes with the known venue at its place, if any (OEU-17)."""
+    result = LookupResult(local=search_local_shows(query, city, settings.CATALOG_LOOKUP_MAX_RESULTS))
+    for provider in registry.chain(WorkType.SHOW):
+        try:
+            candidates = provider.search_show(query, city, language)
+        except ProviderError as exc:
+            # Not retried during the request (rule 5): the local results answer alone.
+            logger.warning('show lookup failed at %s: %s', provider.key, exc)
+            result.providers_failed = True
+            continue
+        for candidate in candidates:
+            existing = find_existing(WorkType.SHOW, candidate.details)
+            candidate.work_id = existing.pk if existing else None
+            for performance in candidate.performances:
+                venue = _venue_at(performance['place'])
+                performance['venue_id'] = venue.pk if venue else None
+        result.external = candidates
+        result.provider = provider.name
+        result.providers_failed = False
+        break
+    return result
+
+
+def _venue_at(place: dict | None) -> Venue | None:
+    if not place or not place.get('insee') or place.get('latitude') is None:
+        return None
+    return nearby_venue(place['insee'], place['latitude'], place['longitude'])
+
+
+def claim_datatourisme(uuid: str, details: dict) -> dict | None:
+    """Issue #77: keep the DATAtourisme record a show form was filled from, once checked.
+
+    An already catalogued record needs no check: `create_work` returns its show. Otherwise
+    the record is read again (often from the cache of the search) and must be a show; then
+    its uuid and producer go into `details`, and the user's own values are kept. When
+    DATAtourisme cannot be reached, the show is created without it: nobody is blocked, and
+    a duplicate is merged from the admin. Returns the record, or None.
+    """
+    if find_existing(WorkType.SHOW, {'datatourisme_uuid': uuid}):
+        details['datatourisme_uuid'] = uuid
+        return None
+    provider = registry.by_source(WorkType.SHOW, Source.DATATOURISME)
+    if provider is None or not provider.is_configured():
+        return None
+    try:
+        record = provider.record(uuid)
+    except ProviderError as exc:
+        logger.warning('DATAtourisme record %s not checked: %s', uuid, exc)
+        return None
+    candidate = provider.candidate(record, 'fr') if record else None
+    if candidate is None:
+        logger.info('DATAtourisme record %s refused: not found or not a show', uuid)
+        return None
+    details['datatourisme_uuid'] = uuid
+    details['datatourisme_producer'] = candidate.details['datatourisme_producer']
+    return record
+
+
+def link_venues(work: Work, record: dict) -> None:
+    """Issue #77: a venue of the show without DATAtourisme record, in the town of the record's
+    place and 100 m away from it at most, keeps the record that gave its address."""
+    from .providers.shows import DatatourismeProvider
+
+    place = DatatourismeProvider.place(record)
+    uuid = record.get('uuid')
+    if not place or not place.get('insee') or place.get('latitude') is None or not uuid:
+        return
+    if Venue.objects.filter(datatourisme_uuid=uuid).exists():
+        return
+    for performance in work.performances.select_related('venue'):
+        venue = performance.venue
+        if (venue.datatourisme_uuid is None and venue.insee == place['insee'] and venue.latitude is not None
+                and distance_meters(venue.latitude, venue.longitude, place['latitude'], place['longitude'])
+                <= NEARBY_METERS):
+            try:
+                with transaction.atomic():
+                    Venue.objects.filter(pk=venue.pk, datatourisme_uuid__isnull=True).update(datatourisme_uuid=uuid)
+            except IntegrityError:
+                pass  # taken meanwhile by another venue
+            return
 
 
 def lookup_video(platform: str, video_id: str, language: str = 'fr') -> LookupResult:
@@ -551,7 +648,8 @@ def search_venues(query: str, city: str | None = None, limit: int = 10) -> list[
 VENUE_CANDIDATES = 200
 
 
-SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company')
+SHOW_FILLABLE = ('playwrights', 'directors', 'cast_members', 'performers', 'opening_acts', 'company', 'url')
+SHOW_TEXT_FIELDS = ('company', 'url')
 
 
 @transaction.atomic
@@ -566,8 +664,9 @@ def fill_show_details(user, work: Work, values: dict) -> Work:
         raise NotAllowed()
     details = ShowDetails.objects.select_for_update().filter(work=work).first() or ShowDetails(work=work)
     values = {name: values[name] for name in SHOW_FILLABLE if name in values}
-    if 'company' in values:
-        values['company'] = (values['company'] or '').strip() or None
+    for name in SHOW_TEXT_FIELDS:
+        if name in values:
+            values[name] = (values[name] or '').strip() or None
     if not user.is_staff:
         taken = sorted(name for name, value in values.items()
                        if value and getattr(details, name) and getattr(details, name) != value)
@@ -582,7 +681,7 @@ def fill_show_details(user, work: Work, values: dict) -> Work:
         if wrong:
             raise NotForKind(sorted(wrong))
     for name, value in values.items():
-        setattr(details, name, value if value is not None or name == 'company' else [])
+        setattr(details, name, value if value is not None or name in SHOW_TEXT_FIELDS else [])
     details.save()
     work.save(update_fields=['updated_at'])
     logger.info('show credits of %s filled by %s: %s', work.pk, user.pk, sorted(values))

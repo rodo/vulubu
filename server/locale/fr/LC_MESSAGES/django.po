@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:03+0100\n"
+"POT-Creation-Date: 2026-12-27 23:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -307,7 +307,7 @@ msgstr "libellé"
 msgid "bibliography tag"
 msgstr "tag de bibliographie"
 
-#: bibliographies/serializers.py:115 catalog/serializers.py:348
+#: bibliographies/serializers.py:115 catalog/serializers.py:380
 msgid "This field may not be blank."
 msgstr "Ce champ ne peut pas être vide."
 
@@ -441,7 +441,7 @@ msgstr "en cours"
 msgid "ended"
 msgstr "terminée"
 
-#: catalog/models.py:192 catalog/models.py:555
+#: catalog/models.py:192 catalog/models.py:559
 msgid "canceled"
 msgstr "annulée"
 
@@ -485,7 +485,7 @@ msgstr "plateforme"
 msgid "video id"
 msgstr "identifiant de la vidéo"
 
-#: catalog/models.py:273
+#: catalog/models.py:273 catalog/models.py:352 catalog/views.py:35
 msgid "URL"
 msgstr "URL"
 
@@ -553,7 +553,7 @@ msgstr "autre"
 msgid "kind"
 msgstr "genre"
 
-#: catalog/models.py:349 catalog/models.py:405 catalog/views.py:34
+#: catalog/models.py:349 catalog/models.py:409 catalog/views.py:34
 msgid "company"
 msgstr "compagnie"
 
@@ -561,155 +561,155 @@ msgstr "compagnie"
 msgid "duration (minutes)"
 msgstr "durée (minutes)"
 
-#: catalog/models.py:358
+#: catalog/models.py:360
 msgid "show details"
 msgstr "détails du spectacle"
 
-#: catalog/models.py:400
+#: catalog/models.py:404
 msgid "playwright"
 msgstr "auteur"
 
-#: catalog/models.py:401
+#: catalog/models.py:405
 msgid "director"
 msgstr "metteur en scène"
 
-#: catalog/models.py:402
+#: catalog/models.py:406
 msgid "cast member"
 msgstr "acteur"
 
-#: catalog/models.py:403
+#: catalog/models.py:407
 msgid "performer"
 msgstr "artiste"
 
-#: catalog/models.py:404
+#: catalog/models.py:408
 msgid "opening act"
 msgstr "première partie"
 
-#: catalog/models.py:419
+#: catalog/models.py:423
 msgid "role"
 msgstr "rôle"
 
-#: catalog/models.py:420 catalog/models.py:480
+#: catalog/models.py:424 catalog/models.py:484
 msgid "name"
 msgstr "nom"
 
-#: catalog/models.py:422
+#: catalog/models.py:426
 msgid "uses"
 msgstr "utilisations"
 
-#: catalog/models.py:424
+#: catalog/models.py:428
 msgid "hidden"
 msgstr "masqué"
 
-#: catalog/models.py:428
+#: catalog/models.py:432
 msgid "name suggestion"
 msgstr "nom proposé"
 
-#: catalog/models.py:429
+#: catalog/models.py:433
 msgid "name suggestions"
 msgstr "noms proposés"
 
-#: catalog/models.py:482
+#: catalog/models.py:486
 msgid "street address"
 msgstr "adresse"
 
-#: catalog/models.py:483
+#: catalog/models.py:487
 msgid "postal code"
 msgstr "code postal"
 
-#: catalog/models.py:484
+#: catalog/models.py:488
 msgid "city"
 msgstr "commune"
 
-#: catalog/models.py:485
+#: catalog/models.py:489
 msgid "INSEE code"
 msgstr "code INSEE"
 
-#: catalog/models.py:486
+#: catalog/models.py:490
 msgid "country"
 msgstr "pays"
 
-#: catalog/models.py:487
+#: catalog/models.py:491
 msgid "latitude"
 msgstr "latitude"
 
-#: catalog/models.py:488
+#: catalog/models.py:492
 msgid "longitude"
 msgstr "longitude"
 
-#: catalog/models.py:489
+#: catalog/models.py:493
 msgid "website"
 msgstr "site web"
 
-#: catalog/models.py:500
+#: catalog/models.py:504
 msgid "venue"
 msgstr "lieu"
 
-#: catalog/models.py:501
+#: catalog/models.py:505
 msgid "venues"
 msgstr "lieux"
 
-#: catalog/models.py:550
+#: catalog/models.py:554
 msgid "hall"
 msgstr "salle"
 
-#: catalog/models.py:551
+#: catalog/models.py:555
 msgid "date"
 msgstr "date"
 
-#: catalog/models.py:552
+#: catalog/models.py:556
 msgid "start time"
 msgstr "heure de début"
 
-#: catalog/models.py:553
+#: catalog/models.py:557
 msgid "end time"
 msgstr "heure de fin"
 
-#: catalog/models.py:554
+#: catalog/models.py:558
 msgid "time zone"
 msgstr "fuseau horaire"
 
-#: catalog/models.py:564
+#: catalog/models.py:568
 msgid "performance"
 msgstr "représentation"
 
-#: catalog/models.py:565
+#: catalog/models.py:569
 msgid "performances"
 msgstr "représentations"
 
-#: catalog/models.py:592
+#: catalog/models.py:596
 msgid "cover"
 msgstr "couverture"
 
-#: catalog/models.py:593
+#: catalog/models.py:597
 msgid "poster"
 msgstr "affiche"
 
-#: catalog/models.py:597 social/models.py:132
+#: catalog/models.py:601 social/models.py:132
 msgid "pending"
 msgstr "en attente"
 
-#: catalog/models.py:598
+#: catalog/models.py:602
 msgid "ok"
 msgstr "ok"
 
-#: catalog/models.py:599
+#: catalog/models.py:603
 msgid "none"
 msgstr "aucun"
 
-#: catalog/models.py:600
+#: catalog/models.py:604
 msgid "error"
 msgstr "erreur"
 
-#: catalog/models.py:635 catalog/models.py:636
+#: catalog/models.py:639 catalog/models.py:640
 msgid "artwork"
 msgstr "visuels"
 
-#: catalog/models.py:680
+#: catalog/models.py:684
 msgid "lookup cache entry"
 msgstr "entrée du cache de recherche"
 
-#: catalog/models.py:681
+#: catalog/models.py:685
 msgid "lookup cache"
 msgstr "cache de recherche"
 
@@ -729,91 +729,115 @@ msgstr "Identifiant IMDb non valide."
 msgid "Use ISO 3166-1 alpha-2 codes."
 msgstr "Utilisez des codes ISO 3166-1 alpha-2."
 
-#: catalog/serializers.py:100
+#: catalog/serializers.py:40
+msgid "Give an http:// or https:// address."
+msgstr "Donnez une adresse en http:// ou https://."
+
+#: catalog/serializers.py:103
 msgid "Must not be before the first year."
 msgstr "Ne doit pas précéder l'année de début."
 
-#: catalog/serializers.py:108 catalog/serializers.py:410
-#: catalog/serializers.py:440
+#: catalog/serializers.py:111 catalog/serializers.py:452
+#: catalog/serializers.py:493
 msgid "Invalid ISBN."
 msgstr "ISBN non valide."
 
-#: catalog/serializers.py:127 catalog/views.py:183
+#: catalog/serializers.py:130 catalog/views.py:210
 msgid "This field does not exist for this kind of show."
 msgstr "Ce champ n'existe pas pour ce genre de spectacle."
 
-#: catalog/serializers.py:197
+#: catalog/serializers.py:217
 msgid "Give both the latitude and the longitude, or neither."
 msgstr "Donnez la latitude et la longitude, ou aucune des deux."
 
 #
-#: catalog/serializers.py:237
+#: catalog/serializers.py:257
 msgid "Unknown time zone."
 msgstr "Fuseau horaire inconnu."
 
 #
 #
-#: catalog/serializers.py:267
+#: catalog/serializers.py:287
 msgid "Unknown venue."
 msgstr "Lieu inconnu."
 
-#: catalog/serializers.py:278
+#: catalog/serializers.py:298
 msgid "A time needs a date."
 msgstr "Une heure demande une date."
 
-#: catalog/serializers.py:280
+#: catalog/serializers.py:300
 msgid "An end time needs a start time."
 msgstr "Une heure de fin demande une heure de début."
 
-#: catalog/serializers.py:339
+#: catalog/serializers.py:371
 msgid "Use an ISO 639 code."
 msgstr "Utilisez un code ISO 639."
 
-#: catalog/serializers.py:353
+#: catalog/serializers.py:385
 msgid "Invalid year."
 msgstr "Année non valide."
 
-#: catalog/serializers.py:359
+#: catalog/serializers.py:391
 msgid "A video is added from its URL."
 msgstr "Une vidéo s’ajoute à partir de son URL."
 
-#: catalog/serializers.py:376 catalog/views.py:208
+#: catalog/serializers.py:403
+msgid "Only a show comes from DATAtourisme."
+msgstr "Seul un spectacle vient de DATAtourisme."
+
+#: catalog/serializers.py:411 catalog/views.py:235
 msgid "Only a show has performances."
 msgstr "Seul un spectacle a des représentations."
 
-#: catalog/serializers.py:380
+#: catalog/serializers.py:415
 msgid "A show needs at least one performance, with its venue."
 msgstr "Un spectacle demande au moins une représentation, avec son lieu."
 
-#: catalog/serializers.py:393
+#: catalog/serializers.py:428
 msgid "Two performances have the same id."
 msgstr "Deux représentations ont le même identifiant."
 
-#: catalog/serializers.py:425
+#: catalog/serializers.py:444
+msgid "A show is sent with its form."
+msgstr "Un spectacle s'envoie avec son formulaire."
+
+#: catalog/serializers.py:469
+msgid "Give a part of the title."
+msgstr "Donnez une partie du titre."
+
+#: catalog/serializers.py:471
+msgid "Give the town."
+msgstr "Donnez la ville."
+
+#: catalog/serializers.py:475
+msgid "Only shows are searched by town."
+msgstr "Seuls les spectacles se cherchent par ville."
+
+#: catalog/serializers.py:478
 msgid "Give the URL of the video."
 msgstr "Indiquez l’URL de la vidéo."
 
-#: catalog/serializers.py:429
+#: catalog/serializers.py:482
 msgid "Only YouTube, Vimeo and Dailymotion videos are supported."
 msgstr "Seules les vidéos YouTube, Vimeo et Dailymotion sont prises en charge."
 
-#: catalog/serializers.py:434
+#: catalog/serializers.py:487
 msgid "Only videos are found by URL."
 msgstr "Seules les vidéos se cherchent par URL."
 
-#: catalog/serializers.py:437
+#: catalog/serializers.py:490
 msgid "Only books have an ISBN."
 msgstr "Seuls les livres ont un ISBN."
 
-#: catalog/serializers.py:443
+#: catalog/serializers.py:496
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
-#: catalog/serializers.py:485
+#: catalog/serializers.py:568
 msgid "Give a publisher or a collection."
 msgstr "Indiquez un éditeur ou une collection."
 
-#: catalog/serializers.py:516
+#: catalog/serializers.py:606
 msgid "Give at least one credit."
 msgstr "Donnez au moins un nom."
 
@@ -837,67 +861,67 @@ msgstr "artistes"
 msgid "opening acts"
 msgstr "premières parties"
 
-#: catalog/views.py:109
+#: catalog/views.py:127
 msgid "The provider cannot be reached. Try again later."
 msgstr "Le fournisseur est injoignable. Réessayez plus tard."
 
-#: catalog/views.py:112
+#: catalog/views.py:130
 msgid "Not found at this provider."
 msgstr "Introuvable chez ce fournisseur."
 
-#: catalog/views.py:127
+#: catalog/views.py:154
 msgid "This id is already used by another work."
 msgstr "Cet identifiant est déjà utilisé par une autre œuvre."
 
-#: catalog/views.py:131
+#: catalog/views.py:158
 msgid "A performance id is already used by another show."
 msgstr ""
 "Un identifiant de représentation est déjà utilisé par un autre spectacle."
 
-#: catalog/views.py:157
+#: catalog/views.py:184
 msgid "Only a book has a publisher and a collection."
 msgstr "Seul un livre a un éditeur et une collection."
 
-#: catalog/views.py:160
+#: catalog/views.py:187
 msgid "Add this book to your list to complete it."
 msgstr "Ajoutez ce livre à votre liste pour le compléter."
 
-#: catalog/views.py:163 catalog/views.py:179
+#: catalog/views.py:190 catalog/views.py:206
 #, python-format
 msgid "Already filled in: %(fields)s. Report it if it is wrong."
 msgstr "Déjà renseigné : %(fields)s. Signalez-le si c'est faux."
 
-#: catalog/views.py:176
+#: catalog/views.py:203
 msgid "Add this show to your list to complete it."
 msgstr "Ajoutez ce spectacle à votre liste pour le compléter."
 
-#: catalog/views.py:223
+#: catalog/views.py:250
 msgid "This id is already used by another show."
 msgstr "Cet identifiant est déjà utilisé par un autre spectacle."
 
-#: catalog/views.py:247
+#: catalog/views.py:274
 msgid "Only who added this performance may change it."
 msgstr "Seule la personne qui a ajouté cette représentation peut la modifier."
 
-#: catalog/views.py:249
+#: catalog/views.py:276
 msgid "This show already has this performance."
 msgstr "Ce spectacle a déjà cette représentation."
 
-#: catalog/views.py:260
+#: catalog/views.py:287
 msgid "Only who added this performance may delete it."
 msgstr "Seule la personne qui a ajouté cette représentation peut la supprimer."
 
-#: catalog/views.py:262
+#: catalog/views.py:289
 msgid "A show keeps at least one performance."
 msgstr "Un spectacle garde au moins une représentation."
 
-#: catalog/views.py:280 catalog/views.py:330 social/views.py:120
+#: catalog/views.py:307 catalog/views.py:357 social/views.py:120
 msgid "Type at least 2 characters."
 msgstr "Saisissez au moins 2 caractères."
 
 #
 #
-#: catalog/views.py:327
+#: catalog/views.py:354
 msgid "Unknown role."
 msgstr "Rôle inconnu."
 

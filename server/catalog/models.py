@@ -348,6 +348,8 @@ class ShowDetails(BaseDetails):
     opening_acts = _text_array()
     company = models.TextField(_('company'), null=True, blank=True)
     duration_minutes = models.IntegerField(_('duration (minutes)'), null=True, blank=True)
+    # The URL of the show's page (organiser, agenda, ticketing), prefilled from DATAtourisme (#77).
+    url = models.TextField(_('URL'), null=True, blank=True)
     # Set by the server only (#77), never by the app: a client could otherwise claim
     # a DATAtourisme event and hijack its deduplication.
     datatourisme_uuid = models.UUIDField(null=True, blank=True, editable=False)
@@ -361,6 +363,8 @@ class ShowDetails(BaseDetails):
             models.CheckConstraint(condition=Q(kind__in=ShowKind.values), name='catalog_show_kind_valid'),
             models.CheckConstraint(condition=Q(company__length__lte=200), name='catalog_show_company_length'),
             models.CheckConstraint(condition=Q(duration_minutes__gt=0), name='catalog_show_duration_positive'),
+            models.CheckConstraint(condition=Q(url__regex=r'^https?://') & Q(url__length__lte=500),
+                                   name='catalog_show_url_format'),
             models.CheckConstraint(
                 condition=Q(datatourisme_producer__length__lte=200), name='catalog_show_producer_length',
             ),

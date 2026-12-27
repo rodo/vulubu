@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.13**, 2026-12-27 (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.14**, 2026-12-27 (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -357,6 +357,7 @@ CREATE TABLE catalog_show_details (
     opening_acts           text[] NOT NULL DEFAULT '{}',   -- premières parties
     company                text CHECK (char_length(company) <= 200),
     duration_minutes       integer CHECK (duration_minutes > 0),
+    url                    text CHECK (url ~ '^https?://' AND char_length(url) <= 500),   -- URL de la page du spectacle
     datatourisme_uuid      uuid,
     datatourisme_producer  text CHECK (char_length(datatourisme_producer) <= 200),   -- attribution (Licence Ouverte)
     FOREIGN KEY (work_id, work_type) REFERENCES catalog_work (id, type) ON DELETE CASCADE,
@@ -430,7 +431,8 @@ CREATE INDEX catalog_lookup_fetched_idx ON catalog_lookup_cache (fetched_at);   
 ```
 
 - Écriture par `INSERT … ON CONFLICT (work_type, provider, query_key) DO UPDATE`.
-- La purge des entrées de plus de 30 jours tourne chaque nuit. Pour DATAtourisme, la durée est de **24 heures** : une entrée plus ancienne est ignorée à la lecture et purgée la nuit (un agenda change vite). La durée est un réglage par fournisseur, pas une colonne.
+- La purge des entrées de plus de 30 jours tourne chaque nuit (tâche `purge_lookup_cache`). Pour DATAtourisme, la durée est de **24 heures** : une entrée plus ancienne est ignorée à la lecture et purgée la nuit (un agenda change vite). La durée est un réglage par fournisseur (`CATALOG_LOOKUP_CACHE_HOURS`), pas une colonne.
+- DATAtourisme (issue #77) : chaque fiche d'une recherche est aussi gardée seule (`record:<uuid>`), pour que la création du spectacle la relise sans nouvel appel. Après une réponse 429, une ligne `!paused` (`{"until": …}`) suspend les appels de tous les processus jusqu'à la fin de la pause (`Retry-After`, 1 heure par défaut) : le cache de Django, en mémoire, n'est pas partagé entre processus.
 - La table peut être déclarée `UNLOGGED` (perdue en cas de crash, sans conséquence pour un cache) si les écritures deviennent coûteuses. Ce n'est pas nécessaire en v1.
 
 ### 5.5 `catalog_venue` : les lieux des spectacles
@@ -448,7 +450,7 @@ CREATE TABLE catalog_venue (
     latitude           double precision CHECK (latitude BETWEEN -90 AND 90),
     longitude          double precision CHECK (longitude BETWEEN -180 AND 180),
     website            text CHECK (website ~ '^https://' AND char_length(website) <= 500),
-    datatourisme_uuid  uuid,                                    -- uuid de la fiche DATAtourisme qui a fourni l'adresse
+    datatourisme_uuid  uuid,                                    -- uuid de la fiche (d'événement) DATAtourisme qui a fourni l'adresse
     created_by_id      bigint REFERENCES accounts_user (id) ON DELETE SET NULL,
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
@@ -461,6 +463,7 @@ CREATE INDEX catalog_venue_created_by_idx ON catalog_venue (created_by_id);
 ```
 
 - Seul le **nom** est obligatoire : on doit pouvoir créer « Le Quartz » sans en connaître l'adresse.
+- L'API de DATAtourisme ne donne ni nom ni identifiant pour le lieu d'un événement, seulement son adresse et ses coordonnées. `datatourisme_uuid` est donc l'uuid de l'**événement** dont l'adresse a servi : posé par le serveur quand il vérifie un spectacle repris (issue #77), sur le lieu d'une représentation qui n'en a pas, dans la même commune et à 100 m au plus. Un lieu connu est retrouvé par sa position (`venues/nearby/`), pas par cet uuid.
 - Dédoublonnage : par `datatourisme_uuid` (index unique), puis par l'app sur `(insee, name_normalized)` avec confirmation de l'utilisateur, sans contrainte en base (deux salles homonymes peuvent exister dans une commune sans code INSEE connu).
 - Le lieu le plus proche (`venues/nearby/`, 100 m au plus dans la commune) se calcule par une distance approchée sur `latitude` et `longitude`, filtrée par `insee` : quelques lieux par commune, pas besoin de PostGIS.
 - Un lieu n'est **jamais supprimé** quand son créateur supprime son compte (`created_by_id` à `NULL`), ni tant qu'une représentation y a lieu (`ON DELETE RESTRICT`, § 5.6). Deux lieux en double se fusionnent depuis l'admin Django : les représentations passent au lieu conservé.

@@ -47,6 +47,9 @@ CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', '')
 OMDB_API_KEY = os.environ.get('OMDB_API_KEY', '')
 # Issue #17: duration and date of YouTube videos (optional: oEmbed alone without it).
 YOUTUBE_API_KEY = os.environ.get('YOUTUBE_API_KEY', '')
+# Issue #77: the shows of DATAtourisme (quota of 1,000 requests per hour for the key).
+DATATOURISME_API_KEY = os.environ.get('DATATOURISME_API_KEY', '')
+DATATOURISME_API_BASE_URL = os.environ.get('DATATOURISME_API_BASE_URL', 'https://api.datatourisme.fr/v1')
 
 # Throttle rates can be raised from the environment (load tests in CI).
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {  # noqa: F405

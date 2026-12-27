@@ -46,6 +46,9 @@ class Candidate:
     synopsis: str = ''
     details: dict = field(default_factory=dict)
     artwork_url: str | None = None
+    # A show (issue #77): its performances, each with its place, and a hint to name the venue.
+    performances: list = field(default_factory=list)
+    contact_name: str | None = None
 
     @property
     def people(self) -> list[str]:

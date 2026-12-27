@@ -87,6 +87,13 @@ class ShowConstraintTests(VulubuTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             self.venue.delete()
 
+    def test_show_url_format(self):
+        for url in ('ftp://x.fr', 'www.x.fr', 'https://' + 'x' * 500):
+            with self.subTest(url=url[:12]), self.assertRaises(IntegrityError), transaction.atomic():
+                make_show(title='Lien', url=url)
+        make_show(title='Lien', url='http://x.fr')
+        make_show(title='Lien sûr', url='https://x.fr')
+
     def test_venue_formats(self):
         for values in ({'postal_code': '2'}, {'insee': '2C001'}, {'country': 'fr'}, {'website': 'http://x.fr'},
                        {'latitude': 48.39}, {'name': ''}):
@@ -168,6 +175,16 @@ class ShowCreationTests(VulubuTestCase):
                                     format='json', **WITH_SHOWS)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data['errors']['performances'][0].code, 'not_a_show')
+
+    def test_url(self):
+        response = self.post(details={'kind': 'theatre', 'url': 'http://www.lequartz.com/feu'})
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['details']['url'], 'http://www.lequartz.com/feu')
+        for url in ('www.lequartz.com', 'javascript:alert(1)', 'https://' + 'x' * 500):
+            with self.subTest(url=url[:20]):
+                response = self.post(details={'kind': 'theatre', 'url': url})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('url', response.data['errors']['details'])
 
     def test_kind_rules(self):
         response = self.post(details={'kind': 'concert', 'directors': ['A'], 'opening_acts': ['B']})
@@ -368,6 +385,13 @@ class ShowCreditsTests(VulubuTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data['details']['cast_members'], ['A', 'B'])
         self.assertEqual(response.data['details']['company'], 'Cie')
+
+    def test_url_is_filled_like_a_credit(self):
+        make_entry(self.user, self.show)
+        self.assertEqual(self.patch({'url': 'x.fr'}).status_code, 400)
+        response = self.patch({'url': ' http://x.fr/feu '})
+        self.assertEqual(response.data['details']['url'], 'http://x.fr/feu')
+        self.assertEqual(self.patch({'url': 'https://autre.fr'}).data['code'], 'already_set')
 
     def test_a_user_fills_but_does_not_replace(self):
         make_entry(self.user, self.show)
