@@ -175,3 +175,29 @@ class EmptyAnswerTests(TestCase):
         self.age('old-found', 30)
         self.assertEqual(purge_lookup_cache(), 1)
         self.assertEqual(sorted(LookupCache.objects.values_list('query_key', flat=True)), ['new-empty', 'old-found'])
+
+
+class BackfillTests(TestCase):
+    """Migration 0009: the empty answers cached before 0008 are marked once."""
+
+    def test_old_empty_answers_are_marked(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        migration = import_module('catalog.migrations.0009_mark_empty_lookups')
+        for key, payload in (('none', {'docs': []}), ('404', NOT_FOUND), ('found', {'docs': [{}]}),
+                             ('omdb', {'Response': 'False'}), ('pause', {'until': 'x'})):
+            LookupCache.objects.create(work_type='book', provider='openlibrary', query_key=key, payload=payload)
+        migration.mark_empty(apps, None)
+        self.assertEqual(sorted(LookupCache.objects.filter(empty=True).values_list('query_key', flat=True)),
+                         ['404', 'none', 'omdb'])
+
+    def test_the_frozen_copy_matches_the_code(self):
+        from importlib import import_module
+
+        migration = import_module('catalog.migrations.0009_mark_empty_lookups')
+        for payload in (NOT_FOUND, [], {'docs': []}, {'totalItems': 0}, {'Response': 'False'}, {'records': []},
+                        {'docs': [{}]}, [{}], {'id': 1}):
+            with self.subTest(payload):
+                self.assertEqual(migration.is_empty(payload), is_empty(payload))
