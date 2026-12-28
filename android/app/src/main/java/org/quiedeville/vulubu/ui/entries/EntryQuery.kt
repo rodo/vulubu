@@ -2,6 +2,11 @@ package org.quiedeville.vulubu.ui.entries
 
 import java.text.Collator
 import java.util.Locale
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import org.quiedeville.vulubu.core.api.VulubuJson
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.core.model.WorkType
@@ -18,7 +23,9 @@ data class EntryQuery(
     val tag: String? = null,
     val status: EntryStatus? = null,
     val minObjective: Int = 0,
-    val minPersonal: Int = 0
+    val minPersonal: Int = 0,
+    /** Issue #24: books of this form only. */
+    val bookKind: BookKind? = null
 ) {
     val filterCount: Int
         get() = listOf(
@@ -26,7 +33,8 @@ data class EntryQuery(
             tag != null,
             status != null,
             minObjective > 0,
-            minPersonal > 0
+            minPersonal > 0,
+            bookKind != null
         ).count {
             it
         }
@@ -44,7 +52,8 @@ data class EntryQuery(
                 (status == null || e.status == status.apiValue) &&
                 // Not rated is not 0: it only passes when no minimum is asked.
                 (minObjective == 0 || (e.ratingObjective ?: -1) >= minObjective) &&
-                (minPersonal == 0 || (e.ratingPersonal ?: -1) >= minPersonal)
+                (minPersonal == 0 || (e.ratingPersonal ?: -1) >= minPersonal) &&
+                (bookKind == null || bookKindOf(item) == bookKind)
         }
         // Newest first as the tie-break of every sort: by end date, or by
         // creation date (in the UUID v7) for an entry without end date (CLA-1).
@@ -78,6 +87,21 @@ data class EntryQuery(
     }
 
     companion object {
+        /** Issue #24: the form of a book's entry, read from the details kept locally. */
+        fun bookKindOf(item: EntryWithWork): BookKind? {
+            if (item.entry.workType != WorkType.BOOK.apiValue) return null
+            val details = runCatching {
+                VulubuJson.decodeFromString(JsonObject.serializer(), item.work.detailsJson)
+            }.getOrNull() ?: return null
+            return BookKind.fromApiValue((details["kind"] as? JsonPrimitive)?.contentOrNull)
+        }
+
+        /** The forms of my books, in the list's order, for the form filter. */
+        fun bookKinds(entries: List<EntryWithWork>): List<BookKind> {
+            val found = entries.mapNotNull(::bookKindOf).toSet()
+            return BookKind.entries.filter { it in found }
+        }
+
         /** Years of the entries, newest first, for the year filter. */
         fun years(entries: List<EntryWithWork>): List<Int> = entries.mapNotNull {
             it.entry.finishedOn?.take(4)?.toIntOrNull()

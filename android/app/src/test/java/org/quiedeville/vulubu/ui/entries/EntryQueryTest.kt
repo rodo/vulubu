@@ -3,6 +3,7 @@ package org.quiedeville.vulubu.ui.entries
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.local.EntryEntity
@@ -109,5 +110,25 @@ class EntryQueryTest {
         )
         assertEquals(listOf(2026, 2025), EntryQuery.years(list))
         assertEquals(EntryStatus.PLANNED.apiValue, planned.entry.status)
+    }
+
+    /** Issue #24: the form filter, read from the details kept on the phone. */
+    @Test
+    fun bookKindFilter() {
+        fun book(id: String, details: String) = EntryWithWork(
+            EntryEntity(id, "w$id", "book", "2026-01-0$id", "finished", 3, 3),
+            WorkEntity("w$id", "book", "Livre $id", detailsJson = details),
+            emptyList()
+        )
+        val books = listOf(
+            book("1", """{"kind":"essay"}"""),
+            book("2", """{"kind":"novel"}"""),
+            book("3", "{}"),
+            book("4", """{"kind":"novel"}""")
+        ) + all
+        assertEquals(listOf(BookKind.NOVEL, BookKind.ESSAY), EntryQuery.bookKinds(books))
+        val novels = EntryQuery(bookKind = BookKind.NOVEL)
+        assertEquals(listOf("4", "2"), novels.apply(books, Locale.FRENCH).map { it.entry.id })
+        assertEquals(1, novels.filterCount)
     }
 }

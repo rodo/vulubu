@@ -27,7 +27,7 @@ def user_language(user) -> str:
 
 # Issue #39: the names of the fields a reader may fill, as the app shows them.
 FILL_LABELS = {
-    'publisher': gettext_lazy('publisher'), 'collection': gettext_lazy('collection'),
+    'publisher': gettext_lazy('publisher'), 'collection': gettext_lazy('collection'), 'kind': gettext_lazy('form'),
     # OEU-18: the credits of a show.
     'playwrights': gettext_lazy('playwrights'), 'directors': gettext_lazy('directors'),
     'cast_members': gettext_lazy('cast'), 'performers': gettext_lazy('performers'),

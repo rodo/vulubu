@@ -65,11 +65,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.VulubuJson
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.Rating
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.ui.common.BookKindPicker
 import org.quiedeville.vulubu.ui.common.PlatformBadge
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
@@ -161,7 +163,18 @@ fun EntryListScreen(
                 tabs.forEach { type ->
                     Tab(
                         selected = query.type == type,
-                        onClick = { onQuery { it.copy(type = type) } },
+                        // A book form filter only makes sense with books in the list.
+                        onClick = {
+                            onQuery {
+                                it.copy(
+                                    type = type,
+                                    bookKind = it.bookKind.takeIf {
+                                        type == null ||
+                                            type == WorkType.BOOK
+                                    }
+                                )
+                            }
+                        },
                         text = { Text(stringResource(type?.pluralLabel() ?: R.string.type_all)) }
                     )
                 }
@@ -191,7 +204,13 @@ fun EntryListScreen(
 
     if (filters) {
         ModalBottomSheet(onDismissRequest = { filters = false }) {
-            FilterSheet(query, EntryQuery.years(state.all), state.tags, onQuery)
+            FilterSheet(
+                query,
+                EntryQuery.years(state.all),
+                state.tags,
+                EntryQuery.bookKinds(state.all),
+                onQuery
+            )
         }
     }
 }
@@ -308,6 +327,7 @@ private fun FilterSheet(
     query: EntryQuery,
     years: List<Int>,
     tags: List<String>,
+    bookKinds: List<BookKind>,
     onQuery: ((EntryQuery) -> EntryQuery) -> Unit
 ) {
     Column(
@@ -376,6 +396,16 @@ private fun FilterSheet(
                     }, { Text(tag) })
                 }
             }
+        }
+        // Issue #24: the forms of my books, for the books tab and "All".
+        if (bookKinds.isNotEmpty() && (query.type == null || query.type == WorkType.BOOK)) {
+            Text(
+                stringResource(R.string.filter_book_kind),
+                style = MaterialTheme.typography.titleSmall
+            )
+            BookKindPicker(query.bookKind, { kind ->
+                onQuery { it.copy(bookKind = kind) }
+            }, kinds = bookKinds)
         }
         MinRating(RatingKind.OBJECTIVE, query.minObjective) { v ->
             onQuery { it.copy(minObjective = v) }

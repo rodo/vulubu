@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,9 +32,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.Year
 import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.Isbn
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.ManualWork
+import org.quiedeville.vulubu.ui.common.BookKindPicker
 import org.quiedeville.vulubu.ui.common.label
 
 /** OEU-4: a work not found anywhere, typed with the fields of its type. */
@@ -55,6 +58,7 @@ fun ManualWorkScreen(
     var isbn by rememberSaveable { mutableStateOf("") }
     var publisher by rememberSaveable { mutableStateOf("") }
     var collection by rememberSaveable { mutableStateOf("") }
+    var bookKind by rememberSaveable { mutableStateOf<BookKind?>(null) }
     var number by rememberSaveable { mutableStateOf("") }
 
     val yearValue = year.toIntOrNull()
@@ -166,6 +170,12 @@ fun ManualWorkScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("manual-collection")
                 )
+                // Issue #24
+                Text(
+                    stringResource(R.string.field_book_kind),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                BookKindPicker(bookKind, { bookKind = it })
             }
             val numberLabel = when (type) {
                 WorkType.BOOK -> R.string.field_page_count
@@ -193,6 +203,7 @@ fun ManualWorkScreen(
                             isbn13 = isbn13,
                             publisher = publisher.takeIf { type == WorkType.BOOK },
                             collection = collection.takeIf { type == WorkType.BOOK },
+                            bookKind = bookKind.takeIf { type == WorkType.BOOK },
                             pageCount = numberValue.takeIf { type == WorkType.BOOK },
                             runtimeMinutes = numberValue.takeIf { type == WorkType.FILM },
                             seasonCount = numberValue.takeIf { type == WorkType.SERIES }

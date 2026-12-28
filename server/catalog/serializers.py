@@ -8,7 +8,7 @@ from rest_framework import serializers
 from vulubu.images import media_url
 
 from .models import (
-    DEFAULT_TIMEZONE, DETAILS_MODELS, OPENING_ACT_FIELDS, OPENING_ACT_KINDS, STAGE_FIELDS, STAGE_KINDS,
+    BookKind, DEFAULT_TIMEZONE, DETAILS_MODELS, OPENING_ACT_FIELDS, OPENING_ACT_KINDS, STAGE_FIELDS, STAGE_KINDS,
     VENUE_INSEE_REGEX, VENUE_POSTAL_CODE_REGEX, Performance, Source, Venue, Work, WorkType,
 )
 from .normalize import isbn13_to_10, to_isbn13
@@ -556,16 +556,18 @@ class WorkStatsSerializer(serializers.Serializer):
 class _BookFillValues(serializers.Serializer):
     publisher = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=200)
     collection = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=200)
+    # Issue #24: the form, under the same rule.
+    kind = serializers.ChoiceField(choices=BookKind.choices, required=False, allow_blank=True, allow_null=True)
 
 
 class BookDetailsFillSerializer(serializers.Serializer):
-    """Issue #39: PATCH works/{id}/ — only the publisher and the collection of a book."""
+    """Issue #39: PATCH works/{id}/ — only the publisher, the collection and the form of a book."""
 
     details = _BookFillValues()
 
     def validate_details(self, value):
         if not value:
-            raise serializers.ValidationError(_('Give a publisher or a collection.'), code='empty')
+            raise serializers.ValidationError(_('Give a publisher, a collection or a form.'), code='empty')
         return value
 
 

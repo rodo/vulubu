@@ -299,8 +299,8 @@
     <string name="field_collection">Collection</string>
     <string name="detail_publisher">Publisher: %1$s</string>
     <string name="detail_collection">Collection: %1$s</string>
-    <string name="book_publishing_missing">Publisher and collection unknown</string>
-    <string name="book_details_title">Complete publisher and collection</string>
+    <string name="book_publishing_missing">Publisher, collection and form unknown</string>
+    <string name="book_details_title">Complete the book</string>
     <string name="book_details_rule">You can fill in what is missing. A value already filled in is changed by the moderators: report it if it is wrong.</string>
     <string name="action_report_wrong_info">Report wrong information</string>
     <string name="report_reason_wrong_info">Wrong information</string>
@@ -391,4 +391,24 @@
     <string name="show_details_title">Complete the show</string>
     <string name="show_details_rule">Only the empty fields can be filled in. A wrong value? Report it: the moderators will correct it.</string>
     <string name="performance_add_rule">A performance of this show in another venue or on another date. It is shared with everyone.</string>
+    <!-- Book form (issue #24) -->
+    <string name="field_book_kind">Form</string>
+    <string name="detail_book_kind">Form: %1$s</string>
+    <string name="filter_book_kind">Form</string>
+    <string name="book_kind_novel">Novel</string>
+    <string name="book_kind_short_stories">Short stories</string>
+    <string name="book_kind_novella">Novella</string>
+    <string name="book_kind_poetry">Poetry</string>
+    <string name="book_kind_theatre">Play</string>
+    <string name="book_kind_tale">Tale</string>
+    <string name="book_kind_comic">Comic</string>
+    <string name="book_kind_manga">Manga</string>
+    <string name="book_kind_essay">Essay</string>
+    <string name="book_kind_biography">Biography</string>
+    <string name="book_kind_memoir">Memoir</string>
+    <string name="book_kind_narrative">Narrative non-fiction</string>
+    <string name="book_kind_diary_letters">Diary or letters</string>
+    <string name="book_kind_reference">Non-fiction</string>
+    <string name="book_kind_practical">How-to</string>
+    <string name="book_kind_other">Other</string>
 </resources>

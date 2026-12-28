@@ -404,7 +404,7 @@ def fetch_artwork(work_id, language: str = 'fr') -> tuple[str, int | None]:
 
 # ── Publisher and collection of a book (issue #39) ────────────────
 
-BOOK_FILLABLE = ('publisher', 'collection')
+BOOK_FILLABLE = ('publisher', 'collection', 'kind')
 
 
 class NotABook(Exception):
