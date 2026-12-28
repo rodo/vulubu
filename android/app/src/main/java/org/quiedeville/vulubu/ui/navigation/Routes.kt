@@ -22,6 +22,8 @@ object Routes {
     const val REPORT =
         "report?pseudo={pseudo}&entry={entry}&recommendation={recommendation}&work={work}"
     const val BOOK_DETAILS = "work/{id}/book-details"
+    const val SHOW_DETAILS = "work/{id}/show-details"
+    const val ADD_PERFORMANCE = "work/{id}/add-performance"
     const val INBOX = "recommendations"
     const val RECOMMEND = "work/{id}/recommend?title={title}"
 
@@ -62,4 +64,6 @@ object Routes {
     fun reportWork(id: String) = "report?work=$id"
 
     fun bookDetails(id: String) = "work/$id/book-details"
+    fun showDetails(id: String) = "work/$id/show-details"
+    fun addPerformance(id: String) = "work/$id/add-performance"
 }

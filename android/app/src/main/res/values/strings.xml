@@ -379,4 +379,16 @@
     <string name="datatourisme_source">Data: DATAtourisme</string>
     <string name="datatourisme_license">Licence Ouverte</string>
     <string name="venue_use_contact">Use “%1$s”</string>
+    <string name="about_datatourisme">Show data from DATAtourisme, under the Licence Ouverte (Etalab).</string>
+    <string name="credit_playwrights">Written by %1$s</string>
+    <string name="credit_directors">Directed by %1$s</string>
+    <string name="credit_cast">With %1$s</string>
+    <string name="credit_performers">Performers: %1$s</string>
+    <string name="credit_opening_acts">Opening act: %1$s</string>
+    <string name="credit_company">Company: %1$s</string>
+    <string name="show_page_link">The show\'s page</string>
+    <string name="performance_seen">%1$s (seen)</string>
+    <string name="show_details_title">Complete the show</string>
+    <string name="show_details_rule">Only the empty fields can be filled in. A wrong value? Report it: the moderators will correct it.</string>
+    <string name="performance_add_rule">A performance of this show in another venue or on another date. It is shared with everyone.</string>
 </resources>

@@ -138,4 +138,28 @@ class ShowRepositoryTest {
         assertEquals(form, shows.takeDraft())
         assertEquals(null, shows.takeDraft())
     }
+
+    @Test
+    fun aPerformanceAddedOnlineCreatesItsNewVenueFirst() = runTest {
+        env.api.addVenue("v0", "Le Quartz")
+        val show = "01940000-0000-7000-8000-0000000000e1"
+        env.api.addShow(show, venueId = "v0", performanceIds = arrayOf("p0"))
+        val form = PerformanceForm(venue = VenueChoice.new("La Carène").copy(city = "Brest"))
+        shows.addPerformance(show, form)
+        val calls = env.api.calls.filter {
+            it.startsWith("createVenue") ||
+                it.startsWith("addPerformance")
+        }
+        assertEquals(listOf("createVenue:${form.venue!!.id}", "addPerformance:${form.id}"), calls)
+        // The show stored again, with both performances, all synced.
+        val stored = env.db.performances().ofWork(show)
+        assertEquals(setOf("p0", form.id), stored.map { it.id }.toSet())
+        assertTrue(stored.all { it.syncState == "synced" })
+        // A known venue is not created again.
+        shows.addPerformance(
+            show,
+            PerformanceForm(venue = VenueChoice.known(env.api.venues.getValue("v0")))
+        )
+        assertEquals(1, env.api.calls.count { it.startsWith("createVenue") })
+    }
 }

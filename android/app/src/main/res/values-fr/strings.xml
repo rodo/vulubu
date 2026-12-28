@@ -390,4 +390,16 @@
     <string name="datatourisme_source">Données : DATAtourisme</string>
     <string name="datatourisme_license">Licence Ouverte</string>
     <string name="venue_use_contact">Utiliser « %1$s »</string>
+    <string name="about_datatourisme">Données des spectacles issues de DATAtourisme, sous Licence Ouverte (Etalab).</string>
+    <string name="credit_playwrights">Texte : %1$s</string>
+    <string name="credit_directors">Mise en scène : %1$s</string>
+    <string name="credit_cast">Avec %1$s</string>
+    <string name="credit_performers">Artistes : %1$s</string>
+    <string name="credit_opening_acts">Première partie : %1$s</string>
+    <string name="credit_company">Compagnie : %1$s</string>
+    <string name="show_page_link">Page du spectacle</string>
+    <string name="performance_seen">%1$s (vu)</string>
+    <string name="show_details_title">Compléter le spectacle</string>
+    <string name="show_details_rule">Seuls les champs vides peuvent être remplis. Une valeur erronée ? Signalez-la : les modérateurs la corrigeront.</string>
+    <string name="performance_add_rule">Une représentation de ce spectacle dans un autre lieu ou à une autre date. Elle est visible de tous.</string>
 </resources>

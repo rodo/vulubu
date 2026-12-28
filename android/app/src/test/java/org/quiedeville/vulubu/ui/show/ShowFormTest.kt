@@ -191,3 +191,34 @@ class ShowFormFromCandidateTest {
         assertEquals(setOf(ShowProblem.VENUE_MISSING), form.problems)
     }
 }
+
+/** Issue #80: the order of the performances on screens 5, 6 and 11. */
+class PerformanceLineTest {
+    private fun line(id: String, date: String?, time: String? = null) = PerformanceLine(
+        id,
+        "Le Quartz",
+        "Brest",
+        null,
+        date?.let(LocalDate::parse),
+        time?.let(LocalTime::parse),
+        null,
+        false
+    )
+
+    @Test
+    fun upcomingFirstThenThePastThenTheUndated() {
+        val today = LocalDate.of(2027, 1, 10)
+        val lines = listOf(
+            line("old", "2026-12-01"),
+            line("none", null),
+            line("late", "2027-02-01"),
+            line("soon-evening", "2027-01-10", "20:30"),
+            line("soon-afternoon", "2027-01-10", "15:00"),
+            line("recent", "2027-01-09")
+        )
+        assertEquals(
+            listOf("soon-afternoon", "soon-evening", "late", "recent", "old", "none"),
+            PerformanceLine.ordered(lines, today).map { it.id }
+        )
+    }
+}

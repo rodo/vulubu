@@ -39,6 +39,7 @@ import org.quiedeville.vulubu.core.api.RegisterRequest
 import org.quiedeville.vulubu.core.api.ReportRequest
 import org.quiedeville.vulubu.core.api.SharedEntryDto
 import org.quiedeville.vulubu.core.api.SharedEntryPage
+import org.quiedeville.vulubu.core.api.ShowDetailsFill
 import org.quiedeville.vulubu.core.api.SyncPage
 import org.quiedeville.vulubu.core.api.TokenPair
 import org.quiedeville.vulubu.core.api.UserSummary
@@ -267,6 +268,18 @@ class FakeApi : VulubuApi {
         val details = work.details.toMutableMap()
         body.details.publisher?.let { details.putIfAbsent("publisher", JsonPrimitive(it)) }
         body.details.collection?.let { details.putIfAbsent("collection", JsonPrimitive(it)) }
+        return work.copy(details = JsonObject(details)).also { works[id] = it }
+    }
+
+    val showFills = mutableListOf<Pair<String, ShowDetailsFill>>()
+
+    /** OEU-18: the server fills only the empty fields of a show. */
+    override suspend fun fillShowDetails(id: String, body: ShowDetailsFill): WorkDto {
+        calls += "fillShow:$id"
+        showFills += id to body
+        val work = works[id] ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+        val details = work.details.toMutableMap()
+        body.details.forEach { (k, v) -> details.putIfAbsent(k, v) }
         return work.copy(details = JsonObject(details)).also { works[id] = it }
     }
 

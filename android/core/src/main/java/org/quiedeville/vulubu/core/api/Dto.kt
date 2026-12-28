@@ -242,6 +242,13 @@ data class BookDetailsFill(val details: Values) {
 }
 
 @OptIn(ExperimentalSerializationApi::class)
+/**
+ * OEU-18: PATCH works/{id}/ for a show in my list — only its empty fields: names of a role,
+ * `company`, `url`. A field left out is not sent.
+ */
+@Serializable
+data class ShowDetailsFill(val details: JsonObject)
+
 @Serializable
 data class ManualWorkRequest(
     val id: String,

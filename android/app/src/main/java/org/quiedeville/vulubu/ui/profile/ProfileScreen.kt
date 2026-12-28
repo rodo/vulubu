@@ -268,7 +268,8 @@ fun ProfileScreen(
                     R.string.about_tvmaze,
                     R.string.about_openlibrary,
                     R.string.about_googlebooks,
-                    R.string.about_omdb
+                    R.string.about_omdb,
+                    R.string.about_datatourisme
                 ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
             }
             AccountFooter(versionName, onLogout)

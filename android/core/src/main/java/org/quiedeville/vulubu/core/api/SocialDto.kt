@@ -30,6 +30,8 @@ data class SharedEntryDto(
     val medium: String? = null,
     @SerialName("language_version") val languageVersion: String? = null,
     @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
+    /** Issue #80: the performance seen, one of `work.performances`. */
+    @SerialName("performance_id") val performanceId: String? = null,
     @SerialName("created_at") val createdAt: String
 )
 
