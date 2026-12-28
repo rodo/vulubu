@@ -73,6 +73,10 @@ import org.quiedeville.vulubu.ui.recommend.RecommendScreen
 import org.quiedeville.vulubu.ui.recommend.RecommendViewModel
 import org.quiedeville.vulubu.ui.shared.SharedEntryScreen
 import org.quiedeville.vulubu.ui.shared.SharedEntryViewModel
+import org.quiedeville.vulubu.ui.show.AddPerformanceScreen
+import org.quiedeville.vulubu.ui.show.AddPerformanceViewModel
+import org.quiedeville.vulubu.ui.show.ShowDetailsScreen
+import org.quiedeville.vulubu.ui.show.ShowDetailsViewModel
 import org.quiedeville.vulubu.ui.show.ShowFormScreen
 import org.quiedeville.vulubu.ui.show.ShowFormViewModel
 import org.quiedeville.vulubu.ui.stats.StatsScreen
@@ -360,7 +364,59 @@ private fun AppNavHost(
                     work?.let { navController.navigate(Routes.recommend(it.id, it.title)) }
                 },
                 onCompleteBook = { navController.navigate(Routes.bookDetails(id)) },
-                onReportInfo = { navController.navigate(Routes.reportWork(id)) }
+                onReportInfo = { navController.navigate(Routes.reportWork(id)) },
+                onCompleteShow = { navController.navigate(Routes.showDetails(id)) },
+                onAddPerformance = { navController.navigate(Routes.addPerformance(id)) }
+            )
+        }
+        composable(
+            Routes.SHOW_DETAILS,
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val vm = viewModel { ShowDetailsViewModel(container.catalog, container.shows, id) }
+            val state by vm.state.collectAsState()
+            LaunchedEffect(state.saved) {
+                if (state.saved) {
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        BOOK_COMPLETED,
+                        true
+                    )
+                    navController.popBackStack()
+                }
+            }
+            ShowDetailsScreen(
+                state,
+                suggestNames = vm::suggestNames,
+                onSave = vm::save,
+                onReport = { navController.navigate(Routes.reportWork(id)) },
+                onRetry = vm::load,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            Routes.ADD_PERFORMANCE,
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val vm = viewModel { AddPerformanceViewModel(container.shows, id) }
+            val state by vm.state.collectAsState()
+            LaunchedEffect(state.done) {
+                if (state.done) {
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        BOOK_COMPLETED,
+                        true
+                    )
+                    navController.popBackStack()
+                }
+            }
+            AddPerformanceScreen(
+                state,
+                onEdit = vm::edit,
+                onEditVenue = vm::editVenue,
+                searchVenues = vm::searchVenues,
+                onSave = vm::save,
+                onBack = { navController.popBackStack() }
             )
         }
         composable(
@@ -728,6 +784,11 @@ private fun AppNavHost(
             val id = entry.arguments?.getString("id").orEmpty()
             val item by container.entries.observe(id).collectAsState(initial = null)
             val scope = rememberCoroutineScope()
+            val shownWork = item?.work?.id
+            val performances by remember(shownWork) {
+                shownWork?.let(container.shows::observePerformances)
+                    ?: kotlinx.coroutines.flow.flowOf(emptyList())
+            }.collectAsState(initial = emptyList())
             // The work as the server has it now (completed since it was saved); Room updates the
             // screen. Offline, the local copy stays.
             val workId = item?.work?.id
@@ -755,13 +816,17 @@ private fun AppNavHost(
                 onRecommend = { workId, title ->
                     navController.navigate(Routes.recommend(workId, title))
                 },
-                onCompleteBook = { navController.navigate(Routes.bookDetails(it)) }
+                onCompleteBook = { navController.navigate(Routes.bookDetails(it)) },
+                performances = performances,
+                onCompleteShow = { navController.navigate(Routes.showDetails(it)) },
+                onAddPerformance = { navController.navigate(Routes.addPerformance(it)) }
             )
         }
     }
 }
 
-/** Issue #39: set on the work page's entry when the next screen completed the book. */
+/** Issues #39 and #80: set on the work page's entry when the next screen completed the work
+ * (a book's publisher, a show's credits or a new performance): the page reloads it. */
 private const val BOOK_COMPLETED = "book_completed"
 
 /** SOC-9: the quick-add of the feed, user and work pages; Edit opens the entry form. */

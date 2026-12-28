@@ -9,9 +9,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.quiedeville.vulubu.core.api.CandidateDto
+import org.quiedeville.vulubu.core.api.PerformanceDto
+import org.quiedeville.vulubu.core.api.ShowDetailsFill
 import org.quiedeville.vulubu.core.api.VenueDto
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
+import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.ShowRole
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Uuid7
@@ -21,6 +24,7 @@ import org.quiedeville.vulubu.data.local.PerformanceWithVenue
 import org.quiedeville.vulubu.data.local.VenueEntity
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.local.WorkEntity
+import org.quiedeville.vulubu.ui.show.PerformanceForm
 import org.quiedeville.vulubu.ui.show.ShowForm
 import org.quiedeville.vulubu.ui.show.VenueChoice
 
@@ -125,6 +129,49 @@ class ShowRepository(
         }
         requestSync()
         return id
+    }
+
+    /**
+     * OEU-18: a performance added to a show already on the server, online only: its venue
+     * first when new, then the performance; the show comes back with all its performances.
+     * Returns the performance as the server has it (`code = already_exists` for a duplicate).
+     */
+    suspend fun addPerformance(workId: String, form: PerformanceForm): PerformanceDto {
+        val venue = form.venue!!.toEntity()
+        if (form.venue.known.not()) api.createVenue(venue.toWrite())
+        val performance = PerformanceEntity(
+            id = form.id,
+            workId = workId,
+            venueId = venue.id,
+            hall = form.hall.trim().takeIf { it.isNotEmpty() },
+            startsOn = form.date?.toString(),
+            startsAt = form.startsAt?.toString()?.let(::withSeconds),
+            endsAt = form.endsAt?.toString()?.let(::withSeconds),
+            timezone = form.timezone ?: ZoneId.systemDefault().id,
+            syncState = SyncState.SYNCED.value
+        )
+        val added = api.addPerformance(workId, performance.toWrite())
+        db.storeWork(api.work(workId))
+        return added
+    }
+
+    /** OEU-18: fills the empty credits, company or URL of a show in my list (online only). */
+    suspend fun fillDetails(
+        workId: String,
+        names: Map<ShowRole, List<String>>,
+        company: String,
+        url: String
+    ): WorkDto {
+        val fields = mutableMapOf<String, JsonElement>()
+        for ((role, list) in names) {
+            val clean = list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (clean.isNotEmpty()) fields[role.field] = JsonArray(clean.map(::JsonPrimitive))
+        }
+        company.trim().takeIf { it.isNotEmpty() }?.let { fields["company"] = JsonPrimitive(it) }
+        url.trim().takeIf { it.isNotEmpty() }?.let { fields["url"] = JsonPrimitive(it) }
+        val work = api.fillShowDetails(workId, ShowDetailsFill(JsonObject(fields)))
+        db.storeWork(work)
+        return work
     }
 
     private suspend fun <T> quietly(block: suspend () -> List<T>): List<T> = try {

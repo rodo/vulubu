@@ -95,6 +95,10 @@ interface VulubuApi {
         @Body body: PerformanceWrite
     ): PerformanceDto
 
+    /** OEU-18: fill the empty credits, company or URL of a show in my list. */
+    @PATCH("works/{id}/")
+    suspend fun fillShowDetails(@Path("id") id: String, @Body body: ShowDetailsFill): WorkDto
+
     @GET("entries/")
     suspend fun syncEntries(
         @Query("since") since: String? = null,

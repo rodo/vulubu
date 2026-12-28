@@ -26,3 +26,13 @@ fun ShowRole.label(): Int = when (this) {
     ShowRole.PERFORMERS -> R.string.role_performers
     ShowRole.OPENING_ACTS -> R.string.role_opening_acts
 }
+
+/** "Directed by: %1$s" and the like, before the names of a role (screen 6). */
+@StringRes
+fun ShowRole.creditLabel(): Int = when (this) {
+    ShowRole.PLAYWRIGHTS -> R.string.credit_playwrights
+    ShowRole.DIRECTORS -> R.string.credit_directors
+    ShowRole.CAST -> R.string.credit_cast
+    ShowRole.PERFORMERS -> R.string.credit_performers
+    ShowRole.OPENING_ACTS -> R.string.credit_opening_acts
+}

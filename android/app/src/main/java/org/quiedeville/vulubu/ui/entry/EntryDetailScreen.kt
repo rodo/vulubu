@@ -53,6 +53,7 @@ import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.data.local.PerformanceWithVenue
 import org.quiedeville.vulubu.ui.common.BookPublishing
 import org.quiedeville.vulubu.ui.common.BookshopLinks
 import org.quiedeville.vulubu.ui.common.RatingDisplay
@@ -62,6 +63,9 @@ import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 import org.quiedeville.vulubu.ui.common.videoFacts
+import org.quiedeville.vulubu.ui.show.PerformanceLine
+import org.quiedeville.vulubu.ui.show.ShowAttribution
+import org.quiedeville.vulubu.ui.show.ShowBlock
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -72,7 +76,10 @@ fun EntryDetailScreen(
     onBack: () -> Unit,
     onWork: ((String) -> Unit)? = null,
     onRecommend: ((id: String, title: String) -> Unit)? = null,
-    onCompleteBook: ((workId: String) -> Unit)? = null
+    onCompleteBook: ((workId: String) -> Unit)? = null,
+    performances: List<PerformanceWithVenue> = emptyList(),
+    onCompleteShow: ((workId: String) -> Unit)? = null,
+    onAddPerformance: ((workId: String) -> Unit)? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     Scaffold(
@@ -191,6 +198,18 @@ fun EntryDetailScreen(
                         work.syncState == "synced"
                     }?.let { { it(work.id) } }
                 )
+            }
+            // Issue #80: online additions need the show on the server first.
+            (details as? WorkDetails.Show)?.let { show ->
+                val synced = work.syncState == "synced"
+                ShowBlock(
+                    show,
+                    performances.map(PerformanceLine::of),
+                    seen = entry.performanceId,
+                    onComplete = onCompleteShow?.takeIf { synced }?.let { { it(work.id) } },
+                    onAddPerformance = onAddPerformance?.takeIf { synced }?.let { { it(work.id) } }
+                )
+                if (show.datatourismeUuid != null) ShowAttribution(show.datatourismeProducer)
             }
             val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED
             // No end date (decision 16, quick-add): the status alone.

@@ -63,6 +63,10 @@ import org.quiedeville.vulubu.ui.common.bookDetails
 import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 import org.quiedeville.vulubu.ui.common.videoDetails
+import org.quiedeville.vulubu.ui.show.PerformanceLine
+import org.quiedeville.vulubu.ui.show.ShowAttribution
+import org.quiedeville.vulubu.ui.show.ShowBlock
+import org.quiedeville.vulubu.ui.show.showDetails
 
 /** Someone's entry, opened from a list (#34): it is reported from here, not from the lists. */
 class SharedEntryViewModel(private val social: SocialRepository, private val id: String) :
@@ -195,6 +199,13 @@ private fun SharedEntryBody(
     }
     if (quickAdd != null) WorkQuickAdd(work, quickAdd)
     work.bookDetails()?.let { BookPublishing(it) }
+    // Issue #80: the show, with the performance this person saw.
+    work.showDetails()?.let { show ->
+        ShowBlock(show, work.performances.map(PerformanceLine::of), seen = entry.performanceId)
+        if (work.attribution != null || show.datatourismeUuid != null) {
+            ShowAttribution(work.attribution?.producer ?: show.datatourismeProducer)
+        }
+    }
     BookshopLinks(work.bookshopLinks())
     VideoLink(work.videoDetails())
     val status = fromApi<EntryStatus>(entry.status) ?: EntryStatus.PLANNED

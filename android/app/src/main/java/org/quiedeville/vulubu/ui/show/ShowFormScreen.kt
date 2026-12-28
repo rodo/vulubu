@@ -224,7 +224,7 @@ fun ShowFormScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PerformanceCard(
+internal fun PerformanceCard(
     index: Int,
     performance: PerformanceForm,
     problems: Set<ShowProblem>,

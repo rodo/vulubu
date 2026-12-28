@@ -53,6 +53,10 @@ import org.quiedeville.vulubu.ui.common.bookshopLinks
 import org.quiedeville.vulubu.ui.common.label
 import org.quiedeville.vulubu.ui.common.videoDetails
 import org.quiedeville.vulubu.ui.common.videoFacts
+import org.quiedeville.vulubu.ui.show.PerformanceLine
+import org.quiedeville.vulubu.ui.show.ShowAttribution
+import org.quiedeville.vulubu.ui.show.ShowBlock
+import org.quiedeville.vulubu.ui.show.showDetails
 
 /** SOC-3: a work, its averages and the reviews I may read. */
 class WorkViewModel(private val social: SocialRepository, private val workId: String) :
@@ -107,7 +111,9 @@ fun WorkScreen(
     quickAdd: QuickAdd? = null,
     onRecommend: (() -> Unit)? = null,
     onCompleteBook: (() -> Unit)? = null,
-    onReportInfo: (() -> Unit)? = null
+    onReportInfo: (() -> Unit)? = null,
+    onCompleteShow: (() -> Unit)? = null,
+    onAddPerformance: (() -> Unit)? = null
 ) {
     Scaffold(
         snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
@@ -152,7 +158,15 @@ fun WorkScreen(
                     if (work !=
                         null
                     ) {
-                        WorkHeader(work, locale, quickAdd, onCompleteBook, onReportInfo)
+                        WorkHeader(
+                            work,
+                            locale,
+                            quickAdd,
+                            onCompleteBook,
+                            onReportInfo,
+                            onCompleteShow,
+                            onAddPerformance
+                        )
                     }
                     HorizontalDivider()
                 }
@@ -167,7 +181,9 @@ private fun WorkHeader(
     locale: Locale,
     quickAdd: QuickAdd?,
     onCompleteBook: (() -> Unit)?,
-    onReportInfo: (() -> Unit)?
+    onReportInfo: (() -> Unit)?,
+    onCompleteShow: (() -> Unit)?,
+    onAddPerformance: (() -> Unit)?
 ) {
     val type = WorkType.fromApiValue(work.type)
     Row(
@@ -234,6 +250,24 @@ private fun WorkHeader(
             ) { Text(stringResource(R.string.action_report_wrong_info)) }
         }
     }
+    // Issue #80: credits, performances (upcoming first) and OEU-18's additions.
+    val show = work.showDetails()
+    if (show != null) {
+        val inMyList = quickAdd?.mine?.containsKey(work.id) == true
+        ShowBlock(
+            show,
+            work.performances.map(PerformanceLine::of),
+            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            onComplete = onCompleteShow?.takeIf { inMyList },
+            onAddPerformance = onAddPerformance
+        )
+        if (onReportInfo != null) {
+            TextButton(
+                onClick = onReportInfo,
+                modifier = Modifier.padding(horizontal = 8.dp).testTag("report-work-info")
+            ) { Text(stringResource(R.string.action_report_wrong_info)) }
+        }
+    }
     BookshopLinks(work.bookshopLinks(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     VideoLink(work.videoDetails(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     if (work.synopsis.isNotBlank()) {
@@ -241,6 +275,12 @@ private fun WorkHeader(
             work.synopsis,
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.bodyMedium
+        )
+    }
+    if (show != null && (work.attribution != null || show.datatourismeUuid != null)) {
+        ShowAttribution(
+            work.attribution?.producer ?: show.datatourismeProducer,
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
     }
 }
