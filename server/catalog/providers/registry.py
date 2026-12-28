@@ -1,14 +1,14 @@
 """Provider chains per work type, from CATALOG_PROVIDERS."""
 from django.conf import settings
 
-from .books import GoogleBooksProvider, OpenLibraryProvider
+from .books import BnfProvider, GoogleBooksProvider, OpenLibraryProvider
 from .screen import OmdbProvider, TmdbMovieProvider, TmdbTvProvider, TvmazeProvider
 from .shows import DatatourismeProvider
 from .video import DailymotionProvider, VimeoProvider, YouTubeProvider
 
 PROVIDERS = {
     cls.key: cls for cls in [
-        OpenLibraryProvider, GoogleBooksProvider, TmdbMovieProvider, OmdbProvider, TmdbTvProvider, TvmazeProvider,
+        OpenLibraryProvider, BnfProvider, GoogleBooksProvider, TmdbMovieProvider, OmdbProvider, TmdbTvProvider, TvmazeProvider,
         YouTubeProvider, VimeoProvider, DailymotionProvider, DatatourismeProvider,
     ]
 }

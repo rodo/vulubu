@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
 import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.api.AttributionDto
 import org.quiedeville.vulubu.core.api.PerformanceDto
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.ShowKind
@@ -201,6 +202,22 @@ fun ShowBlock(
             }
         }
     }
+}
+
+/** § 7 (issue #88): data reused under an open licence credit their source, e.g. the BnF. */
+@Composable
+fun SourceAttribution(attribution: AttributionDto, modifier: Modifier = Modifier) {
+    Text(
+        listOfNotNull(
+            stringResource(R.string.source_attribution, attribution.source),
+            attribution.producer,
+            attribution.license
+        )
+            .joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.testTag("source-attribution")
+    )
 }
 
 /** § 7: a show taken from DATAtourisme credits its source and producer (Licence Ouverte). */

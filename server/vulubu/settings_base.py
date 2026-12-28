@@ -153,6 +153,8 @@ CATALOG_PROVIDER_URLS = {
     'openlibrary': 'https://openlibrary.org',
     'openlibrary_covers': 'https://covers.openlibrary.org',
     'googlebooks': 'https://www.googleapis.com/books/v1',
+    # Issue #88: the BnF catalogue (SRU), no key; legal deposit covers French books.
+    'bnf': 'https://catalogue.bnf.fr/api',
     'tmdb': 'https://api.themoviedb.org/3',
     'tmdb_images': 'https://image.tmdb.org/t/p/w780',
     'omdb': 'https://www.omdbapi.com',
@@ -165,7 +167,7 @@ CATALOG_PROVIDER_URLS = {
 # Provider chains per work type: the first is the main one, the next ones
 # are fallbacks.
 CATALOG_PROVIDERS = {
-    'book': ['openlibrary', 'googlebooks'],
+    'book': ['openlibrary', 'bnf', 'googlebooks'],
     'film': ['tmdb_movie', 'omdb'],
     'series': ['tmdb_tv', 'tvmaze'],
     # Issue #17: not a chain: the platform of the pasted URL answers alone.
@@ -180,6 +182,9 @@ CATALOG_USER_AGENT = 'vulubu/0.1 (+https://github.com/rodo/vulubu)'
 CATALOG_LOOKUP_CACHE_DAYS = 30
 # Providers whose answers age faster: an agenda changes every day (OEU-14, rule 4).
 CATALOG_LOOKUP_CACHE_HOURS = {'datatourisme': 24}
+# Issue #88: an answer without any result is asked again the next day (the provider may have
+# catalogued the book since), whatever the provider.
+CATALOG_LOOKUP_EMPTY_CACHE_HOURS = 24
 CATALOG_LOOKUP_MAX_RESULTS = 10
 # Artwork processing (VIS-1): largest side kept, thumbnail width, minimal
 # size of a real image (smaller files are placeholder pixels).

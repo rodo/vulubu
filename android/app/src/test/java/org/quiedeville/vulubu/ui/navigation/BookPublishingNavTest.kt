@@ -21,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.quiedeville.vulubu.core.api.AttributionDto
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.repo.toEntity
@@ -155,5 +156,17 @@ class BookPublishingNavTest {
         composeRule.onNodeWithTag("complete-book").performClick()
         waitForTag("fill-kind-filled")
         composeRule.onNodeWithTag("book-kind-novel").assertDoesNotExist()
+    }
+
+    /** Issue #88: a book taken from the BnF credits it at the bottom of its page. */
+    @Test
+    fun aBookFromTheBnfCreditsIt() {
+        start()
+        env.api.works[book] = env.api.works.getValue(book).copy(
+            source = "bnf",
+            attribution = AttributionDto("BnF", "Licence Ouverte Etalab 2.0")
+        )
+        runBlocking { navController.navigate(Routes.work(book)) }
+        composeRule.waitUntilAtLeastOneExists(hasText("Source: BnF", substring = true), 5_000)
     }
 }

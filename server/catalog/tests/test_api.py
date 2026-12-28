@@ -92,6 +92,7 @@ class LookupTests(CatalogApiTestCase):
         self.assertTrue(data['providers_failed'])
         with with_keys:
             self.mock_json('googlebooks', '/volumes', 'googlebooks_search.json')
+            self.mock_xml('bnf', '/SRU', 'bnf_not_found.xml')
             data = self.client.get(LOOKUP, {'type': 'book', 'q': 'dune2'}).json()
         self.assertEqual(data['provider'], 'googlebooks')
         self.assertFalse(data['providers_failed'])

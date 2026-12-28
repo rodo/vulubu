@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 # External identifiers used to find a work already in the catalogue (OEU-5),
 # most reliable first (specifications.md § 3.2).
 DEDUP_FIELDS = {
-    WorkType.BOOK: ['isbn13', 'openlibrary_id', 'googlebooks_id'],
+    WorkType.BOOK: ['isbn13', 'openlibrary_id', 'googlebooks_id', 'bnf_id'],
     WorkType.FILM: ['tmdb_id', 'imdb_id'],
     WorkType.SERIES: ['tmdb_id', 'imdb_id', 'tvmaze_id'],
     WorkType.VIDEO: [],  # (platform, video_id) together: see find_existing

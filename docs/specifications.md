@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.30**, 2026-12-28. Livres, films, séries, vidéos et spectacles ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.31**, 2026-12-29. Livres, films, séries, vidéos et spectacles ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -96,7 +96,7 @@ Toutes les œuvres partagent un tronc commun. Chaque type y ajoute ses caractér
 
 | Caractéristique | Livre | Film | Série | Vidéo | Spectacle |
 |---|---|---|---|---|---|
-| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze | plateforme (YouTube, Vimeo, Dailymotion) et id de la vidéo, URL | uuid DATAtourisme |
+| Identifiants externes | ISBN-13, ISBN-10, id Open Library, id Google Books, ark BnF | id TMDB, id IMDb | id TMDB, id IMDb, id TVmaze | plateforme (YouTube, Vimeo, Dailymotion) et id de la vidéo, URL | uuid DATAtourisme |
 | Genre | forme (facultative, issue #24) : roman, nouvelles, court roman, poésie, théâtre, conte, bande dessinée, manga, essai, biographie, mémoires, récit, journal ou correspondance, documentaire, guide pratique, autre ; distincte des `genres` du tronc commun (un polar : forme roman, genre policier) | | | | théâtre, concert, danse, opéra, comédie musicale, humour, cirque, marionnettes, autre |
 | Personnes | auteurs, traducteur | réalisateurs, 5 acteurs principaux | créateurs, 5 acteurs principaux | chaîne | théâtre, opéra, comédie musicale : auteurs, metteurs en scène, acteurs principaux ; concert : artistes, premières parties ; tous : compagnie |
 | Édition / production | éditeur, collection | pays de production | chaîne ou plateforme d'origine, pays | plateforme | représentations : lieu (obligatoire), salle, date et heures (facultatives) ; URL de la page du spectacle (organisateur, agenda, billetterie ; `http` ou `https`) |
@@ -149,9 +149,18 @@ Règles de la recherche DATAtourisme (OEU-14) :
 1. Le serveur appelle `GET /v1/entertainmentAndEvent` avec la clé `DATATOURISME_API_KEY` (en-tête `X-API-Key`), jamais l'app. Sans clé configurée, seule la recherche locale répond.
 2. Filtres : `label[text]` sur le bout du titre, `isLocatedAt.address.addressLocality[text]` sur la ville, et les classes de spectacle de l'ontologie (`type[in]=ShowEvent,TheaterEvent,Concert` : une pièce est souvent typée `TheaterEvent` sans `ShowEvent`). Champs demandés : libellé, types, thèmes, descriptions, représentations (`takesPlaceAt`), adresse et coordonnées, contact, producteur.
 3. Correspondance : titre ← `label` ; synopsis ← `shortDescription`, sinon `description` (2 000 caractères au plus), dans la langue de l'utilisateur sinon en français ; genre ← type (`TheaterEvent` → théâtre, `Concert` → concert), sinon thème (`Theatre`), sinon vide ; une représentation par entrée de `takesPlaceAt` (date de début, heures de début et de fin), 50 au plus, les plus proches d'aujourd'hui d'abord ; lieu ← adresse, code INSEE et coordonnées (OEU-17) ; URL de la page du spectacle ← premier `hasContact.homepage` en `http` ou `https`. DATAtourisme ne donne **ni auteur, ni metteur en scène, ni acteurs, ni première partie** : ils sont saisis par l'utilisateur, avec la saisie prédictive.
-4. Les réponses sont gardées **24 heures** dans le cache des fournisseurs (un agenda change vite), contre 30 jours pour les autres fournisseurs.
+4. Les réponses sont gardées **24 heures** dans le cache des fournisseurs (un agenda change vite), contre 30 jours pour les autres fournisseurs. Pour tous les fournisseurs, une réponse **sans résultat** (404, liste vide) n'est gardée que 24 heures : un livre introuvable est recherché de nouveau le lendemain (issue #88).
 5. Le quota de la clé est de 1 000 requêtes par heure pour tout le serveur. Une erreur 429 ou 5xx de DATAtourisme n'est pas relancée pendant la requête de l'utilisateur : la recherche locale répond seule, avec un message « DATAtourisme indisponible, réessayez plus tard ». Après une erreur 429, plus aucun appel n'est fait jusqu'à la fin de la pause demandée (`Retry-After`, 1 heure par défaut), pour tous les processus du serveur.
 6. Le producteur de la fiche (`hasBeenCreatedBy`, office de tourisme) est gardé avec le spectacle, pour l'attribution (§ 7).
+
+Règles du catalogue de la BnF (issue #88) :
+
+1. Le serveur interroge l'API SRU du catalogue général (`catalogue.bnf.fr/api/SRU`, sans clé, URL configurable), notices au format UNIMARC, documents imprimés seulement (`bib.doctype any "a"`, monographies).
+2. Place dans la chaîne des livres : après Open Library, avant Google Books, pour l'ISBN comme pour le titre et l'auteur. La recherche s'arrête au premier fournisseur qui trouve : la BnF répond surtout pour les livres français qu'Open Library connaît mal (éditions récentes, ISBN `979-10`).
+3. Par ISBN : `bib.isbn any "<ISBN-13> <ISBN-10>"` (les livres anciens ne sont catalogués qu'avec leur ISBN-10). Par titre : `bib.title all "…"`, et `bib.author all "…"` si l'auteur est donné.
+4. Correspondance : titre ← 200 $a (et $e, le sous-titre) ; auteurs ← 700 et 701 (rôle auteur ou sans rôle ; sinon 702 sans rôle) ; traducteurs ← rôle 730 ; éditeur ← 214 $c, sinon 210 $c ; collection ← 225 $a ; année ← 100 ; pages ← 215 ; ISBN ← 010 ; forme (issue #24) ← 105, position 11 (roman, théâtre, essai, correspondance, nouvelles, poésie) ; l'ark de la notice est gardé (`bnf_id`).
+5. Pas de couverture à la BnF : elle vient d'Open Library ou de Google Books par l'ISBN.
+6. Données sous Licence Ouverte (Etalab) : « Source : BnF » en bas de la page d'un livre repris de la BnF et dans « À propos » (§ 7).
 
 Règles du scan (OEU-3) :
 
@@ -178,7 +187,7 @@ Fournisseurs par type :
 
 | Type | Recherche et métadonnées | Visuel | Repli |
 |---|---|---|---|
-| Livre | Open Library (`search.json`), Google Books | `covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false` (404 = pas de couverture) ; sans ISBN : `cover_i` de la recherche Open Library | Google Books, champ `imageLinks` (la plus grande taille) |
+| Livre | Open Library (`search.json`), puis le catalogue de la **BnF** (API SRU, issue #88), puis Google Books | `covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false` (404 = pas de couverture) ; sans ISBN : `cover_i` de la recherche Open Library | Google Books, champ `imageLinks` (la plus grande taille) |
 | Film | **TMDB** (`search/movie`, `movie/{id}` avec `append_to_response=credits,external_ids`), langue `fr-FR` puis titre original | `poster_path` de TMDB, servi par `image.tmdb.org` (taille `w780`) ; l'affiche en français est préférée, sinon l'affiche originale | **OMDb**, recherche par id IMDb, champ `Poster` |
 | Série | **TMDB** (`search/tv`, `tv/{id}` avec `credits,external_ids`) | `poster_path` de TMDB (taille `w780`) | **TVmaze** (`search/shows`, `shows/{id}`), champ `image.original` |
 | Spectacle | **DATAtourisme** (`entertainmentAndEvent`, OEU-14) et catalogue local | aucun en v1 : visuel généré (VIS-3) ou téléversé (VIS-4) ; l'image de DATAtourisme viendra plus tard (OEU-19) | |
@@ -310,7 +319,7 @@ En résumé :
 
 - `catalog_work` porte le tronc commun des œuvres. Il y a une table de détails par type (`catalog_book_details`, `catalog_film_details`, `catalog_series_details`), dont la cohérence avec le type de l'œuvre est garantie par une clé étrangère composite `(work_id, work_type)`.
 - Un spectacle a sa table de détails (`catalog_show_details`), ses représentations (`catalog_show_performance`), chacune dans un lieu partagé (`catalog_venue`). Les noms de personnes des spectacles sont recopiés dans un dictionnaire par rôle (`catalog_name_suggestion`) pour la saisie prédictive.
-- `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours, 24 heures pour DATAtourisme).
+- `catalog_artwork` porte le visuel d'une œuvre, `catalog_lookup_cache` le cache des fournisseurs (30 jours, 24 heures pour DATAtourisme et pour toute réponse sans résultat).
 - `entries_entry` porte les fiches : identifiant UUID généré par l'app, deux notes `smallint` de 0 à 5 facultatives (`NULL` = non notée), date de fin facultative, champs spécifiques au type contrôlés par des contraintes `CHECK`, suppression logique (`deleted_at`) et `updated_at` comme curseur de synchronisation.
 - `accounts_user` est un modèle utilisateur Django personnalisé (connexion par e-mail), `accounts_profile` porte le pseudo et la visibilité par défaut. Les tables `social_*` portent les abonnements, les blocages et les signalements.
 - Les tables `bibliographies_*` portent les bibliographies, leurs auteurs, leurs œuvres ordonnées et leurs tags (§ 3.8).
@@ -460,7 +469,7 @@ Comme dans batosurlo : la langue source est l'**anglais** (`res/values/strings.x
 | Performance | p95 inférieur à 300 ms sur les routes de lecture de l'API, hors `works/lookup`, à vérifier par Gatling ; liste de 500 fiches fluide (LazyColumn, pagination Room) |
 | Sécurité | HTTPS obligatoire ; JWT access 15 min / refresh 30 jours avec rotation ; visibilité contrôlée côté serveur et testée ; images téléversées revérifiées (type réel, taille ≤ 5 Mo, ré-encodées) ; aucun secret dans le dépôt ; Semgrep en CI |
 | Vie privée | RGPD : export, suppression du compte (fiches supprimées, œuvres du catalogue conservées sans `created_by`), pas de tracker tiers |
-| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, métadonnées et miniatures (en lien) de YouTube, Vimeo et Dailymotion, données des spectacles de DATAtourisme (Licence Ouverte Etalab 2.0 : mention « Source : DATAtourisme » et du producteur de la fiche sur la page d'un spectacle repris, et dans « À propos »), dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
+| Droits et attributions | couvertures d'Open Library et de Google Books, affiches et métadonnées de TMDB, OMDb et TVmaze, métadonnées et miniatures (en lien) de YouTube, Vimeo et Dailymotion, données des spectacles de DATAtourisme (Licence Ouverte Etalab 2.0 : mention « Source : DATAtourisme » et du producteur de la fiche sur la page d'un spectacle repris, et dans « À propos »), notices de livres de la BnF (Licence Ouverte Etalab 2.0 : « Source : BnF » sur la page d'un livre repris et dans « À propos », issue #88), dans le respect des conditions de chaque service ; l'app est gratuite et sans publicité, ce qui correspond à l'usage non commercial gratuit de TMDB (conditions à relire avant le lot L1) ; dans « À propos » : le logo TMDB et la mention « This product uses the TMDB API but is not endorsed or certified by TMDB », l'attribution de TVmaze (données sous licence CC BY-SA), d'Open Library et de Google Books |
 | Disponibilité | l'application reste utilisable hors ligne pour ses propres fiches |
 | Accessibilité | contentDescription sur les visuels et les notes (« note objective : 4 sur 5 »), tailles de police dynamiques, contraste Material 3 |
 
@@ -495,7 +504,7 @@ Le tout est calqué sur batosurlo.
 - **Les trois types sont testés** : création et dédoublonnage d'une œuvre par type, refus d'un champ spécifique hors de son type (contraintes et sérialiseurs), classements qui ne mélangent pas les types.
 - Les routes `admin/*` sont testées pour vérifier qu'elles sont refusées à un compte non staff (403) et à un anonyme (401).
 - **Les spectacles sont testés** : un spectacle sans représentation est refusé, une représentation sans lieu aussi ; champs de personnes refusés hors de leur genre ; dédoublonnage par uuid DATAtourisme (œuvre et lieu) ; fiche dont la représentation appartient à un autre spectacle refusée (clé composite) ; saisie prédictive alimentée à l'enregistrement et sans fuite d'identité.
-- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, Google Books, TMDB, OMDb, TVmaze, YouTube, Vimeo, Dailymotion, DATAtourisme) est simulé avec des réponses enregistrées dans des fixtures JSON et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
+- **Aucun appel réseau réel en test** : chaque fournisseur (Open Library, BnF, Google Books, TMDB, OMDb, TVmaze, YouTube, Vimeo, Dailymotion, DATAtourisme) est simulé avec des réponses enregistrées dans des fixtures JSON, XML et images, avec les cas 404, 429, 5xx, pixel de remplacement, délai dépassé, et clé absente (fournisseur sauté).
 - Fixture `test_data` (livres, films et séries) pour Gatling et le développement local.
 
 ### 9.3 Tests Android
@@ -616,4 +625,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.27 | 2026-12-28 | Saisie d'un spectacle côté app : la date d'une représentation passée proposée comme date de fin (écran 4), lieu repris d'une représentation à l'autre (écran 15, issue #79) | [specifications-v0.27.md](specifications-history/specifications-v0.27.md) |
 | v0.28 | 2026-12-28 | Recherche d'un spectacle côté app : dates DATAtourisme à cocher, un lieu par adresse, nom du contact proposé, résultat déjà catalogué vers la fiche (écrans 3 et 15, issue #79) | [specifications-v0.28.md](specifications-history/specifications-v0.28.md) |
 | v0.29 | 2026-12-28 | Page d'un spectacle côté app : ordre des représentations, représentation vue, écran pour compléter les champs vides, ajout d'une représentation en ligne (écrans 5, 6 et 11, OEU-18, issue #80) ; l'affiche téléversée (VIS-4) passe à l'issue #90 | [specifications-v0.29.md](specifications-history/specifications-v0.29.md) |
-| v0.30 | 2026-12-28 | Forme d'un livre (roman, nouvelles, essai…) : saisie, déduction depuis les fournisseurs, complément sur l'écran 14, filtre de « Mes fiches » (OEU-10, CLA-2, issue #24) | version actuelle |
+| v0.30 | 2026-12-28 | Forme d'un livre (roman, nouvelles, essai…) : saisie, déduction depuis les fournisseurs, complément sur l'écran 14, filtre de « Mes fiches » (OEU-10, CLA-2, issue #24) | [specifications-v0.30.md](specifications-history/specifications-v0.30.md) |
+| v0.31 | 2026-12-29 | Catalogue de la BnF pour les livres (après Open Library, avant Google Books, par ISBN et par titre), « Source : BnF » ; réponses sans résultat gardées 24 heures dans le cache (issue #88) | version actuelle |

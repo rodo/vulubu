@@ -66,6 +66,7 @@ import org.quiedeville.vulubu.ui.common.videoDetails
 import org.quiedeville.vulubu.ui.show.PerformanceLine
 import org.quiedeville.vulubu.ui.show.ShowAttribution
 import org.quiedeville.vulubu.ui.show.ShowBlock
+import org.quiedeville.vulubu.ui.show.SourceAttribution
 import org.quiedeville.vulubu.ui.show.showDetails
 
 /** Someone's entry, opened from a list (#34): it is reported from here, not from the lists. */
@@ -199,6 +200,8 @@ private fun SharedEntryBody(
     }
     if (quickAdd != null) WorkQuickAdd(work, quickAdd)
     work.bookDetails()?.let { BookPublishing(it) }
+    // Issue #88: « Source : BnF » for a book taken from its catalogue.
+    if (work.showDetails() == null) work.attribution?.let { SourceAttribution(it) }
     // Issue #80: the show, with the performance this person saw.
     work.showDetails()?.let { show ->
         ShowBlock(show, work.performances.map(PerformanceLine::of), seen = entry.performanceId)

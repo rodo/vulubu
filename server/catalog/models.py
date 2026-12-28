@@ -37,6 +37,7 @@ class Source(models.TextChoices):
     VIMEO = 'vimeo', 'Vimeo'
     DAILYMOTION = 'dailymotion', 'Dailymotion'
     DATATOURISME = 'datatourisme', 'DATAtourisme'
+    BNF = 'bnf', 'BnF'
     MANUAL = 'manual', _('manual')
 
 
@@ -170,6 +171,8 @@ class BookDetails(BaseDetails):
     kind = PgEnumField(_('form'), enum_name='book_kind', choices=BookKind.choices, null=True, blank=True)
     openlibrary_id = models.TextField(null=True, blank=True)
     googlebooks_id = models.TextField(null=True, blank=True)
+    # Issue #88: the ark of the BnF record, e.g. ark:/12148/cb35224436w.
+    bnf_id = models.TextField(null=True, blank=True)
 
     class Meta:
         db_table = 'catalog_book_details'
@@ -181,6 +184,7 @@ class BookDetails(BaseDetails):
             models.CheckConstraint(condition=Q(publisher__length__lte=200), name='catalog_book_publisher_length'),
             models.CheckConstraint(condition=Q(collection__length__lte=200), name='catalog_book_collection_length'),
             models.CheckConstraint(condition=Q(page_count__gt=0), name='catalog_book_page_count_positive'),
+            models.CheckConstraint(condition=Q(bnf_id__regex=r'^ark:/12148/[a-z0-9]+$'), name='catalog_book_bnf_id_format'),
             # Several books without ISBN are allowed: NULLS DISTINCT on purpose.
             models.UniqueConstraint(fields=['isbn13'], name='catalog_book_isbn13_uniq'),
         ]
@@ -696,13 +700,15 @@ class Artwork(models.Model):
 
 
 class LookupCache(models.Model):
-    """Raw provider answers kept 30 days (docs/data-model.md § 5.4)."""
+    """Raw provider answers kept 30 days, 24 hours when empty (docs/data-model.md § 5.4)."""
 
     work_type = models.TextField(choices=WorkType.choices)
     provider = models.TextField()
     query_key = models.TextField()
     payload = models.JSONField()
     fetched_at = models.DateTimeField(db_default=Now())
+    # Issue #88: no result in the answer (404, empty list): kept a shorter time.
+    empty = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = 'catalog_lookup_cache'

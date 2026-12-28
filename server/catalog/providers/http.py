@@ -10,6 +10,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from ..models import LookupCache
@@ -55,6 +56,24 @@ def _session() -> requests.Session:
     return session
 
 
+def get_text(url: str, params: dict | None = None, accept: str = 'application/xml'):
+    """GET a text document (the BnF's XML); return NOT_FOUND on 404. Errors as `get_json`."""
+    try:
+        response = _session().get(url, params=params, headers={'Accept': accept},
+                                  timeout=settings.CATALOG_HTTP_TIMEOUT)
+    except (requests.Timeout, requests.ConnectionError) as exc:
+        raise ProviderUnavailable(f'{type(exc).__name__} on {url}') from exc
+    if response.status_code == 404:
+        return NOT_FOUND
+    if response.status_code == 429 or response.status_code >= 500:
+        raise ProviderUnavailable(f'HTTP {response.status_code} on {url}', _retry_after(response),
+                                  status=response.status_code)
+    if response.status_code != 200:
+        raise ProviderError(f'HTTP {response.status_code} on {_without_key(url)}', status=response.status_code)
+    response.encoding = response.encoding or 'utf-8'
+    return response.text
+
+
 def _without_key(url: str) -> str:
     # A URL in an error message (and so in the logs) never carries an API key.
     return url.split('?')[0]
@@ -82,26 +101,48 @@ def get_json(url: str, params: dict | None = None, headers: dict | None = None):
     return payload
 
 
-def cache_ttl(provider: str) -> timedelta:
+def cache_ttl(provider: str, empty: bool = False) -> timedelta:
     """How long a provider's answers stay in the lookup cache: 30 days, 24 hours for an
-    agenda such as DATAtourisme (specifications.md § 3.3, rule 4)."""
+    agenda such as DATAtourisme (specifications.md § 3.3, rule 4), and at most 24 hours for
+    an answer without any result (issue #88)."""
     hours = settings.CATALOG_LOOKUP_CACHE_HOURS.get(provider)
-    return timedelta(hours=hours) if hours else timedelta(days=settings.CATALOG_LOOKUP_CACHE_DAYS)
+    ttl = timedelta(hours=hours) if hours else timedelta(days=settings.CATALOG_LOOKUP_CACHE_DAYS)
+    return min(ttl, timedelta(hours=settings.CATALOG_LOOKUP_EMPTY_CACHE_HOURS)) if empty else ttl
+
+
+# The keys under which the providers list their results: Open Library, Google Books (and the
+# YouTube API), TMDB, OMDb, the BnF records once read (issue #88).
+RESULT_KEYS = ('docs', 'items', 'results', 'Search', 'records')
+
+
+def is_empty(payload) -> bool:
+    """An answer without any result: a 404, an empty list, or an empty list of results."""
+    if payload == NOT_FOUND or payload == []:
+        return True
+    if not isinstance(payload, dict):
+        return False
+    if payload.get('Response') == 'False' or payload.get('totalItems') == 0:
+        return True
+    return any(key in payload and not payload[key] for key in RESULT_KEYS)
+
+
+def _fresh(provider: str) -> Q:
+    now = timezone.now()
+    return (Q(empty=False, fetched_at__gte=now - cache_ttl(provider))
+            | Q(empty=True, fetched_at__gte=now - cache_ttl(provider, empty=True)))
 
 
 def cache_read(work_type: str, provider: str, query_key: str):
     """The fresh cached payload, or None."""
-    entry = LookupCache.objects.filter(
-        work_type=work_type, provider=provider, query_key=query_key,
-        fetched_at__gte=timezone.now() - cache_ttl(provider),
-    ).first()
+    entry = LookupCache.objects.filter(_fresh(provider), work_type=work_type, provider=provider,
+                                       query_key=query_key).first()
     return None if entry is None else entry.payload
 
 
 def cache_write(work_type: str, provider: str, query_key: str, payload) -> None:
     LookupCache.objects.update_or_create(
         work_type=work_type, provider=provider, query_key=query_key,
-        defaults={'payload': payload, 'fetched_at': timezone.now()},
+        defaults={'payload': payload, 'fetched_at': timezone.now(), 'empty': is_empty(payload)},
     )
 
 
@@ -117,11 +158,10 @@ def cached_get_json(work_type: str, provider: str, query_key: str, url: str,
 
 
 def purge_lookup_cache() -> int:
-    """Every night: drop the cached answers past their provider's lifetime."""
+    """Every night: drop the cached answers past their lifetime (24 hours when empty)."""
     deleted = 0
     for provider in LookupCache.objects.values_list('provider', flat=True).distinct():
-        count, _ = LookupCache.objects.filter(
-            provider=provider, fetched_at__lt=timezone.now() - cache_ttl(provider)).delete()
+        count, _ = LookupCache.objects.filter(provider=provider).exclude(_fresh(provider)).delete()
         deleted += count
     return deleted
 

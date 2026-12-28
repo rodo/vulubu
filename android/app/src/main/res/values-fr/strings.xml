@@ -422,4 +422,7 @@
     <string name="book_kind_reference">Documentaire</string>
     <string name="book_kind_practical">Guide pratique</string>
     <string name="book_kind_other">Autre</string>
+    <!-- BnF (issue #88) -->
+    <string name="source_attribution">Source : %1$s</string>
+    <string name="about_bnf">Notices de livres issues du catalogue de la Bibliothèque nationale de France (BnF), sous Licence Ouverte (Etalab).</string>
 </resources>

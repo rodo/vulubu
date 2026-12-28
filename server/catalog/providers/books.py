@@ -1,9 +1,15 @@
-"""Book providers: Open Library, then Google Books."""
+"""Book providers: Open Library, then the BnF catalogue, then Google Books."""
+# The BnF answers XML: the standard library parser, safe here since expat 2.4 (no entity
+# expansion bomb) and it never fetches external entities.
+import re
+import xml.etree.ElementTree as ET  # noqa: N817
+
 from django.conf import settings
 
 from ..book_kind import guess_book_kind
 from ..normalize import clean_isbn, isbn13_to_10, is_valid_isbn13, to_isbn13
 from .base import Candidate, Provider, clip, language_code, names, positive, strip_html, year_of
+from .http import NOT_FOUND, ProviderError, cache_read, cache_write, get_text
 
 OL_FIELDS = ','.join([
     'key', 'title', 'subtitle', 'author_name', 'first_publish_year', 'cover_i',
@@ -174,3 +180,161 @@ class GoogleBooksProvider(Provider):
         else:
             candidate = None
         return candidate.artwork_url if candidate else None
+
+
+# ── BnF catalogue (issue #88) ──────────────────────────────────────
+
+SRU_NS = {'srw': 'http://www.loc.gov/zing/srw/', 'mxc': 'info:lc/xmlns/marcxchange-v2',
+          'sd': 'http://www.loc.gov/zing/srw/diagnostic/'}
+# UNIMARC 105 $a, position 11: the literary form of a text (issue #24).
+UNIMARC_LITERARY_FORMS = {'a': 'novel', 'b': 'theatre', 'c': 'essay', 'e': 'diary_letters',
+                          'f': 'short_stories', 'g': 'poetry'}
+# Relator codes ($4): author, translator.
+AUTHOR_CODES, TRANSLATOR_CODES = {'070'}, {'730'}
+# Non-sorting markers of UNIMARC titles ("L'" before the sort key…).
+_NON_SORTING = dict.fromkeys(map(ord, '\x88\x89\x98\x9c'))
+
+
+def _sru_term(value: str) -> str:
+    """A search term inside the double quotes of a CQL query."""
+    return re.sub(r'["\\]', ' ', value).strip()
+
+
+def _subfields(field) -> list[tuple[str, str]]:
+    return [(sub.get('code'), (sub.text or '').translate(_NON_SORTING).strip())
+            for sub in field.findall('mxc:subfield', SRU_NS)]
+
+
+def _first(fields: dict, tag: str, code: str) -> str | None:
+    for field in fields.get(tag, []):
+        for sub_code, value in field:
+            if sub_code == code and value:
+                return value
+    return None
+
+
+def bnf_record(record) -> dict | None:
+    """The fields vulubu keeps from a UNIMARC record of a printed book; None for anything else
+    (sound recording, score, periodical…)."""
+    leader = (record.findtext('mxc:leader', default='', namespaces=SRU_NS) or '').ljust(8)
+    if leader[6] != 'a' or leader[7] != 'm':
+        return None
+    fields: dict[str, list] = {}
+    for field in record.findall('mxc:datafield', SRU_NS):
+        fields.setdefault(field.get('tag'), []).append(_subfields(field))
+    authors, translators, others = [], [], []
+    for tag in ('700', '701', '702'):
+        for field in fields.get(tag, []):
+            values = dict(field)
+            name = ' '.join(filter(None, [values.get('b'), values.get('a')]))
+            codes = {value for code, value in field if code == '4'}
+            if not name:
+                continue
+            if codes & TRANSLATOR_CODES:
+                translators.append(name)
+            elif codes & AUTHOR_CODES or (tag != '702' and not codes):
+                authors.append(name)
+            elif not codes:
+                others.append(name)
+    # A reissue often names its author only as a secondary responsibility, without role.
+    authors = authors or others
+    dated = _first(fields, '100', 'a') or ''
+    form = (_first(fields, '105', 'a') or '').ljust(12)[11]
+    pages = re.search(r'(\d+)\s*(?:p\b|p\.|pages)', _first(fields, '215', 'a') or '')
+    return {
+        'ark': record.get('id'),
+        'title': _first(fields, '200', 'a'),
+        'subtitle': _first(fields, '200', 'e'),
+        'authors': authors,
+        'translators': translators,
+        'publisher': _first(fields, '214', 'c') or _first(fields, '210', 'c'),
+        'collection': _first(fields, '225', 'a'),
+        'year': dated[9:13] if dated[9:13].isdigit() else (_first(fields, '214', 'd') or _first(fields, '210', 'd')),
+        'pages': int(pages.group(1)) if pages else None,
+        'isbn': _first(fields, '010', 'a'),
+        'kind': UNIMARC_LITERARY_FORMS.get(form),
+    }
+
+
+def parse_sru(text: str) -> dict:
+    """The printed books of an SRU answer, as `{"records": [...]}` (what the cache keeps)."""
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ProviderError(f'invalid XML from the BnF: {exc}') from exc
+    message = root.findtext('.//sd:message', namespaces=SRU_NS)
+    if message:
+        raise ProviderError(f'BnF SRU diagnostic: {message}')
+    if root.find('srw:numberOfRecords', SRU_NS) is None:
+        raise ProviderError('unexpected XML from the BnF')
+    records = [bnf_record(r) for r in root.iterfind('.//srw:recordData/mxc:record', SRU_NS)]
+    return {'records': [r for r in records if r]}
+
+
+class BnfProvider(Provider):
+    """The BnF catalogue through its SRU API (no key): legal deposit, so nearly every book
+    published in France, recent `979-10` ISBNs included. No artwork: covers keep coming from
+    Open Library and Google Books by ISBN. Data under the Licence Ouverte (Etalab)."""
+
+    name = key = 'bnf'
+    work_type = 'book'
+
+    def fetch(self, query_key: str, path: str, params: dict | None = None, headers: dict | None = None):
+        payload = cache_read(self.work_type, self.name, query_key)
+        if payload is None:
+            text = get_text(self.base_url + path, params)
+            payload = NOT_FOUND if text == NOT_FOUND else parse_sru(text)
+            cache_write(self.work_type, self.name, query_key, payload)
+        return None if payload == NOT_FOUND else payload
+
+    def _search(self, query_key: str, cql: str, isbn13: str | None = None) -> list[Candidate]:
+        params = {'version': '1.2', 'operation': 'searchRetrieve', 'recordSchema': 'unimarcXchange',
+                  'maximumRecords': settings.CATALOG_LOOKUP_MAX_RESULTS,
+                  'query': f'{cql} and bib.doctype any "a"'}
+        payload = self.fetch(query_key, '/SRU', params) or {}
+        return [c for c in (self._candidate(r, isbn13) for r in payload.get('records', [])) if c]
+
+    def search(self, query, author=None, language='fr'):
+        cql = f'bib.title all "{_sru_term(query)}"'
+        key = f'q:{query.lower()}'
+        if author:
+            cql += f' and bib.author all "{_sru_term(author)}"'
+            key += f'|author:{author.lower()}'
+        return self._search(key, cql)
+
+    def search_isbn(self, isbn13, language='fr'):
+        # Older books are catalogued with their ISBN-10 only: both forms.
+        terms = ' '.join(filter(None, [isbn13, isbn13_to_10(isbn13)]))
+        return self._search(f'isbn:{isbn13}', f'bib.isbn any "{terms}"', isbn13)
+
+    def details(self, external_id, language='fr'):
+        # external_id: the ark of the record ("ark:/12148/cb35224436w").
+        results = self._search(f'ark:{external_id}', f'bib.persistentid any "{_sru_term(external_id)}"')
+        return results[0] if results else None
+
+    def _candidate(self, record: dict, isbn13: str | None = None) -> Candidate | None:
+        title = clip(record.get('title'), 500)
+        ark = record.get('ark') or ''
+        if not title or not re.fullmatch(r'ark:/12148/[a-z0-9]+', ark):
+            return None
+        if record.get('subtitle'):
+            title = clip(f"{title} : {record['subtitle']}", 500)
+        found = isbn13 or to_isbn13(record.get('isbn') or '')
+        return Candidate(
+            type='book', source=self.name, external_id=ark,
+            title=title, year=year_of(record.get('year')),
+            details={
+                'isbn13': found,
+                'isbn10': isbn13_to_10(found) if found else None,
+                'authors': names(record.get('authors', []), 10),
+                'translators': names(record.get('translators', []), 10),
+                'publisher': clip(record.get('publisher'), 200) or None,
+                'collection': clip(record.get('collection'), 200) or None,
+                'page_count': positive(record.get('pages')),
+                'kind': record.get('kind'),
+                'bnf_id': ark,
+            },
+            # No artwork at the BnF: Open Library's cover by ISBN, checked like the others.
+            artwork_url=(f"{settings.CATALOG_PROVIDER_URLS['openlibrary_covers']}/b/isbn/{found}-L.jpg?default=false"
+                         if found else None),
+        )
