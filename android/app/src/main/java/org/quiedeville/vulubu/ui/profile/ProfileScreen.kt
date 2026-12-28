@@ -269,7 +269,8 @@ fun ProfileScreen(
                     R.string.about_openlibrary,
                     R.string.about_googlebooks,
                     R.string.about_omdb,
-                    R.string.about_datatourisme
+                    R.string.about_datatourisme,
+                    R.string.about_bnf
                 ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
             }
             AccountFooter(versionName, onLogout)

@@ -56,6 +56,7 @@ import org.quiedeville.vulubu.ui.common.videoFacts
 import org.quiedeville.vulubu.ui.show.PerformanceLine
 import org.quiedeville.vulubu.ui.show.ShowAttribution
 import org.quiedeville.vulubu.ui.show.ShowBlock
+import org.quiedeville.vulubu.ui.show.SourceAttribution
 import org.quiedeville.vulubu.ui.show.showDetails
 
 /** SOC-3: a work, its averages and the reviews I may read. */
@@ -276,6 +277,10 @@ private fun WorkHeader(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.bodyMedium
         )
+    }
+    // Issue #88: a book taken from the BnF credits it (Licence Ouverte).
+    if (show == null && work.attribution != null) {
+        SourceAttribution(work.attribution!!, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     }
     if (show != null && (work.attribution != null || show.datatourismeUuid != null)) {
         ShowAttribution(

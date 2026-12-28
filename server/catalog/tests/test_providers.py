@@ -100,7 +100,7 @@ class GoogleBooksTests(MockedProviders, TestCase):
     @without_keys
     def test_skipped_without_key(self):
         self.assertFalse(GoogleBooksProvider().is_configured())
-        self.assertEqual([p.key for p in registry.chain('book')], ['openlibrary'])
+        self.assertEqual([p.key for p in registry.chain('book')], ['openlibrary', 'bnf'])
 
 
 class TmdbTests(MockedProviders, TestCase):

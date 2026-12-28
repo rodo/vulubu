@@ -56,6 +56,7 @@ DETAILS_RULES = {
     'imdb_id': {'validators': [IMDB]},
     'openlibrary_id': {'max_length': 50},
     'googlebooks_id': {'max_length': 50},
+    'bnf_id': {'max_length': 50, 'read_only': True},
     'channel': {'max_length': 200},
     'duration_seconds': {'min_value': 1},
     'company': {'max_length': 200},
@@ -162,12 +163,16 @@ class ArtworkField(serializers.Field):
         }
 
 
-ATTRIBUTION = {'datatourisme': {'source': 'DATAtourisme', 'license': 'Licence Ouverte Etalab 2.0'}}
+ATTRIBUTION = {
+    'datatourisme': {'source': 'DATAtourisme', 'license': 'Licence Ouverte Etalab 2.0'},
+    # Issue #88: the records of the BnF catalogue.
+    'bnf': {'source': 'BnF', 'license': 'Licence Ouverte Etalab 2.0'},
+}
 
 
 def attribution(source: str, producer: str | None) -> dict | None:
     """§ 7: the credit due for data reused under an open licence (« Source : DATAtourisme »
-    and the producer of the record), or None."""
+    and the producer of the record, « Source : BnF »), or None."""
     if source not in ATTRIBUTION:
         return None
     return {**ATTRIBUTION[source], 'producer': producer}
@@ -320,7 +325,10 @@ class WorkSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(AttributionSerializer(allow_null=True))
     def get_attribution(self, work) -> dict | None:
-        # § 7: a show taken from DATAtourisme credits it, and the producer of its record.
+        # § 7: a book taken from the BnF credits it (issue #88).
+        if work.type == WorkType.BOOK and work.source == Source.BNF:
+            return attribution(work.source, None)
+        # A show taken from DATAtourisme credits it, and the producer of its record.
         if work.type != WorkType.SHOW or work.source != Source.DATATOURISME:
             return None
         details = work.details

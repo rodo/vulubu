@@ -44,6 +44,12 @@ class MockedProviders:
         payload = fixture(name_or_payload) if isinstance(name_or_payload, str) else name_or_payload
         return self.http.add(method, url_re(provider, path), json=payload, status=status, headers=headers)
 
+    def mock_xml(self, provider, path, name_or_body, status=200):
+        """An XML answer (the BnF's SRU, issue #88), from a fixture file or a string."""
+        body = (FIXTURES / name_or_body).read_text() if name_or_body.endswith('.xml') else name_or_body
+        return self.http.add(responses.GET, url_re(provider, path), body=body, status=status,
+                             content_type='application/xml')
+
     def mock_status(self, provider, path, status, headers=None):
         return self.http.add(responses.GET, url_re(provider, path), status=status, headers=headers or {})
 
