@@ -19,7 +19,9 @@ sealed interface WorkDetails {
         val publisher: String? = null,
         /** The publisher's collection (issue #39): from Open Library, maybe a story series. */
         val collection: String? = null,
-        val pageCount: Int? = null
+        val pageCount: Int? = null,
+        /** Issue #24: the form (`novel`, `essay`…), as [BookKind.apiValue]. */
+        val kind: String? = null
     ) : WorkDetails {
         /** Where to buy it from an independent bookshop (issue #42). */
         val bookshopLinks: List<BookshopLink> get() = Bookshops.links(isbn13, isbn10)
@@ -98,7 +100,8 @@ sealed interface WorkDetails {
                 authors = json.strings("authors"),
                 publisher = json.string("publisher"),
                 collection = json.string("collection"),
-                pageCount = json.int("page_count")
+                pageCount = json.int("page_count"),
+                kind = json.string("kind")
             )
             WorkType.FILM -> Film(
                 directors = json.strings("directors"),

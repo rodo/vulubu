@@ -41,12 +41,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.WorkDto
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.data.repo.CatalogRepository
 import org.quiedeville.vulubu.ui.add.BOOK_TEXT_MAX
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.BookKindPicker
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.bookDetails
+import org.quiedeville.vulubu.ui.common.label
 
 data class BookDetailsState(
     val work: WorkDto? = null,
@@ -69,8 +72,8 @@ class BookDetailsViewModel(private val catalog: CatalogRepository, private val w
 
     fun load() = launch { _state.update { it.copy(work = catalog.work(workId), busy = false) } }
 
-    fun save(publisher: String, collection: String) = launch {
-        val work = catalog.fillBookDetails(workId, publisher, collection)
+    fun save(publisher: String, collection: String, kind: BookKind? = null) = launch {
+        val work = catalog.fillBookDetails(workId, publisher, collection, kind)
         _state.update { it.copy(work = work, busy = false, saved = true) }
     }
 
@@ -92,13 +95,14 @@ class BookDetailsViewModel(private val catalog: CatalogRepository, private val w
 @Composable
 fun BookDetailsScreen(
     state: BookDetailsState,
-    onSave: (publisher: String, collection: String) -> Unit,
+    onSave: (publisher: String, collection: String, kind: BookKind?) -> Unit,
     onReport: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit
 ) {
     var publisher by rememberSaveable { mutableStateOf("") }
     var collection by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf<BookKind?>(null) }
     val book = state.book
     Scaffold(
         topBar = {
@@ -148,12 +152,30 @@ fun BookDetailsScreen(
             BookField(book.collection, collection, {
                 collection = it
             }, R.string.field_collection, "fill-collection")
+            // Issue #24: the form, under the same rule.
+            val current = BookKind.fromApiValue(book.kind)
+            if (current != null) {
+                BookField(
+                    stringResource(current.label()),
+                    "",
+                    {},
+                    R.string.field_book_kind,
+                    "fill-kind"
+                )
+            } else {
+                Text(
+                    stringResource(R.string.field_book_kind),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                BookKindPicker(kind, { kind = it })
+            }
             Button(
-                onClick = { onSave(publisher, collection) },
+                onClick = { onSave(publisher, collection, kind.takeIf { current == null }) },
                 enabled = !state.busy &&
                     (
                         (book.publisher.isNullOrBlank() && publisher.isNotBlank()) ||
-                            (book.collection.isNullOrBlank() && collection.isNotBlank())
+                            (book.collection.isNullOrBlank() && collection.isNotBlank()) ||
+                            (current == null && kind != null)
                         ),
                 modifier = Modifier.fillMaxWidth().testTag("fill-save")
             ) { Text(stringResource(R.string.action_save)) }

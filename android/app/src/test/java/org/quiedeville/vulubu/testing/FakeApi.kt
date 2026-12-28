@@ -268,6 +268,7 @@ class FakeApi : VulubuApi {
         val details = work.details.toMutableMap()
         body.details.publisher?.let { details.putIfAbsent("publisher", JsonPrimitive(it)) }
         body.details.collection?.let { details.putIfAbsent("collection", JsonPrimitive(it)) }
+        body.details.kind?.let { details.putIfAbsent("kind", JsonPrimitive(it)) }
         return work.copy(details = JsonObject(details)).also { works[id] = it }
     }
 

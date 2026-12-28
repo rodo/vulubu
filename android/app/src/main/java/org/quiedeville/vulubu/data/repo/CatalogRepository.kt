@@ -11,6 +11,7 @@ import org.quiedeville.vulubu.core.api.LookupResult
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.api.WorkDto
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.core.model.WorkType
@@ -28,6 +29,8 @@ data class ManualWork(
     /** Issue #39: a book's publisher and collection. */
     val publisher: String? = null,
     val collection: String? = null,
+    /** Issue #24: a book's form. */
+    val bookKind: BookKind? = null,
     val pageCount: Int? = null,
     val runtimeMinutes: Int? = null,
     val seasonCount: Int? = null
@@ -40,16 +43,22 @@ class CatalogRepository(private val api: VulubuApi, private val db: VulubuDataba
     suspend fun work(id: String): WorkDto = api.work(id)
 
     /**
-     * Issue #39: fill the missing publisher or collection of a book in my list (network only).
-     * The copy kept in Room, if any, takes the new values.
+     * Issue #39: fill the missing publisher, collection or form (issue #24) of a book in my
+     * list (network only). The copy kept in Room, if any, takes the new values.
      */
-    suspend fun fillBookDetails(id: String, publisher: String?, collection: String?): WorkDto {
+    suspend fun fillBookDetails(
+        id: String,
+        publisher: String?,
+        collection: String?,
+        kind: BookKind? = null
+    ): WorkDto {
         val work = api.fillBookDetails(
             id,
             BookDetailsFill(
                 BookDetailsFill.Values(
                     publisher?.trim()?.takeIf { it.isNotEmpty() },
-                    collection?.trim()?.takeIf { it.isNotEmpty() }
+                    collection?.trim()?.takeIf { it.isNotEmpty() },
+                    kind?.apiValue
                 )
             )
         )
@@ -149,6 +158,7 @@ class CatalogRepository(private val api: VulubuApi, private val db: VulubuDataba
                             JsonPrimitive(it)
                     }
                     work.pageCount?.let { fields["page_count"] = JsonPrimitive(it) }
+                    work.bookKind?.let { fields["kind"] = JsonPrimitive(it.apiValue) }
                 }
                 WorkType.FILM -> {
                     fields["directors"] = people

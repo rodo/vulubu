@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.WorkDto
+import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 
@@ -36,15 +37,25 @@ fun BookPublishing(
     modifier: Modifier = Modifier,
     onComplete: (() -> Unit)? = null
 ) {
-    val missing = book.publisher.isNullOrBlank() || book.collection.isNullOrBlank()
+    val kind = BookKind.fromApiValue(book.kind)
+    val missing = book.publisher.isNullOrBlank() || book.collection.isNullOrBlank() || kind == null
     if (book.publisher.isNullOrBlank() &&
         book.collection.isNullOrBlank() &&
+        kind == null &&
         onComplete == null
     ) {
         return
     }
     Row(modifier.testTag("book-publishing"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f, fill = false)) {
+            // Issue #24
+            kind?.let {
+                Text(
+                    stringResource(R.string.detail_book_kind, stringResource(it.label())),
+                    Modifier.testTag("book-kind"),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             book.publisher?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     stringResource(R.string.detail_publisher, it),
@@ -59,7 +70,7 @@ fun BookPublishing(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            if (book.publisher.isNullOrBlank() && book.collection.isNullOrBlank()) {
+            if (book.publisher.isNullOrBlank() && book.collection.isNullOrBlank() && kind == null) {
                 Text(
                     stringResource(R.string.book_publishing_missing),
                     style = MaterialTheme.typography.bodyMedium,

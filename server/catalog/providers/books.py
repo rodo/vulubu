@@ -1,6 +1,7 @@
 """Book providers: Open Library, then Google Books."""
 from django.conf import settings
 
+from ..book_kind import guess_book_kind
 from ..normalize import clean_isbn, isbn13_to_10, is_valid_isbn13, to_isbn13
 from .base import Candidate, Provider, clip, language_code, names, positive, strip_html, year_of
 
@@ -85,6 +86,7 @@ class OpenLibraryProvider(Provider):
                 'publisher': clip(publishers[0], 200) if publishers else None,
                 'collection': clip(series[0], 200) if series else None,
                 'page_count': positive(doc.get('number_of_pages_median')),
+                'kind': guess_book_kind(doc.get('subject')),
                 'openlibrary_id': work_key,
             },
             artwork_url=artwork,
@@ -156,6 +158,7 @@ class GoogleBooksProvider(Provider):
                 'authors': names(info.get('authors', []), 10),
                 'publisher': clip(info.get('publisher'), 200) or None,
                 'page_count': positive(info.get('pageCount')),
+                'kind': guess_book_kind(info.get('categories')),
                 'googlebooks_id': item['id'],
             },
             artwork_url=artwork,

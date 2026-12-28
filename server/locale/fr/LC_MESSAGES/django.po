@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:41+0100\n"
+"POT-Creation-Date: 2026-12-28 23:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -259,7 +259,7 @@ msgstr "Saisissez votre pseudo pour confirmer."
 msgid "Bibliographies"
 msgstr "Bibliographies"
 
-#: bibliographies/models.py:29 catalog/models.py:56
+#: bibliographies/models.py:29 catalog/models.py:57
 msgid "title"
 msgstr "titre"
 
@@ -353,363 +353,427 @@ msgstr "Proposer à nouveau les noms sélectionnés"
 msgid "Catalogue"
 msgstr "Catalogue"
 
-#: catalog/models.py:22
+#: catalog/models.py:23
 msgid "book"
 msgstr "livre"
 
-#: catalog/models.py:23
+#: catalog/models.py:24
 msgid "film"
 msgstr "film"
 
-#: catalog/models.py:24
+#: catalog/models.py:25
 msgid "series"
 msgstr "série"
 
-#: catalog/models.py:25
+#: catalog/models.py:26
 msgid "video"
 msgstr "vidéo"
 
-#: catalog/models.py:26
+#: catalog/models.py:27
 msgid "show"
 msgstr "spectacle"
 
-#: catalog/models.py:39
+#: catalog/models.py:40
 msgid "manual"
 msgstr "saisie manuelle"
 
-#: catalog/models.py:55
+#: catalog/models.py:56
 msgid "type"
 msgstr "type"
 
-#: catalog/models.py:58
+#: catalog/models.py:59
 msgid "original title"
 msgstr "titre original"
 
-#: catalog/models.py:59
+#: catalog/models.py:60
 msgid "year"
 msgstr "année"
 
-#: catalog/models.py:60
+#: catalog/models.py:61
 msgid "original language"
 msgstr "langue originale"
 
-#: catalog/models.py:62
+#: catalog/models.py:63
 msgid "synopsis"
 msgstr "synopsis"
 
-#: catalog/models.py:63
+#: catalog/models.py:64
 msgid "source"
 msgstr "source"
 
-#: catalog/models.py:72
+#: catalog/models.py:73
 msgid "work"
 msgstr "œuvre"
 
-#: catalog/models.py:73
+#: catalog/models.py:74
 msgid "works"
 msgstr "œuvres"
 
-#: catalog/models.py:143 catalog/views.py:30
-msgid "publisher"
-msgstr "éditeur"
+#: catalog/models.py:140
+msgid "novel"
+msgstr "roman"
 
-#: catalog/models.py:144 catalog/views.py:30
-msgid "collection"
-msgstr "collection"
+#: catalog/models.py:141
+msgid "short stories"
+msgstr "nouvelles"
 
-#: catalog/models.py:145
-msgid "page count"
-msgstr "nombre de pages"
+#: catalog/models.py:142
+msgid "novella"
+msgstr "court roman"
 
-#: catalog/models.py:151
-msgid "book details"
-msgstr "détails du livre"
+#: catalog/models.py:143
+msgid "poetry"
+msgstr "poésie"
 
-#: catalog/models.py:174
-msgid "runtime (minutes)"
-msgstr "durée (minutes)"
-
-#: catalog/models.py:178
-msgid "film details"
-msgstr "détails du film"
-
-#: catalog/models.py:190
-msgid "ongoing"
-msgstr "en cours"
-
-#: catalog/models.py:191
-msgid "ended"
-msgstr "terminée"
-
-#: catalog/models.py:192 catalog/models.py:559
-msgid "canceled"
-msgstr "annulée"
-
-#: catalog/models.py:205
-msgid "network"
-msgstr "chaîne ou plateforme"
-
-#: catalog/models.py:207
-msgid "first year"
-msgstr "année de début"
-
-#: catalog/models.py:208
-msgid "last year"
-msgstr "année de fin"
-
-#: catalog/models.py:209
-msgid "season count"
-msgstr "nombre de saisons"
-
-#: catalog/models.py:210
-msgid "episode count"
-msgstr "nombre d'épisodes"
-
-#: catalog/models.py:211
-msgid "episode runtime (minutes)"
-msgstr "durée d'un épisode (minutes)"
-
-#: catalog/models.py:212 social/models.py:83 social/models.py:143
-msgid "status"
-msgstr "état"
-
-#: catalog/models.py:216
-msgid "series details"
-msgstr "détails de la série"
-
-#: catalog/models.py:271
-msgid "platform"
-msgstr "plateforme"
-
-#: catalog/models.py:272
-msgid "video id"
-msgstr "identifiant de la vidéo"
-
-#: catalog/models.py:273 catalog/models.py:352 catalog/views.py:35
-msgid "URL"
-msgstr "URL"
-
-#: catalog/models.py:274
-msgid "channel"
-msgstr "chaîne"
-
-#: catalog/models.py:275
-msgid "duration (seconds)"
-msgstr "durée (secondes)"
-
-#: catalog/models.py:276
-msgid "publication date"
-msgstr "date de publication"
-
-#: catalog/models.py:277
-msgid "thumbnail URL"
-msgstr "URL de la miniature"
-
-#: catalog/models.py:279
-msgid "unavailable since"
-msgstr "indisponible depuis"
-
-#: catalog/models.py:284
-msgid "video details"
-msgstr "détails de la vidéo"
-
-#: catalog/models.py:314
-msgid "theatre"
+#: catalog/models.py:144
+msgid "play"
 msgstr "théâtre"
 
-#: catalog/models.py:315
-msgid "concert"
-msgstr "concert"
+#: catalog/models.py:145
+msgid "tale"
+msgstr "conte"
 
-#: catalog/models.py:316
-msgid "dance"
-msgstr "danse"
+#: catalog/models.py:146
+msgid "comic"
+msgstr "bande dessinée"
 
-#: catalog/models.py:317
-msgid "opera"
-msgstr "opéra"
+#: catalog/models.py:147
+msgid "manga"
+msgstr "manga"
 
-#: catalog/models.py:318
-msgid "musical"
-msgstr "comédie musicale"
+#: catalog/models.py:148
+msgid "essay"
+msgstr "essai"
 
-#: catalog/models.py:319
-msgid "comedy"
-msgstr "humour"
+#: catalog/models.py:149
+msgid "biography"
+msgstr "biographie"
 
-#: catalog/models.py:320
-msgid "circus"
-msgstr "cirque"
+#: catalog/models.py:150
+msgid "memoir"
+msgstr "mémoires"
 
-#: catalog/models.py:321
-msgid "puppetry"
-msgstr "marionnettes"
+#: catalog/models.py:151
+msgid "narrative non-fiction"
+msgstr "récit"
 
-#: catalog/models.py:322 social/models.py:62
+#: catalog/models.py:152
+msgid "diary or letters"
+msgstr "journal ou correspondance"
+
+#: catalog/models.py:153
+msgid "non-fiction"
+msgstr "documentaire"
+
+#: catalog/models.py:154
+msgid "how-to"
+msgstr "guide pratique"
+
+#: catalog/models.py:155 catalog/models.py:347 social/models.py:62
 msgid "other"
 msgstr "autre"
 
+#: catalog/models.py:167 catalog/views.py:30
+msgid "publisher"
+msgstr "éditeur"
+
+#: catalog/models.py:168 catalog/views.py:30
+msgid "collection"
+msgstr "collection"
+
+#: catalog/models.py:169
+msgid "page count"
+msgstr "nombre de pages"
+
+#: catalog/models.py:170 catalog/views.py:30
+msgid "form"
+msgstr "forme"
+
+#: catalog/models.py:176
+msgid "book details"
+msgstr "détails du livre"
+
+#: catalog/models.py:199
+msgid "runtime (minutes)"
+msgstr "durée (minutes)"
+
+#: catalog/models.py:203
+msgid "film details"
+msgstr "détails du film"
+
+#: catalog/models.py:215
+msgid "ongoing"
+msgstr "en cours"
+
+#: catalog/models.py:216
+msgid "ended"
+msgstr "terminée"
+
+#: catalog/models.py:217 catalog/models.py:584
+msgid "canceled"
+msgstr "annulée"
+
+#: catalog/models.py:230
+msgid "network"
+msgstr "chaîne ou plateforme"
+
+#: catalog/models.py:232
+msgid "first year"
+msgstr "année de début"
+
+#: catalog/models.py:233
+msgid "last year"
+msgstr "année de fin"
+
+#: catalog/models.py:234
+msgid "season count"
+msgstr "nombre de saisons"
+
+#: catalog/models.py:235
+msgid "episode count"
+msgstr "nombre d'épisodes"
+
+#: catalog/models.py:236
+msgid "episode runtime (minutes)"
+msgstr "durée d'un épisode (minutes)"
+
+#: catalog/models.py:237 social/models.py:83 social/models.py:143
+msgid "status"
+msgstr "état"
+
+#: catalog/models.py:241
+msgid "series details"
+msgstr "détails de la série"
+
+#: catalog/models.py:296
+msgid "platform"
+msgstr "plateforme"
+
+#: catalog/models.py:297
+msgid "video id"
+msgstr "identifiant de la vidéo"
+
+#: catalog/models.py:298 catalog/models.py:377 catalog/views.py:35
+msgid "URL"
+msgstr "URL"
+
+#: catalog/models.py:299
+msgid "channel"
+msgstr "chaîne"
+
+#: catalog/models.py:300
+msgid "duration (seconds)"
+msgstr "durée (secondes)"
+
+#: catalog/models.py:301
+msgid "publication date"
+msgstr "date de publication"
+
+#: catalog/models.py:302
+msgid "thumbnail URL"
+msgstr "URL de la miniature"
+
+#: catalog/models.py:304
+msgid "unavailable since"
+msgstr "indisponible depuis"
+
+#: catalog/models.py:309
+msgid "video details"
+msgstr "détails de la vidéo"
+
+#: catalog/models.py:339
+msgid "theatre"
+msgstr "théâtre"
+
+#: catalog/models.py:340
+msgid "concert"
+msgstr "concert"
+
+#: catalog/models.py:341
+msgid "dance"
+msgstr "danse"
+
+#: catalog/models.py:342
+msgid "opera"
+msgstr "opéra"
+
 #: catalog/models.py:343
+msgid "musical"
+msgstr "comédie musicale"
+
+#: catalog/models.py:344
+msgid "comedy"
+msgstr "humour"
+
+#: catalog/models.py:345
+msgid "circus"
+msgstr "cirque"
+
+#: catalog/models.py:346
+msgid "puppetry"
+msgstr "marionnettes"
+
+#: catalog/models.py:368
 msgid "kind"
 msgstr "genre"
 
-#: catalog/models.py:349 catalog/models.py:409 catalog/views.py:34
+#: catalog/models.py:374 catalog/models.py:434 catalog/views.py:34
 msgid "company"
 msgstr "compagnie"
 
-#: catalog/models.py:350
+#: catalog/models.py:375
 msgid "duration (minutes)"
 msgstr "durée (minutes)"
 
-#: catalog/models.py:360
+#: catalog/models.py:385
 msgid "show details"
 msgstr "détails du spectacle"
 
-#: catalog/models.py:404
+#: catalog/models.py:429
 msgid "playwright"
 msgstr "auteur"
 
-#: catalog/models.py:405
+#: catalog/models.py:430
 msgid "director"
 msgstr "metteur en scène"
 
-#: catalog/models.py:406
+#: catalog/models.py:431
 msgid "cast member"
 msgstr "acteur"
 
-#: catalog/models.py:407
+#: catalog/models.py:432
 msgid "performer"
 msgstr "artiste"
 
-#: catalog/models.py:408
+#: catalog/models.py:433
 msgid "opening act"
 msgstr "première partie"
 
-#: catalog/models.py:423
+#: catalog/models.py:448
 msgid "role"
 msgstr "rôle"
 
-#: catalog/models.py:424 catalog/models.py:484
+#: catalog/models.py:449 catalog/models.py:509
 msgid "name"
 msgstr "nom"
 
-#: catalog/models.py:426
+#: catalog/models.py:451
 msgid "uses"
 msgstr "utilisations"
 
-#: catalog/models.py:428
+#: catalog/models.py:453
 msgid "hidden"
 msgstr "masqué"
 
-#: catalog/models.py:432
+#: catalog/models.py:457
 msgid "name suggestion"
 msgstr "nom proposé"
 
-#: catalog/models.py:433
+#: catalog/models.py:458
 msgid "name suggestions"
 msgstr "noms proposés"
 
-#: catalog/models.py:486
+#: catalog/models.py:511
 msgid "street address"
 msgstr "adresse"
 
-#: catalog/models.py:487
+#: catalog/models.py:512
 msgid "postal code"
 msgstr "code postal"
 
-#: catalog/models.py:488
+#: catalog/models.py:513
 msgid "city"
 msgstr "commune"
 
-#: catalog/models.py:489
+#: catalog/models.py:514
 msgid "INSEE code"
 msgstr "code INSEE"
 
-#: catalog/models.py:490
+#: catalog/models.py:515
 msgid "country"
 msgstr "pays"
 
-#: catalog/models.py:491
+#: catalog/models.py:516
 msgid "latitude"
 msgstr "latitude"
 
-#: catalog/models.py:492
+#: catalog/models.py:517
 msgid "longitude"
 msgstr "longitude"
 
-#: catalog/models.py:493
+#: catalog/models.py:518
 msgid "website"
 msgstr "site web"
 
-#: catalog/models.py:504
+#: catalog/models.py:529
 msgid "venue"
 msgstr "lieu"
 
-#: catalog/models.py:505
+#: catalog/models.py:530
 msgid "venues"
 msgstr "lieux"
 
-#: catalog/models.py:554
+#: catalog/models.py:579
 msgid "hall"
 msgstr "salle"
 
-#: catalog/models.py:555
+#: catalog/models.py:580
 msgid "date"
 msgstr "date"
 
-#: catalog/models.py:556
+#: catalog/models.py:581
 msgid "start time"
 msgstr "heure de début"
 
-#: catalog/models.py:557
+#: catalog/models.py:582
 msgid "end time"
 msgstr "heure de fin"
 
-#: catalog/models.py:558
+#: catalog/models.py:583
 msgid "time zone"
 msgstr "fuseau horaire"
 
-#: catalog/models.py:568
+#: catalog/models.py:593
 msgid "performance"
 msgstr "représentation"
 
-#: catalog/models.py:569
+#: catalog/models.py:594
 msgid "performances"
 msgstr "représentations"
 
-#: catalog/models.py:596
+#: catalog/models.py:621
 msgid "cover"
 msgstr "couverture"
 
-#: catalog/models.py:597
+#: catalog/models.py:622
 msgid "poster"
 msgstr "affiche"
 
-#: catalog/models.py:601 social/models.py:132
+#: catalog/models.py:626 social/models.py:132
 msgid "pending"
 msgstr "en attente"
 
-#: catalog/models.py:602
+#: catalog/models.py:627
 msgid "ok"
 msgstr "ok"
 
-#: catalog/models.py:603
+#: catalog/models.py:628
 msgid "none"
 msgstr "aucun"
 
-#: catalog/models.py:604
+#: catalog/models.py:629
 msgid "error"
 msgstr "erreur"
 
-#: catalog/models.py:639 catalog/models.py:640
+#: catalog/models.py:664 catalog/models.py:665
 msgid "artwork"
 msgstr "visuels"
 
-#: catalog/models.py:684
+#: catalog/models.py:709
 msgid "lookup cache entry"
 msgstr "entrée du cache de recherche"
 
-#: catalog/models.py:685
+#: catalog/models.py:710
 msgid "lookup cache"
 msgstr "cache de recherche"
 
@@ -833,11 +897,11 @@ msgstr "Seuls les livres ont un ISBN."
 msgid "Give a title (or an ISBN for a book)."
 msgstr "Indiquez un titre (ou un ISBN pour un livre)."
 
-#: catalog/serializers.py:568
-msgid "Give a publisher or a collection."
-msgstr "Indiquez un éditeur ou une collection."
+#: catalog/serializers.py:570
+msgid "Give a publisher, a collection or a form."
+msgstr "Indiquez un éditeur, une collection ou une forme."
 
-#: catalog/serializers.py:606
+#: catalog/serializers.py:608
 msgid "Give at least one credit."
 msgstr "Donnez au moins un nom."
 

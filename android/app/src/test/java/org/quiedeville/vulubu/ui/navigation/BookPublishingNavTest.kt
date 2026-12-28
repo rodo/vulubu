@@ -90,7 +90,8 @@ class BookPublishingNavTest {
         // The copy kept offline took the new value.
         val local = runBlocking { env.db.works().get(book) }!!
         assert(local.detailsJson.contains("Folio")) { local.detailsJson }
-        composeRule.onNodeWithTag("complete-book").assertDoesNotExist()
+        // The form is still missing (issue #24): the pencil stays.
+        composeRule.onNodeWithTag("complete-book").assertExists()
     }
 
     @Test
@@ -134,5 +135,25 @@ class BookPublishingNavTest {
         runBlocking { navController.navigate(Routes.sharedEntry("s1")) }
         composeRule.waitUntilAtLeastOneExists(hasText("Publisher: Gallimard"), 5_000)
         composeRule.onNodeWithTag("complete-book").assertDoesNotExist()
+    }
+
+    /** Issue #24: the form, filled when empty, never replaced. */
+    @Test
+    fun aReaderFillsTheMissingForm() {
+        start()
+        myEntry()
+        runBlocking { navController.navigate(Routes.entry("e1")) }
+        waitForTag("complete-book")
+        composeRule.onNodeWithTag("complete-book").performClick()
+        waitForTag("book-kind-essay")
+        composeRule.onNodeWithTag("book-kind-essay").performClick()
+        composeRule.onNodeWithTag("fill-save").performClick()
+        composeRule.waitUntilAtLeastOneExists(hasText("Form: Essay"), 5_000)
+        assertEquals("essay", env.api.bookFills.single().second.details.kind)
+        // Publisher and form set: only the collection is left, so the pencil stays.
+        waitForTag("complete-book")
+        composeRule.onNodeWithTag("complete-book").performClick()
+        waitForTag("fill-kind-filled")
+        composeRule.onNodeWithTag("book-kind-novel").assertDoesNotExist()
     }
 }

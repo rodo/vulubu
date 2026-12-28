@@ -310,8 +310,8 @@
     <string name="field_collection">Collection</string>
     <string name="detail_publisher">Éditeur : %1$s</string>
     <string name="detail_collection">Collection : %1$s</string>
-    <string name="book_publishing_missing">Éditeur et collection inconnus</string>
-    <string name="book_details_title">Compléter l’éditeur et la collection</string>
+    <string name="book_publishing_missing">Éditeur, collection et forme inconnus</string>
+    <string name="book_details_title">Compléter le livre</string>
     <string name="book_details_rule">Vous pouvez renseigner ce qui manque. Une valeur déjà renseignée est corrigée par les modérateurs : signalez-la si elle est fausse.</string>
     <string name="action_report_wrong_info">Signaler une information erronée</string>
     <string name="report_reason_wrong_info">Information erronée</string>
@@ -402,4 +402,24 @@
     <string name="show_details_title">Compléter le spectacle</string>
     <string name="show_details_rule">Seuls les champs vides peuvent être remplis. Une valeur erronée ? Signalez-la : les modérateurs la corrigeront.</string>
     <string name="performance_add_rule">Une représentation de ce spectacle dans un autre lieu ou à une autre date. Elle est visible de tous.</string>
+    <!-- Book form (issue #24) -->
+    <string name="field_book_kind">Forme</string>
+    <string name="detail_book_kind">Forme : %1$s</string>
+    <string name="filter_book_kind">Forme</string>
+    <string name="book_kind_novel">Roman</string>
+    <string name="book_kind_short_stories">Nouvelles</string>
+    <string name="book_kind_novella">Court roman</string>
+    <string name="book_kind_poetry">Poésie</string>
+    <string name="book_kind_theatre">Théâtre</string>
+    <string name="book_kind_tale">Conte</string>
+    <string name="book_kind_comic">Bande dessinée</string>
+    <string name="book_kind_manga">Manga</string>
+    <string name="book_kind_essay">Essai</string>
+    <string name="book_kind_biography">Biographie</string>
+    <string name="book_kind_memoir">Mémoires</string>
+    <string name="book_kind_narrative">Récit</string>
+    <string name="book_kind_diary_letters">Journal ou correspondance</string>
+    <string name="book_kind_reference">Documentaire</string>
+    <string name="book_kind_practical">Guide pratique</string>
+    <string name="book_kind_other">Autre</string>
 </resources>

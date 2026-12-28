@@ -237,7 +237,9 @@ data class BookDetailsFill(val details: Values) {
     @Serializable
     data class Values(
         @EncodeDefault(EncodeDefault.Mode.NEVER) val publisher: String? = null,
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val collection: String? = null
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val collection: String? = null,
+        /** Issue #24: the form, as [org.quiedeville.vulubu.core.model.BookKind.apiValue]. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: String? = null
     )
 }
 

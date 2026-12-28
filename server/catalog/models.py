@@ -14,6 +14,7 @@ from django.db.models.functions import Now
 from django.utils.translation import gettext_lazy as _
 
 import vulubu.db  # noqa: F401  (registers the `length` lookup)
+from vulubu.db import PgEnumField
 
 from .normalize import normalize_title
 
@@ -131,6 +132,29 @@ class BaseDetails(models.Model):
         abstract = True
 
 
+class BookKind(models.TextChoices):
+    """Issue #24: the form of a book, apart from its genres (a crime novel: form `novel`, genre
+    crime). Stored as the PostgreSQL ENUM `book_kind`: a new value needs `ALTER TYPE book_kind
+    ADD VALUE` in a migration, at the place it takes in this list."""
+
+    NOVEL = 'novel', _('novel')
+    SHORT_STORIES = 'short_stories', _('short stories')
+    NOVELLA = 'novella', _('novella')
+    POETRY = 'poetry', _('poetry')
+    THEATRE = 'theatre', _('play')
+    TALE = 'tale', _('tale')
+    COMIC = 'comic', _('comic')
+    MANGA = 'manga', _('manga')
+    ESSAY = 'essay', _('essay')
+    BIOGRAPHY = 'biography', _('biography')
+    MEMOIR = 'memoir', _('memoir')
+    NARRATIVE = 'narrative', _('narrative non-fiction')
+    DIARY_LETTERS = 'diary_letters', _('diary or letters')
+    REFERENCE = 'reference', _('non-fiction')
+    PRACTICAL = 'practical', _('how-to')
+    OTHER = 'other', _('other')
+
+
 class BookDetails(BaseDetails):
     WORK_TYPE = WorkType.BOOK
 
@@ -143,6 +167,7 @@ class BookDetails(BaseDetails):
     publisher = models.TextField(_('publisher'), null=True, blank=True)
     collection = models.TextField(_('collection'), null=True, blank=True)
     page_count = models.IntegerField(_('page count'), null=True, blank=True)
+    kind = PgEnumField(_('form'), enum_name='book_kind', choices=BookKind.choices, null=True, blank=True)
     openlibrary_id = models.TextField(null=True, blank=True)
     googlebooks_id = models.TextField(null=True, blank=True)
 
