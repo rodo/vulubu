@@ -1,6 +1,6 @@
 # vulubu — Spécifications
 
-> Statut : **v0.31**, 2026-12-29. Livres, films, séries, vidéos et spectacles ; bibliographies. Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
+> Statut : **v0.32**, 2026-12-29. Livres, films, séries, vidéos et spectacles ; bibliographies ; webapp (PWA) en cours, spécifiée dans [pwa.md](pwa.md). Plus de question ouverte. Les décisions prises sont en § 11, l'historique des versions en § 12 (versions précédentes archivées dans [specifications-history/](specifications-history/)).
 
 ## 1. Objet
 
@@ -30,7 +30,7 @@ Vocabulaire du document :
 
 ### Hors périmètre (v1)
 
-- Application iOS et client web complet. Le serveur n'expose qu'une page publique minimale et l'admin Django. L'administration courante passe par l'app Android d'admin (§ 6.4).
+- Application iOS native. Les utilisateurs d'iPhone passent par la **webapp progressive** (`web/`), spécifiée à part dans [pwa.md](pwa.md) (issue #98). Le serveur n'expose par ailleurs qu'une page publique minimale et l'admin Django. L'administration courante passe par l'app Android d'admin (§ 6.4).
 - Autres plateformes vidéo que YouTube, Vimeo et Dailymotion (PeerTube, Twitch…).
 - Autres types d'œuvres (jeux vidéo, BD en tant que type distinct, albums de musique, podcasts). Le modèle doit permettre d'en ajouter un sans refonte.
 - Fiche par épisode ou par saison d'une série : une série a une seule œuvre et une fiche par visionnage, avec les saisons vues (FIC-7).
@@ -64,10 +64,11 @@ Monorepo, sur le modèle de batosurlo :
 vulubu/
 ├── android/            # projet Gradle : modules :core, :app et :admin
 ├── server/             # projet Django (manage.py, pyproject.toml, requirements*.txt, apps, locale/)
+├── web/                # webapp progressive (Vite, TypeScript, React) : docs/pwa.md
 ├── gatling/            # tests de charge (Java/Maven)
 ├── docs/               # specifications.md, api.md, gatling.md, semgrep.md
 ├── tools/              # check_android_strings.py, scripts divers
-├── .github/workflows/  # tests.yml, android.yml, semgrep.yml, gatling.yml, release.yml
+├── .github/workflows/  # tests.yml, android.yml, web.yml, semgrep.yml, gatling.yml, release.yml
 ├── .githooks/          # pre-commit
 ├── .semgrep/           # règles maison
 └── renovate.json
@@ -626,4 +627,5 @@ Chaque version précédente est archivée telle quelle dans [specifications-hist
 | v0.28 | 2026-12-28 | Recherche d'un spectacle côté app : dates DATAtourisme à cocher, un lieu par adresse, nom du contact proposé, résultat déjà catalogué vers la fiche (écrans 3 et 15, issue #79) | [specifications-v0.28.md](specifications-history/specifications-v0.28.md) |
 | v0.29 | 2026-12-28 | Page d'un spectacle côté app : ordre des représentations, représentation vue, écran pour compléter les champs vides, ajout d'une représentation en ligne (écrans 5, 6 et 11, OEU-18, issue #80) ; l'affiche téléversée (VIS-4) passe à l'issue #90 | [specifications-v0.29.md](specifications-history/specifications-v0.29.md) |
 | v0.30 | 2026-12-28 | Forme d'un livre (roman, nouvelles, essai…) : saisie, déduction depuis les fournisseurs, complément sur l'écran 14, filtre de « Mes fiches » (OEU-10, CLA-2, issue #24) | [specifications-v0.30.md](specifications-history/specifications-v0.30.md) |
-| v0.31 | 2026-12-29 | Catalogue de la BnF pour les livres (après Open Library, avant Google Books, par ISBN et par titre), « Source : BnF » ; réponses sans résultat gardées 24 heures dans le cache (issue #88) | version actuelle |
+| v0.31 | 2026-12-29 | Catalogue de la BnF pour les livres (après Open Library, avant Google Books, par ISBN et par titre), « Source : BnF » ; réponses sans résultat gardées 24 heures dans le cache (issue #88) | [specifications-v0.31.md](specifications-history/specifications-v0.31.md) |
+| v0.32 | 2026-12-29 | Webapp progressive pour l'iPhone et les navigateurs : sortie du hors-périmètre, dossier `web/` et workflow `web.yml` (§ 1, § 2, [pwa.md](pwa.md), issues #98 et #99) | version actuelle |
