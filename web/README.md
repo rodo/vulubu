@@ -62,6 +62,10 @@ Les tests n'appellent jamais le vrai serveur : MSW (unitaires) et `page.route` (
 
 Pour Playwright, installer une fois les navigateurs : `npx playwright install webkit chromium`. WebKit demande des bibliothèques système (`sudo npx playwright install-deps webkit`) ; la CI les installe elle-même.
 
+## Mise en production
+
+Releases `web-vX.Y.Z` publiées par la CI à chaque montée de version de `package.json`, installées à la main sur le serveur : [docs/web-hosting.md](../docs/web-hosting.md).
+
 ## Routes réservées
 
 Le serveur garde `/api/`, `/admin/`, `/accounts/`, `/static/` et `/media/` : la webapp ne les utilise jamais comme routes à elle.
