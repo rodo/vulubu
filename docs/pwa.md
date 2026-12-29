@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.1**, 2026-12-29, proposition. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Les choix marqués *(proposé)* restent à valider. Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.2**, 2026-12-29. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -53,10 +53,10 @@ Particularités d'iOS à connaître :
 
 - Code dans un nouveau dossier **`web/`** du monorepo, à côté de `android/` et `server/`.
 - La PWA est un ensemble de **fichiers statiques** (HTML, JS, CSS, manifeste, service worker), construits en CI et servis par nginx. Aucun processus Node en production.
-- **Même origine que l'API** *(proposé)* : servie à la racine du domaine du serveur (`SITE_URL`), l'API restant sous `/api/v1/`. Pas de CORS, pas de nouveau certificat, cookies et stockage cohérents. Les chemins `/api/`, `/admin/`, `/accounts/`, `/static/` et `/media/` restent au serveur Django et à nginx ; tout le reste revient à la PWA. Alternative : un sous-domaine, avec `CORS_ALLOWED_ORIGINS` (déjà configurable) et un certificat de plus (§ 9).
+- **Même origine que l'API** (décision 1) : servie à la racine du domaine du serveur (`SITE_URL`), l'API restant sous `/api/v1/`. Pas de CORS, pas de nouveau certificat, cookies et stockage cohérents. Les chemins `/api/`, `/admin/`, `/accounts/`, `/static/` et `/media/` restent au serveur Django et à nginx ; tout le reste revient à la PWA. Un sous-domaine a été écarté : il demandait du CORS et un certificat de plus.
 - L'URL de l'API est une **valeur de configuration** lue au build (`VITE_API_BASE_URL`, défaut relatif `/api/v1/`), jamais écrite en dur, comme `vulubu.apiBaseUrl` côté Android.
 
-## 4. Socle technique *(proposé)*
+## 4. Socle technique (décision 2)
 
 | Sujet | Choix |
 |---|---|
@@ -105,7 +105,7 @@ Règles propres au web :
 - Une requête qui reçoit 401 rafraîchit le jeton **une seule fois** (verrou partagé entre requêtes simultanées et entre onglets), puis rejoue la requête ; un rafraîchissement refusé déconnecte.
 - Déconnexion : `POST auth/logout/` (liste noire du jeton), puis effacement du stockage local et du cache du service worker.
 - Le stockage du navigateur est lisible par un script injecté : la PWA impose une **Content-Security-Policy** stricte (pas de script tiers ni `unsafe-inline`, § 9) et n'insère jamais de HTML venant de l'API (avis, notes partagées et messages affichés comme du texte).
-- Évolution possible, hors v1 : un jeton de rafraîchissement en cookie `HttpOnly` `SameSite=Strict`, permis par la même origine ; elle demanderait une route serveur dédiée.
+- Le jeton de rafraîchissement reste dans le stockage du navigateur en v1 (décision 3). Évolution possible : un jeton de rafraîchissement en cookie `HttpOnly` `SameSite=Strict`, permis par la même origine ; elle demanderait une route serveur dédiée.
 - Connexion Google : Google Identity Services, Client ID **Web** (le même que `GOOGLE_OAUTH_CLIENT_ID`), lu au build (`VITE_GOOGLE_CLIENT_ID`) ; sans lui, le bouton est masqué. L'origine de la webapp doit être déclarée dans les « Origines JavaScript autorisées » du client OAuth (§ 9).
 
 ## 7. Hors ligne et données locales
@@ -135,7 +135,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 - nginx : la PWA servie à la racine de `SITE_URL`, les chemins du serveur (`/api/`, `/admin/`, `/accounts/`, `/static/`, `/media/`) inchangés ; repli sur `index.html` pour les routes de la PWA ; `index.html`, `sw.js` et le manifeste jamais mis en cache par le navigateur, les fichiers à empreinte (`assets/*`) en cache `immutable`.
 - En-têtes de sécurité : CSP stricte (`connect-src 'self'`, `img-src` élargi aux miniatures des plateformes vidéo et à Google pour la connexion), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (`camera=(self)`), HSTS.
 - Le service worker exclut `/api/`, `/admin/`, `/accounts/` de son repli de navigation, pour que l'admin Django et les liens des e-mails restent servis par le serveur.
-- Côté Django : rien à changer avec la même origine (`ALLOWED_HOSTS`, `SITE_URL` inchangés ; `CORS_ALLOWED_ORIGINS` seulement si la webapp passe sur un sous-domaine).
+- Côté Django : rien à changer avec la même origine (`ALLOWED_HOSTS`, `SITE_URL` inchangés).
 - Google Cloud : ajouter l'origine aux « Origines JavaScript autorisées » du client OAuth Web.
 - Procédure et configuration nginx versionnées dans le dépôt (`deploy/`), documentées dans `docs/web-hosting.md`.
 
@@ -165,9 +165,14 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 
-## 12. Questions ouvertes
+## 12. Décisions
 
-1. Racine du domaine ou sous-domaine pour la webapp (§ 3) ? Proposé : la racine, même origine.
-2. Socle technique (§ 4) : React est proposé pour sa base d'exemples et d'outils PWA ; Svelte ou Vue conviendraient aussi.
-3. Jeton de rafraîchissement en cookie `HttpOnly` dès la v1 (route serveur à ajouter) plutôt que dans le stockage du navigateur (§ 6) ?
-4. Plus tard : enveloppe Capacitor pour l'App Store si la PWA trouve son public (même code, compte Apple Developer et Mac ou CI macOS nécessaires).
+| # | Date | Sujet | Décision |
+|---|---|---|---|
+| 1 | 2026-12-29 | Domaine | La webapp est servie à la **racine du domaine** du serveur, même origine que l'API : pas de CORS ni de certificat de plus, rien à changer dans Django (§ 3, § 9) |
+| 2 | 2026-12-29 | Socle | **Vite + TypeScript + React + TanStack Query** (§ 4) |
+| 3 | 2026-12-29 | Jeton de rafraîchissement | Dans le **stockage du navigateur** en v1, protégé par une CSP stricte ; un cookie `HttpOnly` reste possible plus tard, avec une route serveur dédiée (§ 6) |
+
+## 13. Questions ouvertes
+
+1. Plus tard : enveloppe Capacitor pour l'App Store si la PWA trouve son public (même code, compte Apple Developer et Mac ou CI macOS nécessaires).
