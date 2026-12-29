@@ -1,7 +1,13 @@
 import type { RouteObject } from 'react-router'
+import { RequireAnonymous, RequireAuth } from './auth/guards'
 import { Layout } from './Layout'
 import { AboutPage } from './pages/AboutPage'
-import { HomePage } from './pages/HomePage'
+import { LoginPage } from './pages/auth/LoginPage'
+import { PasswordResetPage } from './pages/auth/PasswordResetPage'
+import { SignUpPage } from './pages/auth/SignUpPage'
+import { EntriesPage } from './pages/entries/EntriesPage'
+import { EntryDetailPage } from './pages/entries/EntryDetailPage'
+import { EntryEditPage } from './pages/entries/EntryEditPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 // The server keeps /api/, /admin/, /accounts/, /static/, /media/, /favicon.ico,
@@ -12,7 +18,23 @@ export const routes: RouteObject[] = [
     path: '/',
     Component: Layout,
     children: [
-      { index: true, Component: HomePage },
+      {
+        Component: RequireAuth,
+        children: [
+          { index: true, Component: EntriesPage },
+          { path: 'entries/:id', Component: EntryDetailPage },
+          { path: 'entries/:id/edit', Component: EntryEditPage },
+        ],
+      },
+      {
+        Component: RequireAnonymous,
+        children: [
+          { path: 'login', Component: LoginPage },
+          { path: 'signup', Component: SignUpPage },
+        ],
+      },
+      // Reachable logged in too: the link is in the e-mail of a reset asked elsewhere.
+      { path: 'password-reset', Component: PasswordResetPage },
       { path: 'about', Component: AboutPage },
       { path: '*', Component: NotFoundPage },
     ],
