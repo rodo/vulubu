@@ -1423,6 +1423,11 @@ export interface components {
          * @enum {string}
          */
         SourceEnum: "openlibrary" | "googlebooks" | "tmdb" | "omdb" | "tvmaze" | "youtube" | "vimeo" | "dailymotion" | "datatourisme" | "bnf" | "manual";
+        /** @description Answer of a password login: the token pair (documentation of the schema only). */
+        TokenPair: {
+            access: string;
+            refresh: string;
+        };
         TokenRefresh: {
             readonly access: string;
             refresh: string;
@@ -1704,7 +1709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmailTokenObtainPair"];
+                    "application/json": components["schemas"]["TokenPair"];
                 };
             };
         };

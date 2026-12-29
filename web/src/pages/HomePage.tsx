@@ -1,24 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { api, unwrap } from '../api/client'
+import { useMe } from '../auth/useMe'
 
+/** Placeholder until "My entries" (#102) becomes the home page. */
 export function HomePage() {
   const { t } = useTranslation()
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => unwrap(await api.GET('/health/')),
-  })
-  const status = health.isPending ? 'checking' : health.isSuccess ? 'ok' : 'error'
-
+  const me = useMe()
   return (
     <section>
-      <h1>{t('app.name')}</h1>
-      <p>{t('app.tagline')}</p>
+      <h1>{me.data ? t('home.hello', { pseudo: me.data.pseudo }) : t('app.name')}</h1>
       <p>{t('home.comingSoon')}</p>
       <p>{t('home.androidApp')}</p>
-      <p className="status" data-status={status} role="status">
-        {t('home.api.status', { state: t(`home.api.${status}`) })}
-      </p>
     </section>
   )
 }

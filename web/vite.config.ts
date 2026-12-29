@@ -36,6 +36,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     // Node's fetch needs an absolute URL; MSW answers on this origin.
-    env: { VITE_API_BASE_URL: 'http://localhost/api/v1' },
+    env: { VITE_API_BASE_URL: 'http://localhost/api/v1', VITE_GOOGLE_CLIENT_ID: 'test-client-id' },
   },
 })
