@@ -4,15 +4,10 @@
     "tagline": "Track, rate and share the books, films and series you read and watch."
   },
   "nav": {
-    "home": "Home",
     "about": "About",
     "label": "Main menu",
-    "signOut": "Log out"
-  },
-  "home": {
-    "comingSoon": "The vulubu web app is under construction.",
-    "androidApp": "In the meantime, use the Android app.",
-    "hello": "Hello {{pseudo}}"
+    "signOut": "Log out",
+    "entries": "My entries"
   },
   "about": {
     "title": "About",
@@ -23,7 +18,10 @@
     "back": "Back to home"
   },
   "common": {
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "offlineWrites": "You are offline: changes are possible again once the network is back."
   },
   "languages": {
     "en": "English",
@@ -77,5 +75,179 @@
     "google_email_not_verified": "Your Google account has no verified e-mail address.",
     "google_account_mismatch": "This account is linked to another Google account.",
     "account_disabled": "This account is disabled."
+  },
+  "status": {
+    "planned_book": "To read",
+    "planned_watch": "To watch",
+    "planned_any": "To read or watch",
+    "in_progress": "In progress",
+    "finished_book": "Read",
+    "finished_watch": "Seen",
+    "finished_feminine": "Seen",
+    "abandoned": "Abandoned",
+    "finished_filter_book": "Read",
+    "finished_filter_watch": "Seen",
+    "finished_filter_any": "Finished"
+  },
+  "rating": {
+    "notRated": "Not rated",
+    "clear": "Clear",
+    "objective": {
+      "label": "Objective rating",
+      "value": "Objective rating: {{value}} out of 5",
+      "give": "{{value}} out of 5 stars",
+      "hint": "The quality of the work, whatever your taste."
+    },
+    "personal": {
+      "label": "Personal rating",
+      "value": "Personal rating: {{value}} out of 5",
+      "give": "{{value}} out of 5 hearts",
+      "hint": "What you felt: pleasure, a favourite."
+    }
+  },
+  "visibility": {
+    "private": "Private",
+    "followers": "Followers",
+    "public": "Public",
+    "hints": {
+      "private": "Only you see this entry.",
+      "followers": "People who follow you see this entry.",
+      "public": "Every logged-in user sees this entry."
+    }
+  },
+  "bookFormats": {
+    "paper": "Paper",
+    "ebook": "E-book",
+    "audio": "Audiobook"
+  },
+  "media": {
+    "cinema": "Cinema",
+    "tv": "Television",
+    "streaming": "Streaming",
+    "physical": "DVD or Blu-ray"
+  },
+  "languageVersions": {
+    "vo": "Original version",
+    "vf": "French dub",
+    "vost": "Original with subtitles"
+  },
+  "bookKinds": {
+    "novel": "Novel",
+    "short_stories": "Short stories",
+    "novella": "Novella",
+    "poetry": "Poetry",
+    "theatre": "Play",
+    "tale": "Tale",
+    "comic": "Comic",
+    "manga": "Manga",
+    "essay": "Essay",
+    "biography": "Biography",
+    "memoir": "Memoir",
+    "narrative": "Narrative non-fiction",
+    "diary_letters": "Diary or letters",
+    "reference": "Non-fiction",
+    "practical": "How-to",
+    "other": "Other"
+  },
+  "entries": {
+    "title": "My entries",
+    "typeFilter": "Type",
+    "statusFilter": "Status",
+    "allStatuses": "All",
+    "types": {
+      "all": "All",
+      "book": "Books",
+      "film": "Films",
+      "series": "Series",
+      "video": "Videos"
+    },
+    "typeNames": {
+      "book": "Book",
+      "film": "Film",
+      "series": "Series",
+      "video": "Video",
+      "show": "Show"
+    },
+    "layout": {
+      "label": "Display",
+      "list": "List",
+      "grid": "Grid"
+    },
+    "sort": {
+      "label": "Sort by",
+      "date": "Date",
+      "rating_objective": "Objective rating",
+      "rating_personal": "Personal rating",
+      "title": "Title",
+      "person": "Author or director"
+    },
+    "filters": {
+      "title": "Filters",
+      "titleCount_one": "Filters ({{count}})",
+      "titleCount_other": "Filters ({{count}})",
+      "status": "Status",
+      "year": "Year finished",
+      "tag": "Tag",
+      "min": {
+        "objective": "Minimum objective rating",
+        "personal": "Minimum personal rating"
+      },
+      "atLeast": "{{value}} or more",
+      "form": "Form",
+      "any": "Any",
+      "reset": "Clear the filters",
+      "statuses": {
+        "planned": "To read or watch",
+        "in_progress": "In progress",
+        "finished": "Finished",
+        "abandoned": "Abandoned"
+      }
+    },
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "empty": "No entries yet. Add works with the Android app for now: adding them here comes soon.",
+    "noMatch": "No entry matches these filters.",
+    "syncFailed": "Could not refresh your entries: {{reason}}"
+  },
+  "entry": {
+    "notFound": "Entry not found",
+    "backToList": "Back to my entries",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this entry? This cannot be undone.",
+    "reviewPrivate": "Visible to you only.",
+    "wholeSeries": "The whole series",
+    "watchVideo": "Watch the video",
+    "buy": "Buy from an independent bookshop",
+    "fields": {
+      "status": "Status",
+      "finished_on": "End date",
+      "book_format": "Format",
+      "medium": "Medium",
+      "language_version": "Version",
+      "seasons_watched": "Seasons watched",
+      "visibility": "Visibility",
+      "tags": "Tags",
+      "review": "Review",
+      "shared_note": "Shared note",
+      "quote": "Favourite quote or line"
+    },
+    "form": {
+      "title": "Edit: {{title}}",
+      "save": "Save",
+      "notSet": "Not set",
+      "tagsHint": "Press Enter or type a comma to add a tag.",
+      "removeTag": "Remove the tag {{tag}}",
+      "sharedNoteHint": "Seen by those who can see the entry.",
+      "dateHint": "Empty by default; never in the future.",
+      "clearDate": "Clear the date",
+      "today": "Today",
+      "seasonsHint": "Season numbers, e.g. 1, 2, 3. Empty: the whole series.",
+      "seasonsAll": "None ticked: the whole series.",
+      "errors": {
+        "future": "The end date cannot be in the future.",
+        "tooLong": "{{max}} characters at most."
+      }
+    }
   }
 }
