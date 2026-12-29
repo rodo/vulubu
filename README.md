@@ -4,6 +4,7 @@ Suivre, noter et partager les **livres**, **films** et **séries** : à lire ou 
 
 - Spécifications : [docs/specifications.md](docs/specifications.md)
 - Modèle de données : [docs/data-model.md](docs/data-model.md)
+- Webapp (PWA) pour l'iPhone et les navigateurs : [docs/pwa.md](docs/pwa.md), code et commandes dans [web/README.md](web/README.md)
 - Tests de charge : [docs/gatling.md](docs/gatling.md) · Analyse statique : [docs/semgrep.md](docs/semgrep.md)
 
 ## Relire les textes et les traductions

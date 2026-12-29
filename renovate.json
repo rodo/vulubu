@@ -6,7 +6,7 @@
   "updateNotScheduled": false,
   "packageRules": [
     {
-      "matchManagers": ["pip_requirements", "pep621"],
+      "matchManagers": ["pip_requirements", "pep621", "npm"],
       "minimumReleaseAge": "7 days"
     },
     {

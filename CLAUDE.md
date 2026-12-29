@@ -7,6 +7,7 @@ Spécifications : `docs/specifications.md`. Modèle de données : `docs/data-mod
 
 - `server/` : API Django + DRF (commandes depuis `server/`, avec `uv run python manage.py …`)
 - `android/` : modules Gradle `:core`, `:app`, `:admin`
+- `web/` : webapp progressive (Vite + TypeScript + React), commandes `npm …` depuis `web/` avec le Node de `web/.node-version` ; spécification `docs/pwa.md`
 - `gatling/` : tests de charge
 - `system/` : administration du serveur de production (`system/munin/` : sondes Munin), hors CI Android et Python
 - `tools/`, `.githooks/`, `.semgrep/`, `.github/workflows/`
