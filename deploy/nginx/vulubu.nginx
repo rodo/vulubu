@@ -1,0 +1,143 @@
+# nginx site of vulubu: API and admin (Django, gunicorn), static files, media,
+# and the web app (PWA) at the root (docs/pwa.md § 3, docs/web-hosting.md).
+#
+# Replaces /etc/nginx/sites-enabled/vulubu.nginx on the production server.
+# The certificate lines are managed by Certbot: keep those of the server's file.
+#
+# Paths kept by the server, never used as web app routes:
+#   /api/ /admin/ /accounts/   Django (gunicorn)
+#   /static/ /media/           disk
+#   /favicon.ico /robots.txt /sitemap.xml /munin/ /android
+
+server {
+    server_name vulubu.quiedeville.org;
+
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/vulubu.quiedeville.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/vulubu.quiedeville.org/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+    http2 on;
+
+    client_max_body_size 100M;
+
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+
+    # gzip is on in nginx.conf; add the types of the web app (wasm: barcode decoder, #103).
+    gzip_vary on;
+    gzip_types text/css application/javascript application/json application/manifest+json image/svg+xml application/wasm;
+
+    location = /favicon.ico {
+        alias /home/www-static/vulubu/favicon.ico;
+        expires 30d;
+        access_log off;
+        log_not_found off;
+    }
+
+    location /robots.txt {
+        alias /home/www-static/vulubu/robots.txt;
+        expires 3d;
+    }
+
+    location /sitemap.xml {
+        alias /home/www-static/vulubu/sitemap.xml;
+        expires 3d;
+    }
+
+    location /munin/ {
+        alias /var/cache/munin/www/;
+    }
+
+    location /android {
+        return 301 https://play.google.com/store/apps/details?id=org.quiedeville.vulubu;
+    }
+
+    location /static/ {
+        alias /home/www-static/vulubu/;
+        expires 30d;
+    }
+
+    location /media/ {
+        alias /home/www-static/vulubu-media/;
+        expires 7d;
+    }
+
+    # ── Django ───────────────────────────────────────────────────────────
+    # Its only routes (server/vulubu/urls.py). Before the web app, everything
+    # went to gunicorn through `location /`; now `/` is the web app's.
+
+    location /api/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+
+    location /admin/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+
+    location /accounts/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+
+    # ── Web app (PWA) ────────────────────────────────────────────────────
+    # Files of the current release: /home/www-static/vulubu-webapp/current
+    # (a symlink to releases/<version>/, docs/web-hosting.md § 6).
+    # Each location includes the security headers: as soon as a location has
+    # its own add_header, nginx drops those of the server block.
+
+    # Entry points: always revalidated, otherwise users stay on an old version.
+    location = /index.html {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /sw.js {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /manifest.webmanifest {
+        root /home/www-static/vulubu-webapp/current;
+        types { }
+        default_type application/manifest+json;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # Fingerprinted files (name = content hash): cached for a year.
+    # No "always": an error (404 during a deployment) must not be cached for a year.
+    location /assets/ {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # Everything else: files at the root (icons…), else index.html, so that the
+    # web app's own routes (/about, /entries/…) survive a reload.
+    location / {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "public, max-age=86400";
+        try_files $uri /index.html;
+    }
+
+    access_log /var/log/nginx/vulubu-access.log;
+    error_log /var/log/nginx/vulubu-error.log;
+}
+
+server {
+    if ($host = vulubu.quiedeville.org) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+    listen 80;
+    server_name vulubu.quiedeville.org;
+    return 404; # managed by Certbot
+}

@@ -5,7 +5,7 @@ Comment la webapp de [pwa.md](pwa.md) est publiée, installée et mise à jour s
 ## 1. Principe
 
 - La webapp n'est qu'un ensemble de **fichiers statiques** (HTML, JS, CSS, icônes), servis par nginx. Aucun processus Node en production.
-- Elle est servie à la **racine du domaine** du serveur (`SITE_URL`), sur la même origine que l'API (décision 1 de [pwa.md](pwa.md)). Le serveur garde `/api/`, `/admin/`, `/accounts/`, `/static/` et `/media/` ; tout le reste revient à la webapp.
+- Elle est servie à la **racine du domaine** du serveur (`SITE_URL`), sur la même origine que l'API (décision 1 de [pwa.md](pwa.md)). Le serveur garde `/api/`, `/admin/`, `/accounts/` (Django), `/static/`, `/media/`, `/favicon.ico`, `/robots.txt`, `/sitemap.xml`, `/munin/` et `/android` ; tout le reste revient à la webapp.
 - Chaque version est construite par GitHub Actions et publiée comme **release GitHub `web-vX.Y.Z`** (archive `vulubu-web-X.Y.Z.tar.gz` et sa somme `…tar.gz.sha256`). Le dépôt est public : le serveur la télécharge sans jeton.
 - Sur le serveur, chaque version a son dossier ; un lien symbolique `current` désigne celle qui est servie. Changer de version, ou revenir en arrière, revient à déplacer ce lien.
 
@@ -24,77 +24,60 @@ Variables du dépôt (*Settings → Secrets and variables → Actions → Variab
 
 ## 3. Organisation sur le serveur
 
+Comme les fichiers statiques et les médias de Django (`/home/www-static/vulubu/` et `/home/www-static/vulubu-media/`), la webapp est sous `/home/www-static/`, déjà lisible par nginx :
+
 ```
-/home/vulubu/webapp/
+/home/www-static/vulubu-webapp/
 ├── releases/
-│   ├── 0.1.0/          index.html, assets/, …
+│   ├── 0.1.0/          index.html, favicon.svg, assets/
 │   └── 0.2.0/
 └── current -> releases/0.2.0
 ```
 
-Les fichiers appartiennent à l'utilisateur `vulubu` ; nginx (`www-data`) doit seulement pouvoir les **lire** et **traverser** les dossiers jusqu'à eux. Vérifier avec :
-
-```bash
-sudo -u www-data namei -l /home/vulubu/webapp/current/index.html
-```
-
-Si un dossier bloque (souvent `/home/vulubu` en `750`), au choix :
-
-- `chmod o+x /home/vulubu` : traverser sans pouvoir lister le contenu ;
-- ou ajouter `www-data` au groupe `vulubu` (`usermod -aG vulubu www-data`, puis redémarrer nginx), le groupe ayant `x` sur `/home/vulubu` et `r-x` sur `webapp/`.
+Une version ne contient que les fichiers de son archive (pour la 0.1.0 : `index.html`, `favicon.svg` et deux fichiers dans `assets/`, dont les noms changent à chaque version) : ni Node, ni configuration, ni secret.
 
 ## 4. Première installation
 
-### 4.1 Dossiers
+### 4.1 Dossier
+
+Avec l'utilisateur propriétaire de `/home/www-static` :
 
 ```bash
-sudo -u vulubu mkdir -p /home/vulubu/webapp/releases
+mkdir -p /home/www-static/vulubu-webapp/releases
 ```
 
 ### 4.2 Configuration nginx
 
-Deux fichiers du dépôt, à copier sur le serveur :
+Le site de production (`/etc/nginx/sites-enabled/vulubu.nginx`) envoyait **tout** à gunicorn par `location /`. Le site du dépôt, `deploy/nginx/vulubu.nginx`, en est la reprise exacte (certificats, `http2`, taille des envois, délais, `favicon.ico`, `robots.txt`, `sitemap.xml`, `munin`, `android`, `static`, `media`, journaux, redirection du port 80), avec trois changements :
 
-| Dépôt | Serveur | Contenu |
-|---|---|---|
-| `deploy/nginx/vulubu-webapp.conf` | `/etc/nginx/snippets/vulubu-webapp.conf` | les `location` de la webapp, la compression |
-| `deploy/nginx/vulubu-webapp-headers.conf` | `/etc/nginx/snippets/vulubu-webapp-headers.conf` | les en-têtes de sécurité (§ 5) |
+1. Django ne reçoit plus que **ses routes** : `/api/`, `/admin/` et `/accounts/` (les seules de `server/vulubu/urls.py`), avec `include proxy_params` (mêmes en-têtes qu'avant : `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`).
+2. `location /` sert la **webapp** depuis `/home/www-static/vulubu-webapp/current`, avec le cache adapté à chaque fichier (`index.html` toujours revalidé, `assets/` gardés un an) et le repli sur `index.html` pour les routes de la webapp.
+3. Les types de la webapp sont ajoutés à la compression (`gzip` est déjà actif dans `nginx.conf`).
 
-Puis, dans le bloc `server { … }` HTTPS de vulubu :
+Deux fichiers à installer :
 
-1. **Supprimer tout `location / { proxy_pass … }`** qui envoie aujourd'hui tout le site à gunicorn : il prendrait la place de la webapp.
-2. Vérifier que les chemins du serveur ont chacun leur `location` explicite : `/api/`, `/admin/`, `/accounts/` vers gunicorn, `/static/` et `/media/` vers le disque.
-3. Ajouter, après ces `location`, `include /etc/nginx/snippets/vulubu-webapp.conf;`.
+| Dépôt | Serveur |
+|---|---|
+| `deploy/nginx/vulubu.nginx` | `/etc/nginx/sites-enabled/vulubu.nginx` (remplace l'existant) |
+| `deploy/nginx/vulubu-webapp-headers.conf` | `/etc/nginx/snippets/vulubu-webapp-headers.conf` (en-têtes de sécurité, § 5) |
 
-Forme attendue (à adapter : le bloc existant n'est pas dans le dépôt) :
-
-```nginx
-server {
-    listen 443 ssl;
-    server_name <domaine de SITE_URL>;
-    # … certificats, réglages existants …
-
-    location /api/      { proxy_pass http://<gunicorn>; include proxy_params; }
-    location /admin/    { proxy_pass http://<gunicorn>; include proxy_params; }
-    location /accounts/ { proxy_pass http://<gunicorn>; include proxy_params; }
-    location /static/   { alias /<chemin>/staticfiles/; }
-    location /media/    { alias /<chemin>/media/; expires max; add_header Cache-Control "public, immutable"; }
-
-    include /etc/nginx/snippets/vulubu-webapp.conf;
-}
-```
-
-nginx choisit le préfixe le plus long : `/api/…` va à gunicorn même si `location /` existe. Les `location` de la webapp ont leurs propres `add_header` : nginx ignore alors ceux du bloc `server`, d'où le fichier d'en-têtes inclus dans chacune (HSTS compris).
-
-Vérifier que `/etc/nginx/mime.types` connaît `application/wasm` (le décodeur de codes-barres de l'issue #103 en aura besoin) : `grep wasm /etc/nginx/mime.types`, sinon ajouter `application/wasm wasm;`.
+**Installer la webapp (§ 6) avant de changer nginx** : sinon `/` renverrait une erreur tant que `current` n'existe pas. Puis :
 
 ```bash
+sudo cp /etc/nginx/sites-enabled/vulubu.nginx /root/vulubu.nginx.avant-webapp   # pour revenir en arrière
+diff /etc/nginx/sites-enabled/vulubu.nginx vulubu.nginx                           # relire les changements
+sudo cp vulubu.nginx /etc/nginx/sites-enabled/vulubu.nginx
+sudo cp vulubu-webapp-headers.conf /etc/nginx/snippets/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+Si Certbot a modifié les lignes `# managed by Certbot` du fichier du serveur depuis (renouvellement, nouveau certificat), garder les siennes. Pour revenir à l'état d'avant : recopier `/root/vulubu.nginx.avant-webapp`, `nginx -t`, `reload`.
+
+`/etc/nginx/mime.types` du serveur connaît déjà `application/wasm` (décodeur de codes-barres de l'issue #103).
+
 ### 4.3 Première version
 
-Suivre le § 6, puis les vérifications du § 8.
+Suivre le § 6 (avant la configuration nginx), puis les vérifications du § 8.
 
 ## 5. En-têtes de sécurité et CSP
 
@@ -105,19 +88,19 @@ Suivre le § 6, puis les vérifications du § 8.
 - La CSP est d'abord en **rapport seul** (`Content-Security-Policy-Report-Only`) : rien n'est bloqué, la console du navigateur signale ce qui le serait. Après quelques jours sans message (console de Safari sur Mac reliée à l'iPhone, ou de Chrome), renommer l'en-tête en `Content-Security-Policy`, puis `nginx -t` et `reload`.
 - Avec le scan des codes-barres (issue #103), ajouter `'wasm-unsafe-eval'` à `script-src`.
 
-Vérifié avant la publication : le build de la webapp se charge sans aucune violation avec la CSP **appliquée**, servie par ces fichiers nginx.
+Vérifié avant la publication : le build de la webapp se charge sans aucune violation avec la CSP **appliquée**, servi par ce site nginx.
 
 ## 6. Installer une version
 
-Sur le serveur, en tant que `vulubu` (remplacer `0.1.0`) :
+Sur le serveur, avec l'utilisateur propriétaire de `/home/www-static` (remplacer `0.1.0`) :
 
 ```bash
 V=0.1.0
-cd /home/vulubu/webapp
+cd /home/www-static/vulubu-webapp
 curl -fLO "https://github.com/rodo/vulubu/releases/download/web-v$V/vulubu-web-$V.tar.gz"
 curl -fLO "https://github.com/rodo/vulubu/releases/download/web-v$V/vulubu-web-$V.tar.gz.sha256"
 sha256sum -c "vulubu-web-$V.tar.gz.sha256"          # doit afficher : OK
-mkdir "releases/$V"
+mkdir -p "releases/$V"
 tar -xzf "vulubu-web-$V.tar.gz" -C "releases/$V"
 ln -sfn "releases/$V" current.new && mv -T current.new current   # bascule atomique
 rm "vulubu-web-$V.tar.gz" "vulubu-web-$V.tar.gz.sha256"
@@ -132,7 +115,7 @@ rm "vulubu-web-$V.tar.gz" "vulubu-web-$V.tar.gz.sha256"
 Revenir à la version précédente :
 
 ```bash
-cd /home/vulubu/webapp
+cd /home/www-static/vulubu-webapp
 ls -v releases                                   # versions disponibles
 ln -sfn releases/0.1.0 current.new && mv -T current.new current
 ```
@@ -147,16 +130,19 @@ Rien à sauvegarder : chaque version se reconstruit depuis git et reste téléch
 
 ## 8. Vérifications après installation
 
-Depuis n'importe quel poste (`D` = le domaine de `SITE_URL`) :
+Depuis n'importe quel poste (`D` = `SITE_URL`) :
 
 ```bash
-D=https://<domaine>
+D=https://vulubu.quiedeville.org
 curl -sI $D/ | grep -iE '^(HTTP|cache-control|content-security|strict-transport)'   # 200, no-cache, CSP, HSTS
 curl -sI $D/about | head -1                       # 200 : route de la webapp, servie par index.html
 curl -sI $D/assets/<fichier>.js | grep -i cache    # max-age=31536000, immutable
 curl -s  $D/api/v1/health/                         # {"status":"ok"} : l'API passe toujours par gunicorn
 curl -sI $D/admin/ | head -1                       # 302 vers la connexion de l'admin Django
 curl -sI $D/accounts/privacy/ | head -1            # 200 : pages légales du serveur
+curl -sI $D/static/admin/css/base.css | head -1    # 200 : statiques de l'admin Django
+curl -sI $D/android | grep -i location             # Play Store
+curl -sI http://vulubu.quiedeville.org/ | head -1  # 301 vers https
 ```
 
 Et à la main :

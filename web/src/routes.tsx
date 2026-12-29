@@ -4,8 +4,9 @@ import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
-// The server keeps /api/, /admin/, /accounts/, /static/ and /media/:
-// never use them as web app routes (docs/pwa.md § 3).
+// The server keeps /api/, /admin/, /accounts/, /static/, /media/, /favicon.ico,
+// /robots.txt, /sitemap.xml, /munin/ and the /android prefix (deploy/nginx/vulubu.nginx):
+// never use them as web app routes.
 export const routes: RouteObject[] = [
   {
     path: '/',
