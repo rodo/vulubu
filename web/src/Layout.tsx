@@ -24,9 +24,12 @@ export function Layout() {
         <span className="brand">{t('app.name')}</span>
         <nav aria-label={t('nav.label')}>
           {status === 'authenticated' && (
-            <NavLink to="/" end>
-              {t('nav.entries')}
-            </NavLink>
+            <>
+              <NavLink to="/" end>
+                {t('nav.entries')}
+              </NavLink>
+              <NavLink to="/add">{t('nav.add')}</NavLink>
+            </>
           )}
           <NavLink to="/about">{t('nav.about')}</NavLink>
           {status === 'authenticated' && (

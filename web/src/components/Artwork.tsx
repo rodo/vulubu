@@ -4,7 +4,13 @@ import type { Work } from '../entries/types'
 
 /** A work's artwork; VIS-3: a cover drawn from the title and the person when there is no
  *  image, while it loads elsewhere, or when it fails: never a broken image. */
-export function Artwork({ work, small = false }: { work: Work; small?: boolean }) {
+export function Artwork({
+  work,
+  small = false,
+}: {
+  work: Pick<Work, 'type' | 'title' | 'people' | 'artwork'>
+  small?: boolean
+}) {
   const [failed, setFailed] = useState<string | null>(null)
   const url = small ? (work.artwork.thumbnail_url ?? work.artwork.url) : work.artwork.url
   const ratio = work.type === 'video' ? '16 / 9' : '2 / 3'

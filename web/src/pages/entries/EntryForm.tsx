@@ -1,6 +1,8 @@
-import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
+import { describedBy } from '../../components/describedBy'
+import { Described, SelectField as Select } from '../../components/Field'
 import { RatingInput } from '../../components/Ratings'
 import { TagsInput } from '../../components/TagsInput'
 import { todayIso } from '../../dates'
@@ -20,7 +22,7 @@ import {
 import { errorMessage } from '../../errors'
 import { useOnline } from '../../useOnline'
 
-/** The entry form (FIC-1 to 7), for editing now and for creating with #103. */
+/** The entry form (FIC-1 to 7), to create or edit an entry. */
 export function EntryForm({
   work,
   initial,
@@ -214,76 +216,6 @@ export function EntryForm({
         </button>
       </div>
     </form>
-  )
-}
-
-function Described({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string
-  label: string
-  hint?: string
-  error?: string
-  children: ReactNode
-}) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {hint && (
-        <small id={`${id}-hint`} className="hint">
-          {hint}
-        </small>
-      )}
-      {error && (
-        <small id={`${id}-error`} className="field-error">
-          {error}
-        </small>
-      )}
-    </div>
-  )
-}
-
-function describedBy(id: string, hint?: string, error?: string): string | undefined {
-  return [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
-}
-
-function Select({
-  label,
-  hint,
-  value,
-  options,
-  onChange,
-  error,
-}: {
-  label: string
-  hint?: string
-  value: string
-  options: [string, string][]
-  onChange: (value: string) => void
-  error?: string
-}) {
-  const id = useId()
-  return (
-    <Described id={id} label={label} hint={hint} error={error}>
-      <select
-        id={id}
-        value={value}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </Described>
   )
 }
 

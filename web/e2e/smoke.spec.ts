@@ -111,6 +111,83 @@ test('log in, see my entries, edit one, stay logged in after a reload, log out',
   expect(seen.logout).toBe(1)
 })
 
+test('add a film: search, pick a result, create the entry', async ({ page }) => {
+  await mockApi(page)
+  const film = {
+    ...entry.work,
+    id: 'w2',
+    type: 'film',
+    title: 'Vertigo',
+    year: 1958,
+    people: ['Alfred Hitchcock'],
+    details: { directors: ['Alfred Hitchcock'] },
+  }
+  const sent = { lookup: '', work: null as unknown, entry: null as unknown }
+  await page.route('**/api/v1/works/lookup/**', (route) => {
+    sent.lookup = new URL(route.request().url()).search
+    return route.fulfill({
+      json: {
+        local: [],
+        external: [
+          {
+            type: 'film',
+            provider: 'tmdb',
+            external_id: '426',
+            title: 'Vertigo',
+            original_title: null,
+            year: 1958,
+            people: ['Alfred Hitchcock'],
+            details: {},
+            artwork_url: null,
+            work_id: null,
+            synopsis: '',
+            performances: [],
+            contact_name: null,
+            attribution: null,
+          },
+        ],
+        provider: 'TMDB',
+        providers_failed: false,
+      },
+    })
+  })
+  await page.route('**/api/v1/works/', (route) => {
+    sent.work = route.request().postDataJSON()
+    return route.fulfill({ status: 201, json: film })
+  })
+  await page.route('**/api/v1/me/', (route) =>
+    route.fulfill({ json: { default_visibility: 'private' } }),
+  )
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/entries\/[0-9a-f-]{36}\/$/.test(url.pathname) &&
+      !url.pathname.includes(entry.id),
+    (route) => {
+      sent.entry = route.request().postDataJSON()
+      const id = new URL(route.request().url()).pathname.split('/').at(-2)
+      return route.fulfill({
+        json: { ...entry, ...(sent.entry as object), id, work: film, work_type: 'film' },
+      })
+    },
+  )
+
+  await page.goto('/login')
+  await page.getByLabel('E-mail address').fill('ana@example.org')
+  await page.getByLabel('Password').fill('secret')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Film' }).click()
+  await page.getByLabel('Title').fill('Vertigo')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('button', { name: /Vertigo/ }).click()
+  await expect(page.getByRole('heading', { name: 'New entry: Vertigo' })).toBeVisible()
+  expect(sent.lookup).toBe('?type=film&q=Vertigo')
+  expect(sent.work).toEqual({ type: 'film', provider: 'tmdb', external_id: '426' })
+  await page.getByRole('button', { name: 'Add to my list' }).click()
+  await expect(page.getByRole('heading', { name: 'Vertigo' })).toBeVisible()
+  expect(sent.entry).toMatchObject({ work_id: 'w2', status: 'planned', medium: null })
+})
+
 test('client-side routes work on reload', async ({ page }) => {
   await page.goto('/about')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

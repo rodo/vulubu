@@ -9,6 +9,10 @@ import { EntriesPage } from './pages/entries/EntriesPage'
 import { EntryDetailPage } from './pages/entries/EntryDetailPage'
 import { EntryEditPage } from './pages/entries/EntryEditPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { AddWorkPage } from './pages/add/AddWorkPage'
+import { ManualWorkPage } from './pages/add/ManualWorkPage'
+import { NewEntryPage } from './pages/add/NewEntryPage'
+import { BookFillPage } from './pages/entries/BookFillPage'
 
 // The server keeps /api/, /admin/, /accounts/, /static/, /media/, /favicon.ico,
 // /robots.txt, /sitemap.xml, /munin/ and the /android prefix (docs/web-hosting.md § 4.2):
@@ -24,6 +28,10 @@ export const routes: RouteObject[] = [
           { index: true, Component: EntriesPage },
           { path: 'entries/:id', Component: EntryDetailPage },
           { path: 'entries/:id/edit', Component: EntryEditPage },
+          { path: 'entries/:id/book', Component: BookFillPage },
+          { path: 'entries/new', Component: NewEntryPage },
+          { path: 'add', Component: AddWorkPage },
+          { path: 'add/manual', Component: ManualWorkPage },
         ],
       },
       {

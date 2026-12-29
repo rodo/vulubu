@@ -10,6 +10,7 @@ import { statusLabel } from '../../entries/labels'
 import { bookDetails, seriesDetails, videoDetails, type Entry } from '../../entries/types'
 import { errorMessage } from '../../errors'
 import { useOnline } from '../../useOnline'
+import { missingBookFields } from '../../works/fill'
 import { useEntry } from './useEntry'
 
 /** The detail of one of my entries (read only), with edit and delete. */
@@ -95,6 +96,11 @@ function EntryDetail({ entry }: { entry: Entry }) {
               {[book.kind && t(`bookKinds.${book.kind}`), book.publisher, book.collection]
                 .filter(Boolean)
                 .join(' · ')}
+            </p>
+          )}
+          {online && missingBookFields(entry).length > 0 && (
+            <p>
+              <Link to={`/entries/${entry.id}/book`}>{t('fill.link')}</Link>
             </p>
           )}
           {video?.url && /^https?:\/\//.test(video.url) && (
