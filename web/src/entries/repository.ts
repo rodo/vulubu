@@ -8,7 +8,7 @@ import {
   saveCursor,
   type EntriesDB,
 } from './db'
-import type { Entry, EntryWrite } from './types'
+import type { Entry, EntryWrite, Work } from './types'
 
 export interface EntriesState {
   /** null until the local cache has been read. */
@@ -35,7 +35,7 @@ export class EntriesRepository {
   private generation = 0
 
   constructor(
-    private readonly client: ApiClient,
+    readonly client: ApiClient,
     private readonly open: () => Promise<EntriesDB> = openEntriesDB,
   ) {}
 
@@ -127,6 +127,22 @@ export class EntriesRepository {
     await Promise.all([tx.store.delete(id), tx.done])
     if (this.state.entries) {
       this.set({ entries: this.state.entries.filter((entry) => entry.id !== id) })
+    }
+  }
+
+  /** A work changed on the server (OEU-10): my entries on it carry the new version. */
+  async updateWork(work: Work): Promise<void> {
+    const db = await this.database()
+    const changed = (await readEntries(db))
+      .filter((entry) => entry.work.id === work.id)
+      .map((entry) => ({ ...entry, work }))
+    await applyChanges(db, changed)
+    if (this.state.entries) {
+      this.set({
+        entries: this.state.entries.map((entry) =>
+          entry.work.id === work.id ? { ...entry, work } : entry,
+        ),
+      })
     }
   }
 

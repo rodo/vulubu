@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useEntriesRepository, useEntriesState } from '../../entries/context'
 import { finishedFilterLabel, plannedFilterLabel } from '../../entries/labels'
 import {
@@ -272,7 +272,12 @@ export function EntriesPage() {
       {entries === null || (!synced && all.length === 0) ? (
         <p role="status">{t('common.loading')}</p>
       ) : all.length === 0 ? (
-        <p className="empty">{t('entries.empty')}</p>
+        <div className="empty">
+          <p>{t('entries.empty')}</p>
+          <Link to="/add" className="button">
+            {t('add.title')}
+          </Link>
+        </div>
       ) : shown.length === 0 ? (
         <p className="empty">{t('entries.noMatch')}</p>
       ) : (

@@ -7,7 +7,8 @@
     "about": "À propos",
     "label": "Menu principal",
     "signOut": "Se déconnecter",
-    "entries": "Mes fiches"
+    "entries": "Mes fiches",
+    "add": "Ajouter"
   },
   "about": {
     "title": "À propos",
@@ -205,7 +206,7 @@
     },
     "count_one": "{{count}} fiche",
     "count_other": "{{count}} fiches",
-    "empty": "Pas encore de fiche. Pour l'instant, ajoutez des œuvres avec l'app Android : l'ajout depuis le web arrive bientôt.",
+    "empty": "Pas encore de fiche.",
     "noMatch": "Aucune fiche ne correspond à ces filtres.",
     "syncFailed": "Impossible d'actualiser vos fiches : {{reason}}"
   },
@@ -247,7 +248,75 @@
       "errors": {
         "future": "La date de fin ne peut pas être dans le futur.",
         "tooLong": "{{max}} caractères au maximum."
-      }
+      },
+      "newTitle": "Nouvelle fiche : {{title}}",
+      "create": "Ajouter à ma liste"
     }
+  },
+  "add": {
+    "title": "Ajouter une œuvre",
+    "typeLabel": "Type d'œuvre",
+    "titleField": "Titre",
+    "authorField": "Auteur (facultatif)",
+    "search": "Rechercher",
+    "isbnField": "ISBN",
+    "isbnHint": "10 ou 13 chiffres, au dos du livre.",
+    "isbnSearch": "Rechercher par ISBN",
+    "isbnInvalid": "Ce n'est pas un ISBN valide.",
+    "videoField": "Lien de la vidéo",
+    "videoHint": "Un lien YouTube, Vimeo ou Dailymotion : copiez-le avec le bouton Partager de l'app.",
+    "videoSearch": "Trouver la vidéo",
+    "searching": "Recherche…",
+    "opening": "Ouverture…",
+    "results": "Résultats",
+    "noResult": "Aucun résultat.",
+    "noVideo": "Aucune vidéo trouvée à ce lien.",
+    "inList": "Dans votre liste",
+    "providersFailed": "Certaines sources n'ont pas répondu : les résultats peuvent être incomplets.",
+    "manual": "Introuvable ? Saisir à la main",
+    "throttled": "Trop de recherches en peu de temps. Attendez une minute et réessayez.",
+    "offline": "La recherche demande une connexion."
+  },
+  "manual": {
+    "title": {
+      "book": "Nouveau livre",
+      "film": "Nouveau film",
+      "series": "Nouvelle série"
+    },
+    "requiredHint": "Les champs marqués d'une * sont obligatoires.",
+    "fields": {
+      "title": "Titre",
+      "original_title": "Titre original",
+      "people": {
+        "book": "Auteurs",
+        "film": "Réalisateurs",
+        "series": "Créateurs"
+      },
+      "year": "Année",
+      "firstYear": "Première année",
+      "isbn": "ISBN",
+      "publisher": "Éditeur",
+      "collection": "Collection",
+      "kind": "Forme",
+      "number": {
+        "book": "Pages",
+        "film": "Durée (minutes)",
+        "series": "Saisons"
+      }
+    },
+    "peopleHint": "Séparez les noms par des virgules.",
+    "next": "Suivant",
+    "errors": {
+      "required": "Obligatoire.",
+      "year": "Ce n'est pas une année valide.",
+      "isbn": "Ce n'est pas un ISBN valide.",
+      "number": "Un nombre entier supérieur à 0.",
+      "tooLong": "{{max}} caractères au plus."
+    }
+  },
+  "fill": {
+    "link": "Compléter l'éditeur, la collection ou la forme",
+    "title": "Compléter : {{title}}",
+    "hint": "Seuls les champs vides peuvent être remplis. Une valeur déjà renseignée ne se modifie pas ici."
   }
 }

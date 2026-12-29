@@ -7,7 +7,8 @@
     "about": "About",
     "label": "Main menu",
     "signOut": "Log out",
-    "entries": "My entries"
+    "entries": "My entries",
+    "add": "Add"
   },
   "about": {
     "title": "About",
@@ -205,7 +206,7 @@
     },
     "count_one": "{{count}} entry",
     "count_other": "{{count}} entries",
-    "empty": "No entries yet. Add works with the Android app for now: adding them here comes soon.",
+    "empty": "No entries yet.",
     "noMatch": "No entry matches these filters.",
     "syncFailed": "Could not refresh your entries: {{reason}}"
   },
@@ -247,7 +248,75 @@
       "errors": {
         "future": "The end date cannot be in the future.",
         "tooLong": "{{max}} characters at most."
-      }
+      },
+      "newTitle": "New entry: {{title}}",
+      "create": "Add to my list"
     }
+  },
+  "add": {
+    "title": "Add a work",
+    "typeLabel": "Type of work",
+    "titleField": "Title",
+    "authorField": "Author (optional)",
+    "search": "Search",
+    "isbnField": "ISBN",
+    "isbnHint": "10 or 13 digits, on the back cover.",
+    "isbnSearch": "Search by ISBN",
+    "isbnInvalid": "This is not a valid ISBN.",
+    "videoField": "Link of the video",
+    "videoHint": "A YouTube, Vimeo or Dailymotion link: copy it with the Share button of the app.",
+    "videoSearch": "Find the video",
+    "searching": "Searching…",
+    "opening": "Opening…",
+    "results": "Results",
+    "noResult": "Nothing found.",
+    "noVideo": "No video found at this link.",
+    "inList": "In your list",
+    "providersFailed": "Some sources did not answer: the results may be incomplete.",
+    "manual": "Not found? Enter it manually",
+    "throttled": "Too many searches in a short time. Wait a minute and try again.",
+    "offline": "Searching needs a connection."
+  },
+  "manual": {
+    "title": {
+      "book": "New book",
+      "film": "New film",
+      "series": "New series"
+    },
+    "requiredHint": "Fields marked with * are required.",
+    "fields": {
+      "title": "Title",
+      "original_title": "Original title",
+      "people": {
+        "book": "Authors",
+        "film": "Directors",
+        "series": "Creators"
+      },
+      "year": "Year",
+      "firstYear": "First year",
+      "isbn": "ISBN",
+      "publisher": "Publisher",
+      "collection": "Collection",
+      "kind": "Form",
+      "number": {
+        "book": "Pages",
+        "film": "Runtime (minutes)",
+        "series": "Seasons"
+      }
+    },
+    "peopleHint": "Separate the names with commas.",
+    "next": "Next",
+    "errors": {
+      "required": "Required.",
+      "year": "This is not a valid year.",
+      "isbn": "This is not a valid ISBN.",
+      "number": "A whole number above 0.",
+      "tooLong": "{{max}} characters at most."
+    }
+  },
+  "fill": {
+    "link": "Complete the publisher, collection or form",
+    "title": "Complete: {{title}}",
+    "hint": "Only empty fields can be filled. A value already set cannot be changed here."
   }
 }
