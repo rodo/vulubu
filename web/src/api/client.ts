@@ -3,7 +3,8 @@ import { API_BASE_URL } from '../config'
 import type { paths } from './schema'
 import { SUPPORTED_WORK_TYPES } from './types'
 
-/** Error returned by the API: `{"detail": "...", "code": "..."}` (specifications.md § 5). */
+/** Error returned by the API: `{"detail": "...", "code": "...", "errors"?: {...}}`
+ *  (specifications.md § 5; `errors` holds the per-field messages of a validation error). */
 export class ApiError extends Error {
   readonly status: number
   readonly code: string | null
@@ -17,42 +18,93 @@ export class ApiError extends Error {
     this.code = field(body, 'code')
     this.body = body
   }
+
+  /** First message for each invalid field of a validation error. */
+  get fieldErrors(): Record<string, string> {
+    const errors = isRecord(this.body) ? this.body.errors : undefined
+    if (!isRecord(errors)) return {}
+    const result: Record<string, string> = {}
+    for (const [name, messages] of Object.entries(errors)) {
+      const first = Array.isArray(messages) ? messages[0] : messages
+      if (typeof first === 'string') result[name] = first
+    }
+    return result
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
 }
 
 function field(body: unknown, name: string): string | null {
-  if (typeof body === 'object' && body !== null && name in body) {
-    const value = (body as Record<string, unknown>)[name]
-    return typeof value === 'string' ? value : null
-  }
-  return null
+  const value = isRecord(body) ? body[name] : undefined
+  return typeof value === 'string' ? value : null
 }
 
-/** Supplies the access token; set by the authentication layer (#101). */
-export type AccessTokenProvider = () => string | null
+/** What the client needs from the authentication layer (src/auth). */
+export interface AuthHooks {
+  /** The access token to send, refreshed first if it is missing or about to expire. */
+  accessToken(): Promise<string | null>
+  /** Called once on a 401: true if a new access token is available. */
+  refresh(): Promise<boolean>
+}
 
-let accessToken: AccessTokenProvider = () => null
+const anonymous: AuthHooks = {
+  accessToken: async () => null,
+  refresh: async () => false,
+}
 
-export function setAccessTokenProvider(provider: AccessTokenProvider): void {
-  accessToken = provider
+let auth: AuthHooks = anonymous
+let language = 'en'
+
+export function setAuthHooks(hooks: AuthHooks | null): void {
+  auth = hooks ?? anonymous
+}
+
+/** Language of the server's messages (`Accept-Language`), kept in step with the UI. */
+export function setApiLanguage(value: string): void {
+  language = value
+}
+
+/** Authentication routes (`/auth/…`) take no access token, and their 401 means
+ *  "wrong credentials" or "refused refresh token", never "access token expired". */
+function isAuthRoute(request: Request): boolean {
+  return new URL(request.url).pathname.includes('/auth/')
 }
 
 const headers: Middleware = {
-  onRequest({ request }) {
+  async onRequest({ request }) {
     // Without this header the server hides the types an old client cannot show.
     request.headers.set('X-Vulubu-Types', SUPPORTED_WORK_TYPES.join(','))
-    const token = accessToken()
-    if (token) request.headers.set('Authorization', `Bearer ${token}`)
+    request.headers.set('Accept-Language', language)
+    if (!isAuthRoute(request)) {
+      const token = await auth.accessToken()
+      if (token) request.headers.set('Authorization', `Bearer ${token}`)
+    }
     return request
   },
 }
 
+/** fetch, plus one retry with a new access token when the API answers 401. */
+async function fetchWithRefresh(request: Request): Promise<Response> {
+  const retry = request.headers.has('Authorization') ? request.clone() : null
+  // Look fetch up on each call, so that a fetch installed later (test mocks) is used.
+  const response = await globalThis.fetch(request)
+  if (response.status !== 401 || retry === null || isAuthRoute(request)) return response
+  if (!(await auth.refresh())) return response
+  const token = await auth.accessToken()
+  if (!token) return response
+  retry.headers.set('Authorization', `Bearer ${token}`)
+  return globalThis.fetch(retry)
+}
+
 export function createApiClient(baseUrl: string = API_BASE_URL) {
-  // Look fetch up on each call rather than when the client is created, so that a
-  // fetch installed later (service worker helpers, test mocks) is used.
-  const client = createClient<paths>({ baseUrl, fetch: (request) => globalThis.fetch(request) })
+  const client = createClient<paths>({ baseUrl, fetch: fetchWithRefresh })
   client.use(headers)
   return client
 }
+
+export type ApiClient = ReturnType<typeof createApiClient>
 
 export const api = createApiClient()
 

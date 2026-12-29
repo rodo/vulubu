@@ -285,3 +285,17 @@ class TokenSigningTests(VulubuTestCase):
         token = signing.dumps({'uid': user.pk, 'email': user.email})  # no salt
         response = self.client.get(reverse('accounts:verify-email', args=[token]))
         self.assertEqual(response.status_code, 400)
+
+
+class TokenSchemaTests(VulubuTestCase):
+    """The schema documents the token pair as the answer of a password login: the
+    generated web client (web/src/api/schema.d.ts) reads `access` and `refresh`."""
+
+    def test_login_answer_is_the_token_pair(self):
+        from drf_spectacular.generators import SchemaGenerator
+
+        schema = SchemaGenerator().get_schema(request=None, public=True)
+        answer = schema['paths']['/api/v1/auth/token/']['post']['responses']['200']
+        ref = answer['content']['application/json']['schema']['$ref']
+        self.assertEqual(ref, '#/components/schemas/TokenPair')
+        self.assertEqual(set(schema['components']['schemas']['TokenPair']['properties']), {'access', 'refresh'})

@@ -26,7 +26,7 @@ from . import services
 from .models import User
 from .serializers import (
     AvatarSerializer, DeleteAccountSerializer, EmailSerializer, EmailTokenObtainPairSerializer, GoogleSignInSerializer,
-    GoogleTokenSerializer, LogoutSerializer, MeSerializer, RegisterSerializer,
+    GoogleTokenSerializer, LogoutSerializer, MeSerializer, RegisterSerializer, TokenPairSerializer,
 )
 
 
@@ -55,6 +55,9 @@ class TokenView(AuthThrottleMixin, TokenObtainPairView):
 
     serializer_class = EmailTokenObtainPairSerializer
 
+    # The serializer reads e-mail and password but answers the token pair:
+    # without this, the schema documents the request body as the answer.
+    @extend_schema(request=EmailTokenObtainPairSerializer, responses={200: TokenPairSerializer})
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         if response.status_code == status.HTTP_200_OK:
