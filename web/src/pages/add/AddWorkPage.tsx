@@ -118,8 +118,8 @@ export function AddWorkPage() {
         <VideoSearch key="video" initial={params.get('url') ?? ''} onSearch={setSearch} />
       ) : (
         <>
+          {/* Not remounted on a type change: what is typed stays, and is searched again. */}
           <TitleSearch
-            key={type}
             type={type}
             initialTitle={params.get('q') ?? ''}
             initialAuthor={params.get('author') ?? ''}
@@ -190,24 +190,31 @@ function TitleSearch({
   const [title, setTitle] = useState(initialTitle)
   const [author, setAuthor] = useState(initialAuthor)
   const [searched, setSearched] = useState({
+    type,
     title: initialTitle.trim(),
     author: initialAuthor.trim(),
   })
 
-  function run(nextTitle = title, nextAuthor = author) {
-    const wanted = { title: nextTitle.trim(), author: nextAuthor.trim() }
+  function run() {
+    // Only a book is searched by author too.
+    const wanted = { type, title: title.trim(), author: type === 'book' ? author.trim() : '' }
     if (wanted.title.length < 2) return
-    if (wanted.title === searched.title && wanted.author === searched.author) return
+    if (
+      wanted.type === searched.type &&
+      wanted.title === searched.title &&
+      wanted.author === searched.author
+    )
+      return
     setSearched(wanted)
     onSearch(wanted.author ? { q: wanted.title, author: wanted.author } : { q: wanted.title })
   }
 
-  // Searches once typing pauses; the button searches at once.
+  // Searches once typing pauses, or after a change of type; the button searches at once.
   useEffect(() => {
-    const timer = setTimeout(() => run(title, author), SEARCH_DEBOUNCE_MS)
+    const timer = setTimeout(run, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run reads the latest values
-  }, [title, author])
+  }, [title, author, type])
 
   function submit(event: FormEvent) {
     event.preventDefault()

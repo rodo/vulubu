@@ -136,6 +136,18 @@ describe('Add a work', () => {
     expect(await screen.findByRole('heading', { name: 'Notre-Dame de Paris' })).toBeInTheDocument()
   })
 
+  it('keeps the title typed when the type changes, and searches it again', async () => {
+    serve()
+    const queries = serveLookup(() => HttpResponse.json(lookupResult()))
+    const user = userEvent.setup()
+    renderApp('/add')
+    await user.type(await screen.findByLabelText('Title'), 'Vertigo')
+    await user.click(screen.getByRole('button', { name: 'Film' }))
+    expect(screen.getByLabelText('Title')).toHaveValue('Vertigo')
+    await vi.waitFor(() => expect(queries).toHaveLength(1), { timeout: 3000 })
+    expect(Object.fromEntries(queries[0]!)).toEqual({ type: 'film', q: 'Vertigo' })
+  })
+
   it('checks an ISBN before searching, and offers the manual form with it when not found', async () => {
     serve()
     const queries = serveLookup(() => HttpResponse.json(lookupResult()))
