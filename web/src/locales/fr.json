@@ -4,15 +4,10 @@
     "tagline": "Suivez, notez et partagez les livres, films et séries que vous lisez et regardez."
   },
   "nav": {
-    "home": "Accueil",
     "about": "À propos",
     "label": "Menu principal",
-    "signOut": "Se déconnecter"
-  },
-  "home": {
-    "comingSoon": "La webapp vulubu est en construction.",
-    "androidApp": "En attendant, utilisez l'application Android.",
-    "hello": "Bonjour {{pseudo}}"
+    "signOut": "Se déconnecter",
+    "entries": "Mes fiches"
   },
   "about": {
     "title": "À propos",
@@ -23,7 +18,10 @@
     "back": "Retour à l'accueil"
   },
   "common": {
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "loading": "Chargement…",
+    "offlineWrites": "Vous êtes hors ligne : les modifications seront de nouveau possibles au retour du réseau."
   },
   "languages": {
     "en": "English",
@@ -77,5 +75,179 @@
     "google_email_not_verified": "Votre compte Google n'a pas d'adresse e-mail vérifiée.",
     "google_account_mismatch": "Ce compte est lié à un autre compte Google.",
     "account_disabled": "Ce compte est désactivé."
+  },
+  "status": {
+    "planned_book": "À lire",
+    "planned_watch": "À voir",
+    "planned_any": "À lire ou à voir",
+    "in_progress": "En cours",
+    "finished_book": "Lu",
+    "finished_watch": "Vu",
+    "finished_feminine": "Vue",
+    "abandoned": "Abandonné",
+    "finished_filter_book": "Lus",
+    "finished_filter_watch": "Vus",
+    "finished_filter_any": "Finis"
+  },
+  "rating": {
+    "notRated": "Non notée",
+    "clear": "Effacer",
+    "objective": {
+      "label": "Note objective",
+      "value": "Note objective : {{value}} sur 5",
+      "give": "{{value}} étoiles sur 5",
+      "hint": "La qualité de l'œuvre, indépendamment de vos goûts."
+    },
+    "personal": {
+      "label": "Note personnelle",
+      "value": "Note personnelle : {{value}} sur 5",
+      "give": "{{value}} cœurs sur 5",
+      "hint": "Ce que vous avez ressenti : plaisir, coup de cœur."
+    }
+  },
+  "visibility": {
+    "private": "Privée",
+    "followers": "Abonnés",
+    "public": "Publique",
+    "hints": {
+      "private": "Vous seul voyez cette fiche.",
+      "followers": "Les personnes qui vous suivent voient cette fiche.",
+      "public": "Tout utilisateur connecté voit cette fiche."
+    }
+  },
+  "bookFormats": {
+    "paper": "Papier",
+    "ebook": "Numérique",
+    "audio": "Audio"
+  },
+  "media": {
+    "cinema": "Cinéma",
+    "tv": "Télévision",
+    "streaming": "Streaming",
+    "physical": "DVD ou Blu-ray"
+  },
+  "languageVersions": {
+    "vo": "VO",
+    "vf": "VF",
+    "vost": "VOST"
+  },
+  "bookKinds": {
+    "novel": "Roman",
+    "short_stories": "Nouvelles",
+    "novella": "Court roman",
+    "poetry": "Poésie",
+    "theatre": "Théâtre",
+    "tale": "Conte",
+    "comic": "Bande dessinée",
+    "manga": "Manga",
+    "essay": "Essai",
+    "biography": "Biographie",
+    "memoir": "Mémoires",
+    "narrative": "Récit",
+    "diary_letters": "Journal ou correspondance",
+    "reference": "Documentaire",
+    "practical": "Guide pratique",
+    "other": "Autre"
+  },
+  "entries": {
+    "title": "Mes fiches",
+    "typeFilter": "Type",
+    "statusFilter": "Statut",
+    "allStatuses": "Toutes",
+    "types": {
+      "all": "Tout",
+      "book": "Livres",
+      "film": "Films",
+      "series": "Séries",
+      "video": "Vidéos"
+    },
+    "typeNames": {
+      "book": "Livre",
+      "film": "Film",
+      "series": "Série",
+      "video": "Vidéo",
+      "show": "Spectacle"
+    },
+    "layout": {
+      "label": "Affichage",
+      "list": "Liste",
+      "grid": "Grille"
+    },
+    "sort": {
+      "label": "Trier par",
+      "date": "Date",
+      "rating_objective": "Note objective",
+      "rating_personal": "Note personnelle",
+      "title": "Titre",
+      "person": "Auteur ou réalisateur"
+    },
+    "filters": {
+      "title": "Filtres",
+      "titleCount_one": "Filtres ({{count}})",
+      "titleCount_other": "Filtres ({{count}})",
+      "status": "Statut",
+      "year": "Année de fin",
+      "tag": "Tag",
+      "min": {
+        "objective": "Note objective minimale",
+        "personal": "Note personnelle minimale"
+      },
+      "atLeast": "{{value}} ou plus",
+      "form": "Forme",
+      "any": "Toutes",
+      "reset": "Effacer les filtres",
+      "statuses": {
+        "planned": "À lire ou à voir",
+        "in_progress": "En cours",
+        "finished": "Finies",
+        "abandoned": "Abandonnées"
+      }
+    },
+    "count_one": "{{count}} fiche",
+    "count_other": "{{count}} fiches",
+    "empty": "Pas encore de fiche. Pour l'instant, ajoutez des œuvres avec l'app Android : l'ajout depuis le web arrive bientôt.",
+    "noMatch": "Aucune fiche ne correspond à ces filtres.",
+    "syncFailed": "Impossible d'actualiser vos fiches : {{reason}}"
+  },
+  "entry": {
+    "notFound": "Fiche introuvable",
+    "backToList": "Retour à mes fiches",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer cette fiche ? Impossible de revenir en arrière.",
+    "reviewPrivate": "Visible de vous seul.",
+    "wholeSeries": "Toute la série",
+    "watchVideo": "Voir la vidéo",
+    "buy": "Acheter en librairie indépendante",
+    "fields": {
+      "status": "Statut",
+      "finished_on": "Date de fin",
+      "book_format": "Format",
+      "medium": "Support",
+      "language_version": "Version",
+      "seasons_watched": "Saisons vues",
+      "visibility": "Visibilité",
+      "tags": "Tags",
+      "review": "Avis",
+      "shared_note": "Note partagée",
+      "quote": "Citation ou réplique préférée"
+    },
+    "form": {
+      "title": "Modifier : {{title}}",
+      "save": "Enregistrer",
+      "notSet": "Non précisé",
+      "tagsHint": "Entrée ou une virgule pour ajouter un tag.",
+      "removeTag": "Retirer le tag {{tag}}",
+      "sharedNoteHint": "Vue par ceux qui peuvent voir la fiche.",
+      "dateHint": "Vide par défaut ; jamais dans le futur.",
+      "clearDate": "Effacer la date",
+      "today": "Aujourd'hui",
+      "seasonsHint": "Numéros de saison, par ex. 1, 2, 3. Vide : toute la série.",
+      "seasonsAll": "Aucune cochée : toute la série.",
+      "errors": {
+        "future": "La date de fin ne peut pas être dans le futur.",
+        "tooLong": "{{max}} caractères au maximum."
+      }
+    }
   }
 }

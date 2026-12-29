@@ -1,15 +1,10 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { createMemoryRouter, RouterProvider } from 'react-router'
-import { createApiClient } from './api/client'
-import { AuthProvider } from './auth/AuthProvider'
-import { AuthSession, REFRESH_KEY } from './auth/session'
+import { REFRESH_KEY, type AuthSession } from './auth/session'
 import i18n from './i18n'
-import { createQueryClient } from './queryClient'
-import { routes } from './routes'
 import { fakeJwt } from './test/jwt'
+import { renderApp } from './test/render'
 import { API, server } from './test/server'
 
 const me = {
@@ -28,16 +23,9 @@ const me = {
 let session: AuthSession
 
 function renderAt(path: string) {
-  session = new AuthSession(createApiClient(API), localStorage)
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <AuthProvider session={session}>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </QueryClientProvider>,
-  )
-  return router
+  const app = renderApp(path)
+  session = app.session
+  return app.router
 }
 
 function serveTokensAndMe() {
@@ -47,6 +35,11 @@ function serveTokensAndMe() {
     ),
     http.post(`${API}/auth/token/refresh/`, () =>
       HttpResponse.json({ access: fakeJwt(900), refresh: 'r2' }),
+    ),
+    http.get(`${API}/entries/`, ({ request }) =>
+      request.headers.get('Authorization')
+        ? HttpResponse.json({ results: [], cursor: null, next: null })
+        : HttpResponse.json({ detail: 'no', code: 'not_authenticated' }, { status: 401 }),
     ),
     http.get(`${API}/me/`, ({ request }) =>
       request.headers.get('Authorization')
@@ -77,7 +70,7 @@ describe('authentication screens', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     await logIn(user)
-    expect(await screen.findByRole('heading', { name: 'Hello ana' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'My entries' })).toBeInTheDocument()
     expect(localStorage.getItem(REFRESH_KEY)).toBe('r1')
   })
 
@@ -101,7 +94,7 @@ describe('authentication screens', () => {
     serveTokensAndMe()
     localStorage.setItem(REFRESH_KEY, 'r1')
     renderAt('/')
-    expect(await screen.findByRole('heading', { name: 'Hello ana' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'My entries' })).toBeInTheDocument()
   })
 
   it('says when the e-mail or password is wrong', async () => {
@@ -153,7 +146,7 @@ describe('authentication screens', () => {
     localStorage.setItem(REFRESH_KEY, 'r1')
     const user = userEvent.setup()
     renderAt('/')
-    await screen.findByRole('heading', { name: 'Hello ana' })
+    await screen.findByRole('heading', { name: 'My entries' })
     await user.click(screen.getByRole('button', { name: 'Log out' }))
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(localStorage.getItem(REFRESH_KEY)).toBeNull()
@@ -229,7 +222,9 @@ describe('authentication screens', () => {
               { status: 400 },
             )
       }),
-      http.get(`${API}/me/`, () => HttpResponse.json(me)),
+      http.get(`${API}/entries/`, () =>
+        HttpResponse.json({ results: [], cursor: null, next: null }),
+      ),
     )
     let giveCredential: (token: string) => void = () => {}
     window.google = {
@@ -252,7 +247,7 @@ describe('authentication screens', () => {
     expect(await screen.findByRole('heading', { name: 'Choose your pseudo' })).toBeInTheDocument()
     await user.type(screen.getByLabelText('Pseudo'), 'ana')
     await user.click(screen.getByRole('button', { name: 'Create my account' }))
-    expect(await screen.findByRole('heading', { name: 'Hello ana' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'My entries' })).toBeInTheDocument()
     expect(bodies).toEqual([
       { id_token: 'google-id-token', language: 'en' },
       { id_token: 'google-id-token', language: 'en', pseudo: 'ana' },

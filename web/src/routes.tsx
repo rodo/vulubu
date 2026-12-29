@@ -5,7 +5,9 @@ import { AboutPage } from './pages/AboutPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { PasswordResetPage } from './pages/auth/PasswordResetPage'
 import { SignUpPage } from './pages/auth/SignUpPage'
-import { HomePage } from './pages/HomePage'
+import { EntriesPage } from './pages/entries/EntriesPage'
+import { EntryDetailPage } from './pages/entries/EntryDetailPage'
+import { EntryEditPage } from './pages/entries/EntryEditPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 // The server keeps /api/, /admin/, /accounts/, /static/, /media/, /favicon.ico,
@@ -18,7 +20,11 @@ export const routes: RouteObject[] = [
     children: [
       {
         Component: RequireAuth,
-        children: [{ index: true, Component: HomePage }],
+        children: [
+          { index: true, Component: EntriesPage },
+          { path: 'entries/:id', Component: EntryDetailPage },
+          { path: 'entries/:id/edit', Component: EntryEditPage },
+        ],
       },
       {
         Component: RequireAnonymous,

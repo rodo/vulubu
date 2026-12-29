@@ -25,7 +25,7 @@ export function Layout() {
         <nav aria-label={t('nav.label')}>
           {status === 'authenticated' && (
             <NavLink to="/" end>
-              {t('nav.home')}
+              {t('nav.entries')}
             </NavLink>
           )}
           <NavLink to="/about">{t('nav.about')}</NavLink>
