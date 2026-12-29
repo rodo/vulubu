@@ -1,0 +1,28 @@
+{
+  "app": {
+    "name": "vulubu",
+    "tagline": "Track, rate and share the books, films and series you read and watch."
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About"
+  },
+  "home": {
+    "comingSoon": "The vulubu web app is under construction.",
+    "androidApp": "In the meantime, use the Android app.",
+    "api": {
+      "checking": "checking…",
+      "ok": "reachable",
+      "error": "unreachable",
+      "status": "Server: {{state}}"
+    }
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}} ({{commit}})"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  }
+}

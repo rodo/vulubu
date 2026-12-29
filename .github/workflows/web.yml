@@ -1,0 +1,127 @@
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'server/**'
+      - '.github/workflows/web.yml'
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels the run still going for the previous commit
+# (other runs get their own group: never cancelled nor queued). Saves Actions minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check translations
+        run: npm run i18n:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # The generated client (src/api/schema.d.ts) must match the server's OpenAPI
+  # schema: an API change then breaks the web app's build, not the web app.
+  api-client:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: schema-only-secret-key-for-ci-at-least-32-bytes
+      DB_USER: vulubu
+      DB_PASSWORD: vulubu
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: server/.python-version
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Export the OpenAPI schema
+        working-directory: server
+        run: |
+          pip install -r requirements.txt
+          cp vulubu/settings.dist.py vulubu/settings.py
+          python manage.py spectacular --format openapi-json --file /tmp/openapi.json
+
+      - name: Regenerate the client
+        run: |
+          npm ci
+          npm run gen:api -- /tmp/openapi.json
+
+      - name: Check it is up to date
+        run: |
+          git diff --exit-code -- src/api/schema.d.ts \
+            || { echo "::error::web/src/api/schema.d.ts is out of date: run 'npm run gen:api' in web/"; exit 1; }
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps webkit chromium
+
+      - name: End-to-end tests (WebKit as on iPhone, Chromium)
+        run: npm run e2e
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 7
