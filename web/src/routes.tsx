@@ -11,7 +11,7 @@ import { EntryEditPage } from './pages/entries/EntryEditPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 // The server keeps /api/, /admin/, /accounts/, /static/, /media/, /favicon.ico,
-// /robots.txt, /sitemap.xml, /munin/ and the /android prefix (deploy/nginx/vulubu.nginx):
+// /robots.txt, /sitemap.xml, /munin/ and the /android prefix (docs/web-hosting.md § 4.2):
 // never use them as web app routes.
 export const routes: RouteObject[] = [
   {

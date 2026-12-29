@@ -48,30 +48,104 @@ mkdir -p /home/www-static/vulubu-webapp/releases
 
 ### 4.2 Configuration nginx
 
-Le site de production (`/etc/nginx/sites-enabled/vulubu.nginx`) envoyait **tout** à gunicorn par `location /`. Le site du dépôt, `deploy/nginx/vulubu.nginx`, en est la reprise exacte (certificats, `http2`, taille des envois, délais, `favicon.ico`, `robots.txt`, `sitemap.xml`, `munin`, `android`, `static`, `media`, journaux, redirection du port 80), avec trois changements :
+Le site de production (`/etc/nginx/sites-enabled/vulubu.nginx`) envoie **tout** à gunicorn par `location /`. Le dépôt ne contient pas ce fichier : on le modifie sur le serveur, en gardant tout le reste (certificats, `http2`, taille des envois, délais, `favicon.ico`, `robots.txt`, `sitemap.xml`, `munin`, `android`, `static`, `media`, journaux, redirection du port 80). Trois changements, dans le bloc `server` en `listen 443` :
 
-1. Django ne reçoit plus que **ses routes** : `/api/`, `/admin/` et `/accounts/` (les seules de `server/vulubu/urls.py`), avec `include proxy_params` (mêmes en-têtes qu'avant : `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`).
+1. Django ne reçoit plus que **ses routes** : `/api/`, `/admin/` et `/accounts/` (les seules de `server/vulubu/urls.py`), avec `include proxy_params` (mêmes en-têtes qu'avant : `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`). Le `location /` actuel, qui renvoie à gunicorn, est **supprimé**.
 2. `location /` sert la **webapp** depuis `/home/www-static/vulubu-webapp/current`, avec le cache adapté à chaque fichier (`index.html` toujours revalidé, `assets/` gardés un an) et le repli sur `index.html` pour les routes de la webapp.
 3. Les types de la webapp sont ajoutés à la compression (`gzip` est déjà actif dans `nginx.conf`).
 
-Deux fichiers à installer :
+Compression, à mettre près des autres directives du bloc `server` :
 
-| Dépôt | Serveur |
-|---|---|
-| `deploy/nginx/vulubu.nginx` | `/etc/nginx/sites-enabled/vulubu.nginx` (remplace l'existant) |
-| `deploy/nginx/vulubu-webapp-headers.conf` | `/etc/nginx/snippets/vulubu-webapp-headers.conf` (en-têtes de sécurité, § 5) |
+```nginx
+    # gzip is on in nginx.conf; add the types of the web app (wasm: barcode decoder, #103).
+    gzip_vary on;
+    gzip_types text/css application/javascript application/json application/manifest+json image/svg+xml application/wasm;
+```
+
+Django, à la place de l'ancien `location /` (garder le `proxy_pass` du fichier actuel s'il diffère) :
+
+```nginx
+    # ── Django ───────────────────────────────────────────────────────────
+    # Its only routes (server/vulubu/urls.py). Before the web app, everything
+    # went to gunicorn through `location /`; now `/` is the web app's.
+
+    location /api/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+
+    location /admin/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+
+    location /accounts/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+```
+
+Webapp, à la suite :
+
+```nginx
+    # ── Web app (PWA) ────────────────────────────────────────────────────
+    # Files of the current release: /home/www-static/vulubu-webapp/current
+    # (a symlink to releases/<version>/, docs/web-hosting.md § 6).
+    # Each location includes the security headers: as soon as a location has
+    # its own add_header, nginx drops those of the server block.
+
+    # Entry points: always revalidated, otherwise users stay on an old version.
+    location = /index.html {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /sw.js {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /manifest.webmanifest {
+        root /home/www-static/vulubu-webapp/current;
+        types { }
+        default_type application/manifest+json;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # Fingerprinted files (name = content hash): cached for a year.
+    # No "always": an error (404 during a deployment) must not be cached for a year.
+    location /assets/ {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # Everything else: files at the root (icons…), else index.html, so that the
+    # web app's own routes (/about, /entries/…) survive a reload.
+    location / {
+        root /home/www-static/vulubu-webapp/current;
+        include /etc/nginx/snippets/vulubu-webapp-headers.conf;
+        add_header Cache-Control "public, max-age=86400";
+        try_files $uri /index.html;
+    }
+```
+
+Le fragment `deploy/nginx/vulubu-webapp-headers.conf` s'installe dans `/etc/nginx/snippets/vulubu-webapp-headers.conf` (en-têtes de sécurité, § 5).
 
 **Installer la webapp (§ 6) avant de changer nginx** : sinon `/` renverrait une erreur tant que `current` n'existe pas. Puis :
 
 ```bash
 sudo cp /etc/nginx/sites-enabled/vulubu.nginx /root/vulubu.nginx.avant-webapp   # pour revenir en arrière
-diff /etc/nginx/sites-enabled/vulubu.nginx vulubu.nginx                           # relire les changements
-sudo cp vulubu.nginx /etc/nginx/sites-enabled/vulubu.nginx
 sudo cp vulubu-webapp-headers.conf /etc/nginx/snippets/
+sudoedit /etc/nginx/sites-enabled/vulubu.nginx                                  # les trois changements ci-dessus
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Si Certbot a modifié les lignes `# managed by Certbot` du fichier du serveur depuis (renouvellement, nouveau certificat), garder les siennes. Pour revenir à l'état d'avant : recopier `/root/vulubu.nginx.avant-webapp`, `nginx -t`, `reload`.
+Pour revenir à l'état d'avant : recopier `/root/vulubu.nginx.avant-webapp`, `nginx -t`, `reload`.
 
 `/etc/nginx/mime.types` du serveur connaît déjà `application/wasm` (décodeur de codes-barres de l'issue #103).
 
