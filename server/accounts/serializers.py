@@ -64,6 +64,13 @@ class EmailSerializer(serializers.Serializer):
         return normalize_email(value)
 
 
+class TokenPairSerializer(serializers.Serializer):
+    """Answer of a password login: the token pair (documentation of the schema only)."""
+
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+
+
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField()
 

@@ -5,17 +5,14 @@
   },
   "nav": {
     "home": "Accueil",
-    "about": "À propos"
+    "about": "À propos",
+    "label": "Menu principal",
+    "signOut": "Se déconnecter"
   },
   "home": {
     "comingSoon": "La webapp vulubu est en construction.",
     "androidApp": "En attendant, utilisez l'application Android.",
-    "api": {
-      "checking": "vérification…",
-      "ok": "joignable",
-      "error": "injoignable",
-      "status": "Serveur : {{state}}"
-    }
+    "hello": "Bonjour {{pseudo}}"
   },
   "about": {
     "title": "À propos",
@@ -24,5 +21,61 @@
   "notFound": {
     "title": "Page introuvable",
     "back": "Retour à l'accueil"
+  },
+  "common": {
+    "cancel": "Annuler"
+  },
+  "languages": {
+    "en": "English",
+    "fr": "Français"
+  },
+  "auth": {
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "pseudo": "Pseudo",
+    "pseudoHint": "3 à 30 lettres, chiffres, points, tirets ou soulignés. Les autres le voient.",
+    "backToLogin": "Retour à la connexion",
+    "login": {
+      "title": "Connexion",
+      "submit": "Se connecter",
+      "forgotten": "Mot de passe oublié ?",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "Créer un compte",
+      "resend": "Renvoyer l'e-mail de vérification",
+      "resent": "Envoyé : regardez votre boîte de réception."
+    },
+    "signUp": {
+      "title": "Créer un compte",
+      "submit": "Créer mon compte",
+      "language": "Langue des e-mails",
+      "haveAccount": "Déjà un compte ?",
+      "logIn": "Se connecter",
+      "doneTitle": "Regardez votre boîte de réception",
+      "done": "Nous avons envoyé un lien à {{email}}. Ouvrez-le pour confirmer votre adresse, puis connectez-vous."
+    },
+    "reset": {
+      "title": "Mot de passe oublié",
+      "intro": "Saisissez votre adresse e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+      "submit": "Envoyer le lien",
+      "sent": "Si un compte utilise {{email}}, un lien pour choisir un nouveau mot de passe est en route."
+    },
+    "google": {
+      "pseudoTitle": "Choisissez votre pseudo",
+      "pseudoIntro": "Votre compte Google n'a pas encore de compte vulubu. Choisissez le pseudo que les autres verront.",
+      "createAccount": "Créer mon compte",
+      "unavailable": "La connexion avec Google est indisponible pour le moment."
+    }
+  },
+  "errors": {
+    "network": "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
+    "server": "Le serveur a un problème. Réessayez dans un moment.",
+    "no_active_account": "Adresse e-mail ou mot de passe incorrect.",
+    "email_not_verified": "Confirmez d'abord votre adresse e-mail : ouvrez le lien que nous vous avons envoyé.",
+    "throttled": "Trop de tentatives. Attendez une minute et réessayez.",
+    "google_disabled": "La connexion avec Google n'est pas disponible pour le moment.",
+    "invalid_google_token": "La connexion avec Google a échoué, réessayez.",
+    "google_email_not_verified": "Votre compte Google n'a pas d'adresse e-mail vérifiée.",
+    "google_account_mismatch": "Ce compte est lié à un autre compte Google.",
+    "account_disabled": "Ce compte est désactivé."
   }
 }
