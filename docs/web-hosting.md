@@ -1,6 +1,6 @@
 # Hébergement de la webapp (PWA)
 
-Comment la webapp de [pwa.md](pwa.md) est publiée, installée et mise à jour sur le serveur de production (issue #100). Toutes les opérations sur le serveur se font **à la main** : il n'y a pas de script de déploiement ni d'accès de GitHub au serveur.
+Comment la webapp de [pwa.md](pwa.md) est publiée, installée et mise à jour sur le serveur de production (issue #100). Toutes les opérations sur le serveur se font **à la main**, éventuellement avec le petit script `deploy/deploy-webapp.sh` (§ 6) : GitHub n'a aucun accès au serveur.
 
 ## 1. Principe
 
@@ -77,7 +77,7 @@ Si Certbot a modifié les lignes `# managed by Certbot` du fichier du serveur de
 
 ### 4.3 Première version
 
-Suivre le § 6 (avant la configuration nginx), puis les vérifications du § 8.
+Installer la première version (§ 6, avant la configuration nginx) : `deploy-webapp.sh 0.1.0`. Puis les vérifications du § 8.
 
 ## 5. En-têtes de sécurité et CSP
 
@@ -92,7 +92,24 @@ Vérifié avant la publication : le build de la webapp se charge sans aucune vio
 
 ## 6. Installer une version
 
-Sur le serveur, avec l'utilisateur propriétaire de `/home/www-static` (remplacer `0.1.0`) :
+Sur le serveur, avec l'utilisateur propriétaire de `/home/www-static`.
+
+### 6.1 Avec le script
+
+`deploy/deploy-webapp.sh` (à copier une fois sur le serveur, par exemple dans `/home/www-static/bin/`) fait exactement les commandes du § 6.2 :
+
+```bash
+deploy-webapp.sh 0.2.0
+```
+
+- Il télécharge l'archive et sa somme, vérifie la somme, décompresse dans `releases/0.2.0/` (en refusant une archive sans `index.html`), rend les fichiers lisibles par nginx, puis bascule `current`.
+- Une version déjà présente n'est pas retéléchargée : le script ne fait que basculer `current`. C'est aussi la commande pour **revenir en arrière** (§ 7).
+- Il s'arrête à la première erreur (release absente, somme fausse) sans toucher à `current`.
+- Variables facultatives : `VULUBU_WEBAPP_ROOT` (défaut `/home/www-static/vulubu-webapp`), `VULUBU_REPOSITORY` (défaut `rodo/vulubu`).
+
+### 6.2 À la main
+
+Les mêmes étapes, commande par commande (remplacer `0.1.0`) :
 
 ```bash
 V=0.1.0
@@ -115,8 +132,14 @@ rm "vulubu-web-$V.tar.gz" "vulubu-web-$V.tar.gz.sha256"
 Revenir à la version précédente :
 
 ```bash
+ls -v /home/www-static/vulubu-webapp/releases    # versions disponibles
+deploy-webapp.sh 0.1.0                           # déjà présente : seul `current` bascule
+```
+
+ou, sans le script :
+
+```bash
 cd /home/www-static/vulubu-webapp
-ls -v releases                                   # versions disponibles
 ln -sfn releases/0.1.0 current.new && mv -T current.new current
 ```
 
