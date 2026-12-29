@@ -68,4 +68,4 @@ Releases `web-vX.Y.Z` publiées par la CI à chaque montée de version de `packa
 
 ## Routes réservées
 
-Le serveur garde `/api/`, `/admin/`, `/accounts/`, `/static/` et `/media/` : la webapp ne les utilise jamais comme routes à elle.
+Le serveur garde `/api/`, `/admin/`, `/accounts/`, `/static/`, `/media/`, `/favicon.ico`, `/robots.txt`, `/sitemap.xml`, `/munin/` et `/android` (voir `docs/web-hosting.md` § 4.2) : la webapp ne les utilise jamais comme routes à elle. Attention, `/android` est un préfixe : `/android-…` est pris aussi.
