@@ -20,6 +20,8 @@ const backend = process.env.VULUBU_BACKEND ?? 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [react()],
+  // Tests read the barcode decoder's .wasm with `?inline` (src/scan/decoder.test.ts).
+  assetsInclude: process.env.VITEST ? ['**/*.wasm'] : [],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_COMMIT__: JSON.stringify(commit()),

@@ -318,5 +318,18 @@
     "link": "Complete the publisher, collection or form",
     "title": "Complete: {{title}}",
     "hint": "Only empty fields can be filled. A value already set cannot be changed here."
+  },
+  "scan": {
+    "open": "Scan a barcode",
+    "title": "Scan the barcode",
+    "close": "Close",
+    "notABook": "This is not a book code. Scan the barcode on the back of a book, or type its ISBN.",
+    "states": {
+      "starting": "Starting the camera…",
+      "scanning": "Point the camera at the barcode on the back of the book.",
+      "denied": "Camera access was refused. Allow it in the settings of your browser, or type the ISBN.",
+      "unavailable": "No camera available. Type the ISBN instead.",
+      "failed": "The scanner could not start. Check your connection, or type the ISBN."
+    }
   }
 }

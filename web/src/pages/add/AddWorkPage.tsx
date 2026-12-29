@@ -19,6 +19,9 @@ import {
   type LookupParams,
   type LookupResult,
 } from '../../works/api'
+import { isbnFromBarcode } from '../../scan/barcode'
+import { Scanner } from '../../scan/Scanner'
+import { canScan } from '../../scan/support'
 import { toIsbn13 } from '../../works/isbn'
 
 /** Wait this long after the last key before searching: `works/lookup` allows 30 a minute. */
@@ -48,6 +51,8 @@ export function AddWorkPage() {
   const [params, setParams] = useSearchParams()
   const { type, search } = readSearch(params)
   const [picking, setPicking] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [notABook, setNotABook] = useState(false)
   const [pickError, setPickError] = useState<unknown>(null)
 
   const result = useQuery({
@@ -67,7 +72,16 @@ export function AddWorkPage() {
 
   function setSearch(next: Record<string, string>) {
     setPickError(null)
+    setNotABook(false)
     setParams({ type, ...next }, { replace: true })
+  }
+
+  /** OEU-3: a book code is searched as its ISBN; anything else is not a book (rule 3). */
+  function scanned(text: string) {
+    setScanning(false)
+    const isbn = isbnFromBarcode(text)
+    if (isbn) setSearch({ isbn })
+    else setNotABook(true)
   }
 
   function open(workId: string, workType: string, work?: Work) {
@@ -126,8 +140,27 @@ export function AddWorkPage() {
             onSearch={setSearch}
           />
           {type === 'book' && (
-            <IsbnSearch initial={params.get('isbn') ?? ''} onSearch={setSearch} />
+            <IsbnSearch
+              // Remounted on a new ISBN: a scanned one shows in the field.
+              key={params.get('isbn') ?? ''}
+              initial={params.get('isbn') ?? ''}
+              onSearch={setSearch}
+              onScan={
+                canScan()
+                  ? () => {
+                      setNotABook(false)
+                      setScanning(true)
+                    }
+                  : undefined
+              }
+            />
           )}
+          {notABook && (
+            <p className="form-error" role="alert">
+              {t('scan.notABook')}
+            </p>
+          )}
+          {scanning && <Scanner onCode={scanned} onClose={() => setScanning(false)} />}
         </>
       )}
 
@@ -248,9 +281,12 @@ function TitleSearch({
 function IsbnSearch({
   initial,
   onSearch,
+  onScan,
 }: {
   initial: string
   onSearch: (params: Record<string, string>) => void
+  /** Absent without a usable camera: the button is hidden (OEU-3, rule 6). */
+  onScan?: () => void
 }) {
   const { t } = useTranslation()
   const [isbn, setIsbn] = useState(initial)
@@ -277,9 +313,16 @@ function IsbnSearch({
           setInvalid(false)
         }}
       />
-      <button type="submit" className="outline">
-        {t('add.isbnSearch')}
-      </button>
+      <div className="inline">
+        <button type="submit" className="outline">
+          {t('add.isbnSearch')}
+        </button>
+        {onScan && (
+          <button type="button" onClick={onScan}>
+            {t('scan.open')}
+          </button>
+        )}
+      </div>
     </form>
   )
 }
