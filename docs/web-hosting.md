@@ -160,7 +160,7 @@ Installer la première version (§ 6, avant la configuration nginx) : `deploy-we
 - `script-src 'self'` : aucun script en ligne ni tiers, sauf celui de la connexion Google (`accounts.google.com/gsi/client`) ; de même pour `style-src`, `frame-src` et `connect-src`.
 - `img-src 'self' data: blob: https:` : les couvertures et affiches des **résultats de recherche** viennent directement des fournisseurs (Open Library, redirigé vers archive.org, Google Books, TMDB, OMDb, TVmaze) et les miniatures des vidéos des plateformes. Une liste de domaines casserait à chaque changement chez un fournisseur ; une image ne peut pas exécuter de code.
 - La CSP est d'abord en **rapport seul** (`Content-Security-Policy-Report-Only`) : rien n'est bloqué, la console du navigateur signale ce qui le serait. Après quelques jours sans message (console de Safari sur Mac reliée à l'iPhone, ou de Chrome), renommer l'en-tête en `Content-Security-Policy`, puis `nginx -t` et `reload`.
-- Avec le scan des codes-barres (issue #103), ajouter `'wasm-unsafe-eval'` à `script-src`.
+- `script-src` contient `'wasm-unsafe-eval'` : le décodeur des codes-barres (issue #103) est en WebAssembly. Son fichier `.wasm` est servi par la webapp elle-même (`/assets/`), jamais par un CDN. **Recopier `vulubu-webapp-headers.conf` sur le serveur** (`/etc/nginx/snippets/`), puis `nginx -t` et `reload`, avant d'appliquer la CSP.
 
 Vérifié avant la publication : le build de la webapp se charge sans aucune violation avec la CSP **appliquée**, servi par ce site nginx.
 

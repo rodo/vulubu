@@ -29,6 +29,8 @@ Spécifications : `docs/specifications.md`. Modèle de données : `docs/data-mod
 
    * the target URL (`baseUrl`) of Gatling scenarios must always be configurable via system property (e.g. `-DbaseUrl=...`), never hardcoded
 
+   * every pull request that changes the web app's code (`web/`) bumps `version` in `web/package.json` (with `npm version <x.y.z> --no-git-tag-version`, which updates `package-lock.json` too): a minor version per new feature (0.3.0), a patch for a fix (0.3.1). The release workflow publishes `web-vX.Y.Z` on merge only for a new version
+
    * always update `server/vulubu/android_version.py` before each commit that modifies Android files
 
    * always include `android/app/version.properties` in commits

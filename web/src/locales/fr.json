@@ -318,5 +318,18 @@
     "link": "Compléter l'éditeur, la collection ou la forme",
     "title": "Compléter : {{title}}",
     "hint": "Seuls les champs vides peuvent être remplis. Une valeur déjà renseignée ne se modifie pas ici."
+  },
+  "scan": {
+    "open": "Scanner un code-barres",
+    "title": "Scanner le code-barres",
+    "close": "Fermer",
+    "notABook": "Ce n'est pas un code de livre. Scannez le code-barres au dos d'un livre, ou saisissez son ISBN.",
+    "states": {
+      "starting": "Démarrage de la caméra…",
+      "scanning": "Visez le code-barres au dos du livre.",
+      "denied": "L'accès à la caméra a été refusé. Autorisez-le dans les réglages du navigateur, ou saisissez l'ISBN.",
+      "unavailable": "Aucune caméra disponible. Saisissez l'ISBN.",
+      "failed": "Le scanner n'a pas pu démarrer. Vérifiez la connexion, ou saisissez l'ISBN."
+    }
   }
 }
