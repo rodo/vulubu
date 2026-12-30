@@ -80,6 +80,26 @@ describe('Share a work outside vulubu (SOC-12)', () => {
     expect(await screen.findByRole('button', { name: 'Share' })).toBeInTheDocument()
   })
 
+  it('copies the message when the sheet is refused even on the second tap', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('Blocked', 'NotAllowedError'))
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    const user = userEvent.setup() // after it: user-event stubs the clipboard
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('button', { name: 'Share' }))
+    await user.click(await screen.findByRole('button', { name: 'Send the message' }))
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(`« Dune » by Frank Herbert (Chilton, 1965)\n${LINK}`),
+    )
+    expect(share).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Message copied.')
+  })
+
   it('closing the sheet changes nothing', async () => {
     const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'))
     Object.defineProperty(navigator, 'share', { value: share, configurable: true })
