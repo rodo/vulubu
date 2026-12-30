@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { PLAY_STORE_URL } from '../pwa/install'
 import tmdbLogo from '../assets/tmdb.svg'
 import { APP_COMMIT, APP_VERSION } from '../config'
 
 // The Android app on the Play Store (its application id, not a domain of ours).
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=org.quiedeville.vulubu'
 
 /** The data sources and their credits (specifications § 7), in the order of Android's. */
 const SOURCES = [

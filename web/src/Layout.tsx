@@ -2,6 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
 import { useAuthStatus } from './auth/context'
 import { useAccountLanguage } from './profile/useAccountLanguage'
+import { InstallBanner } from './pwa/InstallBanner'
+import { OfflineBanner } from './pwa/OfflineBanner'
+import { UpdateBanner } from './pwa/UpdateBanner'
 import { Badge } from './social/Badge'
 import { useRecommendationCount } from './social/useRecommendationCount'
 
@@ -34,6 +37,9 @@ export function Layout() {
           )}
         </nav>
       </header>
+      <OfflineBanner />
+      <UpdateBanner />
+      <InstallBanner />
       <main className="content">
         <Outlet />
       </main>

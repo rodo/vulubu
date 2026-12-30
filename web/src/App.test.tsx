@@ -140,7 +140,9 @@ describe('authentication screens', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No connection to the server')
   })
 
-  it('logs out from the bottom of the profile: back to the login page, session forgotten', async () => {
+  it('logs out from the bottom of the profile: back to the login page, session and artwork forgotten', async () => {
+    const deleteCache = vi.fn(() => Promise.resolve(true))
+    vi.stubGlobal('caches', { delete: deleteCache })
     serveTokensAndMe()
     server.use(
       http.post(`${API}/auth/logout/`, () => new HttpResponse(null, { status: 204 })),
@@ -157,6 +159,8 @@ describe('authentication screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Log out' }))
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(localStorage.getItem(REFRESH_KEY)).toBeNull()
+    expect(deleteCache).toHaveBeenCalledWith('vulubu-artwork')
+    vi.unstubAllGlobals()
   })
 
   it('signs up, shows the errors of each field, then asks to check the inbox', async () => {
