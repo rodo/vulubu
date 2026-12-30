@@ -168,6 +168,7 @@
     <string name="people_none">Nobody yet.</string>
     <string name="profile_following">Following</string>
     <string name="profile_followers">Followers</string>
+    <string name="profile_friends">Friends</string>
     <string name="user_no_entries">No entry to show.</string>
     <string name="work_no_reviews">No shared entry yet.</string>
     <string name="work_avg_objective">Objective rating: %1$s / 5</string>
@@ -190,6 +191,22 @@
         <item quantity="one">%d follower</item>
         <item quantity="other">%d followers</item>
     </plurals>
+    <plurals name="user_friends">
+        <item quantity="one">%d friend</item>
+        <item quantity="other">%d friends</item>
+    </plurals>
+    <!-- SOC-11: friends and friend requests (issue #122). -->
+    <string name="friend_add">Add as friend</string>
+    <string name="friend_accept">Accept as friend</string>
+    <string name="friend_sent">Request sent</string>
+    <string name="friend_friends">Friends</string>
+    <string name="friend_end_title">End the friendship?</string>
+    <string name="friend_end_text">%1$s will no longer see your entries for friends, nor you theirs. You both keep following each other.</string>
+    <string name="friend_end_action">End friendship</string>
+    <string name="friend_requests_title">Friend requests</string>
+    <string name="friend_requests_empty">No friend request.</string>
+    <string name="friend_accept_request">Accept</string>
+    <string name="friend_decline">Decline</string>
     <plurals name="user_following">
         <item quantity="one">%d following</item>
         <item quantity="other">%d following</item>
@@ -290,7 +307,7 @@
     <string name="action_more">More options</string>
     <string name="block_pseudo">Block %1$s</string>
     <string name="recommend_title">Recommend “%1$s”</string>
-    <string name="recommend_no_friends">You can only recommend a work to people you follow who follow you back.</string>
+    <string name="recommend_no_friends">You can only recommend a work to your friends. Add friends from their page.</string>
     <string name="recommend_message">Message (optional)</string>
     <string name="recommend_already">Already recommended</string>
     <plurals name="recommend_sent">

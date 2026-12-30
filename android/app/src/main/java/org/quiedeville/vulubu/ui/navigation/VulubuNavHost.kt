@@ -47,6 +47,7 @@ import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
 import org.quiedeville.vulubu.ui.book.BookDetailsScreen
 import org.quiedeville.vulubu.ui.book.BookDetailsViewModel
+import org.quiedeville.vulubu.ui.common.LocalPendingFriendRequests
 import org.quiedeville.vulubu.ui.common.LocalPendingRecommendations
 import org.quiedeville.vulubu.ui.common.ReportScreen
 import org.quiedeville.vulubu.ui.common.ReportTarget
@@ -61,6 +62,8 @@ import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
 import org.quiedeville.vulubu.ui.entry.ShareWork
 import org.quiedeville.vulubu.ui.feed.FeedScreen
 import org.quiedeville.vulubu.ui.feed.FeedViewModel
+import org.quiedeville.vulubu.ui.people.FriendRequestsScreen
+import org.quiedeville.vulubu.ui.people.FriendRequestsViewModel
 import org.quiedeville.vulubu.ui.people.PeopleMode
 import org.quiedeville.vulubu.ui.people.PeopleScreen
 import org.quiedeville.vulubu.ui.people.PeopleViewModel
@@ -114,15 +117,20 @@ fun VulubuNavHost(
         }
     }
 
-    // SOC-10: the badge of pending recommendations, refreshed each time the app comes back.
+    // SOC-10 and SOC-11: the badges of pending recommendations and friend requests, refreshed
+    // each time the app comes back (no push).
     val pending by container.social.pendingRecommendations.collectAsState()
+    val friendRequests by container.social.pendingFriendRequests.collectAsState()
     val badgeScope = rememberCoroutineScope()
     LifecycleResumeEffect(loggedIn) {
-        if (loggedIn) badgeScope.launch { container.social.refreshPendingRecommendations() }
+        if (loggedIn) badgeScope.launch { container.social.refreshBadges() }
         onPauseOrDispose { }
     }
 
-    CompositionLocalProvider(LocalPendingRecommendations provides pending) {
+    CompositionLocalProvider(
+        LocalPendingRecommendations provides pending,
+        LocalPendingFriendRequests provides friendRequests
+    ) {
         AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
     }
 }
@@ -199,6 +207,7 @@ private fun AppNavHost(
             })
         }
         composable(Routes.ENTRIES) {
+            val syncScope = rememberCoroutineScope()
             val vm =
                 viewModel {
                     EntryListViewModel(
@@ -213,7 +222,10 @@ private fun AppNavHost(
                 onQuery = vm::update,
                 onAdd = { type -> navController.navigate(Routes.add(type?.apiValue)) },
                 onOpen = { id -> navController.navigate(Routes.entry(id)) },
-                onSync = vm::refresh,
+                onSync = {
+                    vm.refresh()
+                    syncScope.launch { container.social.refreshBadges() }
+                },
                 onNavigate = { navController.goTop(it) }
             )
         }
@@ -266,6 +278,18 @@ private fun AppNavHost(
                 onBack = { navController.popBackStack() }
             )
         }
+        composable(Routes.FRIEND_REQUESTS) {
+            val vm = viewModel { FriendRequestsViewModel(container.social) }
+            val state by vm.state.collectAsState()
+            FriendRequestsScreen(
+                state,
+                onAccept = vm::accept,
+                onDecline = vm::decline,
+                onBlock = vm::block,
+                onUser = { navController.navigate(Routes.user(it)) },
+                onBack = { navController.popBackStack() }
+            )
+        }
         composable(Routes.RANKINGS) {
             val vm = viewModel { RankingsViewModel(container.entries, container.social) }
             val options by vm.options.collectAsState()
@@ -301,7 +325,10 @@ private fun AppNavHost(
                 viewModel { ProfileViewModel(container.social, container.tokens.defaultVisibility) }
             val state by vm.state.collectAsState()
             // Runs again each time I come back from another screen.
-            LaunchedEffect(Unit) { vm.refreshIfStale() }
+            LaunchedEffect(Unit) {
+                vm.refreshIfStale()
+                container.social.refreshPendingFriendRequests()
+            }
             val context = LocalContext.current
             val exportLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/json")
@@ -324,6 +351,14 @@ private fun AppNavHost(
                 onBlocked = {
                     vm.markStale()
                     navController.navigate(Routes.people(PeopleMode.BLOCKED.name))
+                },
+                onFriends = {
+                    vm.markStale()
+                    navController.navigate(Routes.people(PeopleMode.FRIENDS.name))
+                },
+                onFriendRequests = {
+                    vm.markStale()
+                    navController.navigate(Routes.FRIEND_REQUESTS)
                 },
                 onStats = { navController.navigate(Routes.STATS) },
                 onLogout = { scope.launch { container.auth.logout() } },
@@ -504,6 +539,8 @@ private fun AppNavHost(
                 onToggleFollow = vm::toggleFollow,
                 onToggleBlock = vm::toggleBlock,
                 onReportUser = { navController.navigate(Routes.reportUser(pseudo)) },
+                onAskFriend = vm::askFriend,
+                onUnfriend = vm::unfriend,
                 onLoadMore = vm.pager::loadMore,
                 onRetry = vm::refresh,
                 onWork = { navController.navigate(Routes.work(it)) },

@@ -149,7 +149,7 @@ interface VulubuApi {
     @GET("shared-entries/{id}/")
     suspend fun sharedEntry(@Path("id") id: String): SharedEntryDto
 
-    /** SOC-10: my mutual follows; `work` marks who already has it pending from me. */
+    /** SOC-11: my friends; SOC-10: `work` marks who already has it pending from me. */
     @GET("me/friends/")
     suspend fun friends(@Query("work") work: String? = null): List<FriendDto>
 
@@ -206,6 +206,26 @@ interface VulubuApi {
 
     @GET("me/blocked/")
     suspend fun blocked(): List<UserSummary>
+
+    /** SOC-11: ask to be friends (or accept their request); `too_soon` within 30 days of a no. */
+    @POST("users/{pseudo}/friend/")
+    suspend fun askFriend(@Path("pseudo") pseudo: String): FriendState
+
+    /** SOC-11: cancel my pending request, or end the friendship (the follows stay). */
+    @DELETE("users/{pseudo}/friend/")
+    suspend fun unfriend(@Path("pseudo") pseudo: String): Response<Unit>
+
+    @GET("me/friend-requests/")
+    suspend fun friendRequests(): List<FriendRequestDto>
+
+    @GET("me/friend-requests/count/")
+    suspend fun friendRequestCount(): FriendRequestCount
+
+    @POST("friend-requests/{id}/accept/")
+    suspend fun acceptFriendRequest(@Path("id") id: Long): Response<Unit>
+
+    @POST("friend-requests/{id}/decline/")
+    suspend fun declineFriendRequest(@Path("id") id: Long): Response<Unit>
 
     @POST("reports/")
     suspend fun report(@Body body: ReportRequest): Response<Unit>

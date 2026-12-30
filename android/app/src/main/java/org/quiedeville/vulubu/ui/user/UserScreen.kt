@@ -48,6 +48,7 @@ import org.quiedeville.vulubu.ui.common.SharedEntryList
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.pluralLabel
 import org.quiedeville.vulubu.ui.people.FollowButton
+import org.quiedeville.vulubu.ui.people.FriendButton
 
 /** SOC-4: someone's profile and the entries I may see, with the follow button (SOC-1). */
 class UserViewModel(private val social: SocialRepository, private val pseudo: String) :
@@ -100,6 +101,28 @@ class UserViewModel(private val social: SocialRepository, private val pseudo: St
         }
     }
 
+    /** SOC-11: ask to be friends, or accept their request (my request accepts theirs). */
+    fun askFriend() = friendship { social.askFriend(it) }
+
+    /** SOC-11: cancel my pending request, or end the friendship (the follows stay). */
+    fun unfriend() = friendship { social.unfriend(it) }
+
+    /** The entries for friends appear or go with the friendship: the list is read again. */
+    private fun friendship(call: suspend (String) -> Unit) {
+        val current = _profile.value ?: return
+        viewModelScope.launch {
+            try {
+                call(current.pseudo)
+                pager.refresh()
+                loadProfile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = UiError.from(e)
+            }
+        }
+    }
+
     /** SOC-8: block (the follows end in both directions) or unblock. */
     fun toggleBlock() {
         val current = _profile.value ?: return
@@ -142,6 +165,8 @@ fun UserScreen(
     onToggleFollow: () -> Unit,
     onToggleBlock: () -> Unit,
     onReportUser: () -> Unit,
+    onAskFriend: () -> Unit,
+    onUnfriend: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onWork: (String) -> Unit,
@@ -201,13 +226,23 @@ fun UserScreen(
                     if (profile !=
                         null
                     ) {
-                        ProfileHeader(profile, type, onType, onToggleFollow, onToggleBlock)
+                        ProfileHeader(
+                            profile,
+                            type,
+                            onType,
+                            onToggleFollow,
+                            onToggleBlock,
+                            friendship = Friendship(onAskFriend, onUnfriend)
+                        )
                     }
                 }
             }
         )
     }
 }
+
+/** SOC-11: the friend button's actions; a cancel and an end are the same call. */
+class Friendship(val onAsk: () -> Unit, val onUnfriend: () -> Unit)
 
 @Composable
 fun ProfileHeader(
@@ -217,7 +252,8 @@ fun ProfileHeader(
     onToggleFollow: (() -> Unit)?,
     onUnblock: (() -> Unit)? = null,
     /** False on my own profile, where the counts are on the Following / Followers buttons. */
-    showFollowCounts: Boolean = true
+    showFollowCounts: Boolean = true,
+    friendship: Friendship? = null
 ) {
     Column(
         Modifier.fillMaxWidth().padding(16.dp),
@@ -251,6 +287,14 @@ fun ProfileHeader(
             if (!profile.isMe && onToggleFollow != null && !profile.isBlocked) {
                 FollowButton(profile.isFollowing, Modifier.testTag("follow-button"), onToggleFollow)
             }
+        }
+        if (!profile.isMe && !profile.isBlocked && friendship != null) {
+            FriendButton(
+                profile,
+                onAsk = friendship.onAsk,
+                onCancel = friendship.onUnfriend,
+                onEnd = friendship.onUnfriend
+            )
         }
         if (profile.isBlocked && onUnblock != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {

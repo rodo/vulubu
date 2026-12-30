@@ -51,7 +51,7 @@ import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Avatar
 import org.quiedeville.vulubu.ui.common.UiError
 
-enum class PeopleMode { SEARCH, FOLLOWING, FOLLOWERS, BLOCKED }
+enum class PeopleMode { SEARCH, FOLLOWING, FOLLOWERS, FRIENDS, BLOCKED }
 
 data class PeopleState(
     val busy: Boolean = false,
@@ -73,6 +73,10 @@ class PeopleViewModel(private val social: SocialRepository, val mode: PeopleMode
                 when (mode) {
                     PeopleMode.FOLLOWING -> social.following()
                     PeopleMode.BLOCKED -> social.blocked()
+                    // SOC-11: a friendship is ended from their page (after a confirmation).
+                    PeopleMode.FRIENDS -> social.myFriends().map {
+                        UserSummary(it.pseudo, avatarUrl = it.avatarUrl)
+                    }
                     else -> social.followers()
                 }
             }
@@ -161,6 +165,7 @@ fun PeopleScreen(
         PeopleMode.SEARCH -> R.string.people_search_title
         PeopleMode.FOLLOWING -> R.string.profile_following
         PeopleMode.FOLLOWERS -> R.string.profile_followers
+        PeopleMode.FRIENDS -> R.string.profile_friends
         PeopleMode.BLOCKED -> R.string.profile_blocked
     }
     Scaffold(
@@ -225,7 +230,13 @@ fun PeopleScreen(
             }
             LazyColumn {
                 items(state.people, key = { it.pseudo }) { person ->
-                    PersonRow(person, onToggle, onOpen, blocked = mode == PeopleMode.BLOCKED)
+                    PersonRow(
+                        person,
+                        onToggle,
+                        onOpen,
+                        blocked = mode == PeopleMode.BLOCKED,
+                        action = mode != PeopleMode.FRIENDS
+                    )
                     HorizontalDivider()
                 }
             }
@@ -238,7 +249,9 @@ fun PersonRow(
     person: UserSummary,
     onToggle: (UserSummary) -> Unit,
     onOpen: (String) -> Unit,
-    blocked: Boolean = false
+    blocked: Boolean = false,
+    /** False in my friends list: the row only opens their page. */
+    action: Boolean = true
 ) {
     Row(
         Modifier.fillMaxWidth().clickable {
@@ -259,7 +272,9 @@ fun PersonRow(
                 )
             }
         }
-        if (blocked) {
+        if (!action) {
+            Unit
+        } else if (blocked) {
             OutlinedButton(
                 onClick = { onToggle(person) },
                 modifier = Modifier.testTag("unblock-${person.pseudo}")

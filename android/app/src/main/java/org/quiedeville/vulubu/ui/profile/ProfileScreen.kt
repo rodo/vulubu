@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +13,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,6 +57,8 @@ import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.LocalPendingFriendRequests
+import org.quiedeville.vulubu.ui.common.PendingBadge
 import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.VulubuBottomBar
@@ -158,11 +165,31 @@ fun ProfileScreen(
     onStats: () -> Unit,
     onLogout: () -> Unit,
     onNavigate: (TopLevel) -> Unit,
-    onBlocked: () -> Unit = {}
+    onBlocked: () -> Unit = {},
+    onFriends: () -> Unit = {},
+    onFriendRequests: () -> Unit = {}
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_profile)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.nav_profile)) },
+                actions = {
+                    // SOC-11, screen 16: the requests I received, with their badge.
+                    IconButton(
+                        onClick = onFriendRequests,
+                        modifier = Modifier.testTag("open-friend-requests")
+                    ) {
+                        PendingBadge(LocalPendingFriendRequests.current) {
+                            Icon(
+                                Icons.Filled.PersonAdd,
+                                stringResource(R.string.friend_requests_title)
+                            )
+                        }
+                    }
+                }
+            )
+        },
         bottomBar = { VulubuBottomBar(TopLevel.PROFILE, onNavigate) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -176,10 +203,23 @@ fun ProfileScreen(
                     onToggleFollow = null,
                     showFollowCounts = false
                 )
-                Row(
+                // Friends, following, followers: they wrap on a narrow screen.
+                FlowRow(
                     Modifier.padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    OutlinedButton(
+                        onClick = onFriends,
+                        modifier = Modifier.testTag("my-friends")
+                    ) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.user_friends,
+                                profile.friendsCount,
+                                profile.friendsCount
+                            )
+                        )
+                    }
                     OutlinedButton(
                         onClick = onFollowing,
                         modifier = Modifier.testTag("my-following")

@@ -25,6 +25,7 @@ object Routes {
     const val SHOW_DETAILS = "work/{id}/show-details"
     const val ADD_PERFORMANCE = "work/{id}/add-performance"
     const val INBOX = "recommendations"
+    const val FRIEND_REQUESTS = "friend-requests"
     const val RECOMMEND = "work/{id}/recommend?title={title}"
 
     fun add(type: String?) = if (type == null) "add" else "add?type=$type"

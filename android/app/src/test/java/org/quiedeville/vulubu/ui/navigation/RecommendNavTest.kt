@@ -81,10 +81,11 @@ class RecommendNavTest {
     private fun pendingEntries() = runBlocking { env.db.entries().withState("pending") }
 
     @Test
-    fun theWorkPageRecommendsToMutualFollowsOnly() {
+    fun theWorkPageRecommendsToFriendsOnly() {
         start {
             api.following += listOf("alice", "bob", "carol")
-            api.followers += listOf("alice", "carol")
+            api.followers += listOf("alice", "bob", "carol")
+            api.myFriends += listOf("alice", "carol")
             api.pendingFromMe += "carol" to dune
         }
         runBlocking { navController.navigate(Routes.work(dune)) }
@@ -94,7 +95,7 @@ class RecommendNavTest {
         waitForText("Recommend “Dune”")
         waitForTag("friend-alice")
         assertTrue("friends:$dune" in env.api.calls)
-        // Bob does not follow me back; carol already has it pending from me.
+        // Bob follows me both ways but is not a friend (SOC-11); carol already has it pending.
         composeRule.onNodeWithTag("friend-bob").assertDoesNotExist()
         composeRule.onNodeWithTag("friend-carol").assertIsNotEnabled()
         waitForText("Already recommended")
@@ -111,7 +112,7 @@ class RecommendNavTest {
     }
 
     @Test
-    fun withoutMutualFollowsTheScreenExplainsWhy() {
+    fun withoutFriendsTheScreenExplainsWhy() {
         start { api.following += "bob" }
         runBlocking { navController.navigate(Routes.work(dune)) }
         waitForTag("recommend")
@@ -223,10 +224,7 @@ class RecommendNavTest {
 
     @Test
     fun myOwnEntryRecommendsItsWork() {
-        start {
-            api.following += "alice"
-            api.followers += "alice"
-        }
+        start { api.myFriends += "alice" }
         myEntry(dune)
         runBlocking { navController.navigate(Routes.entry("e1")) }
         waitForTag("recommend")
