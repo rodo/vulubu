@@ -821,11 +821,12 @@ private fun AppNavHost(
                 onShare = {
                     val shown = item ?: return@EntryDetailScreen
                     scope.launch {
-                        // SOC-12: a public link only for an entry the server knows; offline or
-                        // refused, the message goes without it.
-                        val url = shown.entry.updatedAt?.let {
-                            container.social.shareLink(shown.entry.id)
-                        }
+                        // SOC-12: a public link only for an entry the server has as I see it (the
+                        // link copies the server's shared note and rating); with edits not synced
+                        // yet, offline or refused, the message goes without it.
+                        val synced = shown.entry.updatedAt != null &&
+                            shown.entry.syncState == "synced"
+                        val url = if (synced) container.social.shareLink(shown.entry.id) else null
                         val text = ShareWork.text(context, shown.work, url)
                         context.startActivity(ShareWork.intent(context, text, shown.work.title))
                         if (url == null) {
