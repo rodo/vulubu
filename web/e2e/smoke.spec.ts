@@ -110,6 +110,24 @@ test('log in, see my entries, edit one, stay logged in after a reload, log out',
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Les Misérables' })).toBeVisible()
 
+  // Log out is at the bottom of the profile, as on Android (#105).
+  await page.route('**/api/v1/me/', (route) =>
+    route.fulfill({
+      json: {
+        email: 'ana@example.org',
+        email_verified: true,
+        pseudo: 'ana',
+        bio: '',
+        avatar_url: null,
+        default_visibility: 'private',
+        language: 'en',
+        date_joined: '2026-03-01T10:00:00Z',
+        is_staff: false,
+        has_password: true,
+      },
+    }),
+  )
+  await page.getByRole('link', { name: 'Profile' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
   expect(seen.logout).toBe(1)
@@ -267,5 +285,5 @@ test('feed: open a work, see the community, add it to my list in one gesture', a
 test('client-side routes work on reload', async ({ page }) => {
   await page.goto('/about')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByText(/\(\w+\)/)).toBeVisible()
+  await expect(page.getByText(/^Version .+ \(\w+\)$/)).toBeVisible()
 })

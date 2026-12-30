@@ -14,6 +14,8 @@ import { ManualWorkPage } from './pages/add/ManualWorkPage'
 import { NewEntryPage } from './pages/add/NewEntryPage'
 import { BookFillPage } from './pages/entries/BookFillPage'
 import { FeedPage } from './pages/social/FeedPage'
+import { PeopleListPage } from './pages/profile/PeopleListPage'
+import { ProfilePage } from './pages/profile/ProfilePage'
 import { InboxPage } from './pages/social/InboxPage'
 import { RecommendPage } from './pages/social/RecommendPage'
 import { PeoplePage } from './pages/social/PeoplePage'
@@ -45,6 +47,10 @@ export const routes: RouteObject[] = [
           { path: 'works/:id', Component: WorkPage },
           { path: 'works/:id/recommend', Component: RecommendPage },
           { path: 'inbox', Component: InboxPage },
+          { path: 'profile', Component: ProfilePage },
+          { path: 'profile/following', element: <PeopleListPage list="following" /> },
+          { path: 'profile/followers', element: <PeopleListPage list="followers" /> },
+          { path: 'profile/blocked', element: <PeopleListPage list="blocked" /> },
           { path: 'shared/:id', Component: SharedEntryPage },
         ],
       },

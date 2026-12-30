@@ -140,14 +140,21 @@ describe('authentication screens', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No connection to the server')
   })
 
-  it('logs out: back to the login page, session forgotten', async () => {
+  it('logs out from the bottom of the profile: back to the login page, session forgotten', async () => {
     serveTokensAndMe()
-    server.use(http.post(`${API}/auth/logout/`, () => new HttpResponse(null, { status: 204 })))
+    server.use(
+      http.post(`${API}/auth/logout/`, () => new HttpResponse(null, { status: 204 })),
+      http.get(`${API}/users/ana/`, () =>
+        HttpResponse.json({ detail: 'Not found.', code: 'not_found' }, { status: 404 }),
+      ),
+    )
     localStorage.setItem(REFRESH_KEY, 'r1')
     const user = userEvent.setup()
     renderAt('/')
     await screen.findByRole('heading', { name: 'My entries' })
-    await user.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    await user.click(await screen.findByRole('button', { name: 'Log out' }))
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(localStorage.getItem(REFRESH_KEY)).toBeNull()
   })
