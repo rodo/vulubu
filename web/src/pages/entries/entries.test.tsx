@@ -131,6 +131,19 @@ describe('My entries', () => {
     expect(types.getByRole('button', { name: 'Books', pressed: true })).toBeInTheDocument()
   })
 
+  it('opens a tag with every type pressed, whatever types were stored', async () => {
+    localStorage.setItem('vulubu.entryTypes', 'film')
+    serve([read])
+    const user = userEvent.setup()
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('link', { name: 'classic' }))
+    expect(await screen.findByRole('link', { name: /Les Misérables/ })).toBeInTheDocument()
+    const types = within(screen.getByRole('group', { name: 'Type' }))
+    expect(types.getByRole('button', { name: 'Films', pressed: true })).toBeInTheDocument()
+    expect(types.getByRole('button', { name: 'Books', pressed: true })).toBeInTheDocument()
+    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book,film,series,video')
+  })
+
   it('draws an artwork when the work has none, never a broken image', async () => {
     serve([read])
     renderApp('/')

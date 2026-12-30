@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useEntriesRepository, useEntriesState } from '../../entries/context'
 import { finishedFilterLabel, plannedFilterLabel } from '../../entries/labels'
 import {
+  ALL_TYPES,
   applyQuery,
   bookKindsOf,
   DEFAULT_QUERY,
@@ -60,7 +61,11 @@ export function EntriesPage() {
   const repository = useEntriesRepository()
   const { entries, synced, error } = useEntriesState()
   const [params, setParams] = useSearchParams()
-  const [types, setTypes] = useState<readonly WorkType[]>(() => loadTypes())
+  // `types=all` (a tag link): every type, so that the tagged entry is never hidden by the
+  // stored types (issue #96). The parameter is dropped once read.
+  const [types, setTypes] = useState<readonly WorkType[]>(() =>
+    params.get('types') === 'all' ? ALL_TYPES : loadTypes(),
+  )
   const query = readQuery(params, types)
   const [layout, setLayout] = useState<Layout>(() =>
     localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list',
@@ -69,6 +74,12 @@ export function EntriesPage() {
   useEffect(() => {
     void repository.start()
   }, [repository])
+
+  useEffect(() => {
+    if (!params.has('types')) return
+    saveTypes(types)
+    setParams(writeQuery(query), { replace: true })
+  }, [params, types, query, setParams])
 
   const all = useMemo(() => entries ?? [], [entries])
   const shown = useMemo(() => applyQuery(all, query, i18n.language), [all, query, i18n.language])
