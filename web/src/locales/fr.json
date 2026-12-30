@@ -407,6 +407,15 @@
       "copied": "Lien copié.",
       "copyPrompt": "Copiez ce lien :"
     },
+    "shareWork": {
+      "button": "Partager",
+      "copy": "Copier le message",
+      "quoted": "« {{title}} »",
+      "by": "de {{people}}",
+      "copied": "Message copié.",
+      "copyPrompt": "Copiez ce message :",
+      "noLink": "Le lien vers l'œuvre demande une connexion : le message est parti sans lui."
+    },
     "inbox": {
       "title": "Recommandations",
       "pending_one": "{{count}} recommandation en attente",

@@ -28,6 +28,7 @@ const SERVER_PATHS = [
   /^\/static\//,
   /^\/accounts\//,
   /^\/admin\//,
+  /^\/s\//, // public share pages (issue #126)
   /^\/android/,
   /^\/munin\//,
   /^\/robots\.txt$/,
@@ -108,6 +109,7 @@ export default defineConfig({
     proxy: {
       '/api/': backend,
       '/media/': backend,
+      '/s/': backend,
     },
   },
   test: {

@@ -285,6 +285,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entries/{id}/share/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Issue #126: POST entries/{id}/share/ — a public link to the work of one of my entries,
+         *     to put in a message sent outside vulubu. A new link at each share, valid SHARE_LINK_DAYS days.
+         */
+        post: operations["entries_share_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/feed/": {
         parameters: {
             query?: never;
@@ -1490,6 +1510,12 @@ export interface components {
             /** @default  */
             comment: string;
         };
+        ShareLink: {
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         /** @description Someone's entry as others see it: its shared note, never its review nor its tags (decision 20). */
         SharedEntry: {
             /** Format: uuid */
@@ -2196,6 +2222,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    entries_share_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"];
+                };
             };
         };
     };

@@ -9,6 +9,7 @@ import { useEntriesRepository } from '../../entries/context'
 import { statusLabel } from '../../entries/labels'
 import { bookDetails, seriesDetails, videoDetails, type Entry } from '../../entries/types'
 import { errorMessage } from '../../errors'
+import { ShareWorkButton } from '../../social/ShareWorkButton'
 import { useOnline } from '../../useOnline'
 import { missingBookFields } from '../../works/fill'
 import { useEntry } from './useEntry'
@@ -183,10 +184,11 @@ function EntryDetail({ entry }: { entry: Entry }) {
         </section>
       )}
 
-      <p>
+      <p className="share-actions">
         <Link to={`/works/${entry.work.id}/recommend`} className="button outline">
           {t('social.recommend.button')}
-        </Link>
+        </Link>{' '}
+        <ShareWorkButton entry={entry} />
       </p>
 
       <div className="actions">

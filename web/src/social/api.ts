@@ -74,3 +74,15 @@ export async function setFollowing(
     : await client.DELETE('/users/{pseudo}/follow/', options)
   unwrap(result)
 }
+
+/** SOC-12: a new public link (30 days) to the work of one of my entries; null when it cannot be made. */
+export async function createShareLink(client: ApiClient, entryId: string): Promise<string | null> {
+  try {
+    const body = unwrap(
+      await client.POST('/entries/{id}/share/', { params: { path: { id: entryId } } }),
+    )
+    return body.url
+  } catch {
+    return null // offline, not synced yet, throttled: the message goes without its link
+  }
+}
