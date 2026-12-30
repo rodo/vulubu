@@ -392,6 +392,54 @@
       "button": "Partager",
       "copied": "Lien copié.",
       "copyPrompt": "Copiez ce lien :"
+    },
+    "inbox": {
+      "title": "Recommandations",
+      "pending_one": "{{count}} recommandation en attente",
+      "pending_other": "{{count}} recommandations en attente",
+      "empty": "Aucune recommandation en attente. Quand des personnes que vous suivez, et qui vous suivent, vous recommandent une œuvre, elle apparaît ici.",
+      "accept": "Accepter",
+      "ok": "OK",
+      "decline": "Refuser",
+      "more": "Plus"
+    },
+    "recommend": {
+      "button": "Recommander",
+      "title": "Recommander",
+      "titleOf": "Recommander {{title}}",
+      "to": "À",
+      "already": "Déjà recommandé",
+      "message": "Message (facultatif)",
+      "counter_one": "{{count}} caractère restant",
+      "counter_other": "{{count}} caractères restants",
+      "send": "Envoyer",
+      "sent_one": "Recommandation envoyée à {{count}} personne.",
+      "sent_other": "Recommandation envoyée à {{count}} personnes.",
+      "noFriends": "Vous ne pouvez recommander une œuvre qu'aux personnes que vous suivez et qui vous suivent."
+    },
+    "block": {
+      "title": "Bloquer {{pseudo}}",
+      "confirm": "Bloquer {{pseudo}} ? Vous ne vous suivrez plus, et vous ne verrez plus ses fiches ni ses recommandations.",
+      "button": "Bloquer",
+      "unblock": "Débloquer"
+    },
+    "report": {
+      "user": "Signaler ce compte",
+      "entry": "Signaler cette fiche",
+      "recommendation": "Signaler cette recommandation",
+      "wrongInfo": "Signaler une information erronée",
+      "reason": "Motif",
+      "reasons": {
+        "spam": "Spam",
+        "abuse": "Abus ou harcèlement",
+        "spoiler": "Divulgâcheur",
+        "other": "Autre",
+        "wrong_info": "Information erronée"
+      },
+      "comment": "Commentaire (facultatif)",
+      "whatIsWrong": "Qu'est-ce qui est faux ? (éditeur, collection…)",
+      "send": "Envoyer le signalement",
+      "sent": "Merci, le signalement a été envoyé."
     }
   }
 }

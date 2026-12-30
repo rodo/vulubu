@@ -392,6 +392,54 @@
       "button": "Share",
       "copied": "Link copied.",
       "copyPrompt": "Copy this link:"
+    },
+    "inbox": {
+      "title": "Recommendations",
+      "pending_one": "{{count}} recommendation waiting",
+      "pending_other": "{{count}} recommendations waiting",
+      "empty": "No recommendation waiting. When people you follow, who follow you back, recommend a work, it shows up here.",
+      "accept": "Accept",
+      "ok": "OK",
+      "decline": "Decline",
+      "more": "More"
+    },
+    "recommend": {
+      "button": "Recommend",
+      "title": "Recommend",
+      "titleOf": "Recommend {{title}}",
+      "to": "To",
+      "already": "Already recommended",
+      "message": "Message (optional)",
+      "counter_one": "{{count}} character left",
+      "counter_other": "{{count}} characters left",
+      "send": "Send",
+      "sent_one": "Recommendation sent to {{count}} person.",
+      "sent_other": "Recommendation sent to {{count}} people.",
+      "noFriends": "You can only recommend a work to people you follow who follow you back."
+    },
+    "block": {
+      "title": "Block {{pseudo}}",
+      "confirm": "Block {{pseudo}}? You will stop following each other, and you will no longer see their entries or recommendations.",
+      "button": "Block",
+      "unblock": "Unblock"
+    },
+    "report": {
+      "user": "Report this account",
+      "entry": "Report this entry",
+      "recommendation": "Report this recommendation",
+      "wrongInfo": "Report wrong information",
+      "reason": "Reason",
+      "reasons": {
+        "spam": "Spam",
+        "abuse": "Abuse or harassment",
+        "spoiler": "Spoiler",
+        "other": "Other",
+        "wrong_info": "Wrong information"
+      },
+      "comment": "Comment (optional)",
+      "whatIsWrong": "What is wrong? (publisher, collection…)",
+      "send": "Send the report",
+      "sent": "Thank you, the report was sent."
     }
   }
 }

@@ -62,7 +62,9 @@ function serve(entries: Entry[] = []) {
         next: null,
       }),
     ),
-    http.get(`${API}/me/`, () => HttpResponse.json({ default_visibility: 'followers' })),
+    http.get(`${API}/me/`, () =>
+      HttpResponse.json({ pseudo: 'moi', default_visibility: 'followers' }),
+    ),
   )
 }
 

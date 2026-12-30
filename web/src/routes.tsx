@@ -14,6 +14,8 @@ import { ManualWorkPage } from './pages/add/ManualWorkPage'
 import { NewEntryPage } from './pages/add/NewEntryPage'
 import { BookFillPage } from './pages/entries/BookFillPage'
 import { FeedPage } from './pages/social/FeedPage'
+import { InboxPage } from './pages/social/InboxPage'
+import { RecommendPage } from './pages/social/RecommendPage'
 import { PeoplePage } from './pages/social/PeoplePage'
 import { SharedEntryPage } from './pages/social/SharedEntryPage'
 import { UserPage } from './pages/social/UserPage'
@@ -41,6 +43,8 @@ export const routes: RouteObject[] = [
           { path: 'people', Component: PeoplePage },
           { path: 'users/:pseudo', Component: UserPage },
           { path: 'works/:id', Component: WorkPage },
+          { path: 'works/:id/recommend', Component: RecommendPage },
+          { path: 'inbox', Component: InboxPage },
           { path: 'shared/:id', Component: SharedEntryPage },
         ],
       },
