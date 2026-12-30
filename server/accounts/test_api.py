@@ -216,12 +216,12 @@ class MeTests(VulubuTestCase):
 
     def test_update_my_profile(self):
         response = self.client.patch(reverse('v1:me'), {
-            'pseudo': 'Lea_B', 'bio': 'Lectrice.', 'default_visibility': 'followers', 'language': 'en',
+            'pseudo': 'Lea_B', 'bio': 'Lectrice.', 'default_visibility': 'friends', 'language': 'en',
         }, format='json')
         self.assertEqual(response.status_code, 200, response.content)
         profile = Profile.objects.get(user=self.user)
         self.assertEqual((profile.pseudo, profile.bio, profile.default_visibility, profile.language),
-                         ('Lea_B', 'Lectrice.', 'followers', 'en'))
+                         ('Lea_B', 'Lectrice.', 'friends', 'en'))
 
     def test_email_and_staff_flag_are_read_only(self):
         self.client.patch(reverse('v1:me'), {'email': 'x@example.org', 'is_staff': True}, format='json')

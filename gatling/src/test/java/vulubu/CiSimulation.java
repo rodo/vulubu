@@ -112,8 +112,9 @@ public class CiSimulation extends Simulation {
                 .check(status().is(200), jsonPath("$.cursor").exists())
         );
 
-    // Lot L3: the social reads, where the visibility rule (EXISTS on follows)
-    // runs: the feed, the reviews of a work, the user's own page; lot L4: the
+    // Lot L3: the social reads, where the visibility rule (EXISTS on friendships,
+    // decision 34) runs: the feed, the reviews of a work, the user's own page, and
+    // the friend request badge the apps poll (SOC-11); lot L4: the
     // community rankings, one per type (aggregates over the shared entries).
     ScenarioBuilder socialReads = scenario("Social reads")
         .exec(session -> session.set("token", accessToken))
@@ -140,6 +141,12 @@ public class CiSimulation extends Simulation {
                 .get("/api/v1/users/#{pseudo}/")
                 .header("Authorization", "Bearer #{token}")
                 .check(status().is(200), jsonPath("$.is_me").is("true"))
+        )
+        .exec(
+            http("GET /api/v1/me/friend-requests/count/")
+                .get("/api/v1/me/friend-requests/count/")
+                .header("Authorization", "Bearer #{token}")
+                .check(status().is(200), jsonPath("$.pending").exists())
         )
         .exec(
             http("GET /api/v1/rankings/?type=book")

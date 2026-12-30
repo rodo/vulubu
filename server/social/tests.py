@@ -10,7 +10,11 @@ from catalog.models import Work
 from entries.models import Entry
 from vulubu.testing import VulubuTestCase, make_user
 
-from .models import Block, Follow
+from .models import Block, Follow, FriendRequest, Friendship
+
+
+def befriend(one, other):
+    return Friendship.objects.create(**Friendship.pair(one, other))
 
 
 def make_work(work_type='book', title='Dune'):
@@ -90,30 +94,38 @@ class VisibilityTests(SocialTestCase):
     def setUp(self):
         super().setUp()
         self.public = make_entry(self.alice, self.work, 'public')
-        self.followers = make_entry(self.alice, self.work, 'followers')
+        self.friends = make_entry(self.alice, self.work, 'friends')
         self.private = make_entry(self.alice, self.work, 'private')
         self.deleted = make_entry(self.alice, self.work, 'public')
         Entry.objects.filter(pk=self.deleted.pk).update(deleted_at='2026-02-01T00:00:00Z')
         self.mine = make_entry(self.me, self.work, 'private')
 
-    def test_user_page_without_and_with_follow(self):
+    def test_user_page_friends_entries_for_friends_only(self):
         url = reverse('v1:user-entries', args=['alice'])
         self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk)})
+        # Decision 34: following someone is not enough, nor is a pending or declined request.
         Follow.objects.create(follower=self.me, followed=self.alice)
-        self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk), str(self.followers.pk)})
+        FriendRequest.objects.create(sender=self.me, recipient=self.alice)
+        self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk)})
+        FriendRequest.objects.update(status='declined', answered_at='2026-02-01T00:00:00Z')
+        self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk)})
+        befriend(self.me, self.alice)
+        self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk), str(self.friends.pk)})
 
     def test_work_page_shows_visible_reviews_and_mine(self):
         url = reverse('v1:work-entries', args=[self.work.pk])
         self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk), str(self.mine.pk)})
-        Follow.objects.create(follower=self.me, followed=self.alice)
-        self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk), str(self.followers.pk), str(self.mine.pk)})
+        befriend(self.alice, self.me)
+        self.assertEqual(self.ids(self.client.get(url)), {str(self.public.pk), str(self.friends.pk), str(self.mine.pk)})
         self.assertEqual(self.client.get(reverse('v1:work-entries', args=[uuid.uuid4()])).status_code, 404)
 
     def test_feed_only_people_i_follow(self):
         make_entry(self.bob, self.work, 'public')  # not followed
         self.assertEqual(self.ids(self.client.get(reverse('v1:feed'))), set())
         Follow.objects.create(follower=self.me, followed=self.alice)
-        self.assertEqual(self.ids(self.client.get(reverse('v1:feed'))), {str(self.public.pk), str(self.followers.pk)})
+        self.assertEqual(self.ids(self.client.get(reverse('v1:feed'))), {str(self.public.pk)})
+        befriend(self.me, self.alice)
+        self.assertEqual(self.ids(self.client.get(reverse('v1:feed'))), {str(self.public.pk), str(self.friends.pk)})
 
     def test_suspended_accounts_disappear(self):
         Follow.objects.create(follower=self.me, followed=self.alice)
@@ -137,8 +149,12 @@ class VisibilityTests(SocialTestCase):
         self.assertEqual((profile['is_following'], profile['is_me']), (False, False))
         Follow.objects.create(follower=self.me, followed=self.alice)
         profile = self.client.get(reverse('v1:user-detail', args=['alice'])).json()
-        self.assertEqual(profile['entry_counts']['book'], 2)
+        self.assertEqual(profile['entry_counts']['book'], 1)
         self.assertTrue(profile['is_following'])
+        befriend(self.me, self.alice)
+        profile = self.client.get(reverse('v1:user-detail', args=['alice'])).json()
+        self.assertEqual(profile['entry_counts']['book'], 2)
+        self.assertEqual((profile['friends_count'], profile['is_friend'], profile['friend_request']), (1, True, 'none'))
         me = self.client.get(reverse('v1:user-detail', args=['moi'])).json()
         self.assertTrue(me['is_me'])
         self.assertEqual(me['entry_counts']['book'], 1)  # my private entry, seen by me
@@ -154,10 +170,12 @@ class VisibilityTests(SocialTestCase):
         self.assertNotIn('review', entry)
         self.assertNotIn('tags', entry)
         # Hidden or missing entries are all the same 404: nothing tells them apart.
-        for hidden in [self.followers.pk, self.private.pk, self.deleted.pk, uuid.uuid4()]:
+        for hidden in [self.friends.pk, self.private.pk, self.deleted.pk, uuid.uuid4()]:
             self.assertEqual(status(hidden), 404, hidden)
         Follow.objects.create(follower=self.me, followed=self.alice)
-        self.assertEqual(status(self.followers.pk), 200)
+        self.assertEqual(status(self.friends.pk), 404)
+        befriend(self.me, self.alice)
+        self.assertEqual(status(self.friends.pk), 200)
         self.assertEqual(status(self.mine.pk), 200)
         Block.objects.create(blocker=self.alice, blocked=self.me)
         self.assertEqual(status(self.public.pk), 404)
@@ -198,7 +216,7 @@ class PaginationTests(SocialTestCase):
 class WorkStatsTests(SocialTestCase):
     def test_readers_count_finished_shared_entries_of_active_accounts(self):
         make_entry(self.alice, self.work, 'public')
-        make_entry(self.bob, self.work, 'followers', status='abandoned')
+        make_entry(self.bob, self.work, 'friends', status='abandoned')
         make_entry(self.me, self.work, 'private')
         gone = make_user('gone@example.org', pseudo='gone')
         make_entry(gone, self.work, 'public')

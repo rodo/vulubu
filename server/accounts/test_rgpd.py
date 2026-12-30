@@ -7,7 +7,7 @@ from django.urls import reverse
 from accounts.models import User
 from catalog.models import Work
 from entries.models import Entry, Tag
-from social.models import Follow
+from social.models import Follow, FriendRequest, Friendship
 from vulubu import images
 from vulubu.testing import VulubuTestCase, image_bytes, make_user
 
@@ -27,6 +27,9 @@ class RgpdTests(VulubuTestCase):
         self.entry.tags.add(tag)
         Follow.objects.create(follower=self.user, followed=self.other)
         Follow.objects.create(follower=self.other, followed=self.user)
+        Friendship.objects.create(**Friendship.pair(self.user, self.other))
+        self.third = make_user('zoe@example.org', pseudo='zoe')
+        FriendRequest.objects.create(sender=self.third, recipient=self.user)
         self.client.force_authenticate(self.user)
 
     def test_export_contains_everything_i_wrote(self):
@@ -39,6 +42,8 @@ class RgpdTests(VulubuTestCase):
         self.assertEqual(data['entries'][0]['tags'], ['SF'])
         self.assertEqual(data['entries'][0]['work']['title'], 'Dune')
         self.assertEqual((data['following'], data['followers']), (['max'], ['max']))
+        self.assertEqual((data['friends'], data['friend_requests_sent'], data['friend_requests_received']),
+                         (['max'], [], ['zoe']))
 
     def test_delete_needs_the_password(self):
         response = self.client.delete(reverse('v1:me'), {'password': 'wrong'}, format='json')
@@ -57,6 +62,8 @@ class RgpdTests(VulubuTestCase):
         self.assertFalse(Entry.objects.filter(pk=self.entry.pk).exists())
         self.assertFalse(Tag.objects.exists())
         self.assertFalse(Follow.objects.exists())
+        self.assertFalse(Friendship.objects.exists())
+        self.assertFalse(FriendRequest.objects.exists())
         self.work.refresh_from_db()
         self.assertIsNone(self.work.created_by)
         from django.core.files.storage import default_storage

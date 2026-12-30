@@ -1,4 +1,4 @@
-"""SOC-10: recommend a work to mutual follows; the recipient accepts or declines."""
+"""SOC-10: recommend a work to friends (SOC-11); the recipient accepts or declines."""
 import uuid
 from datetime import timedelta
 
@@ -9,8 +9,8 @@ from django.utils import timezone
 
 from vulubu.testing import make_user
 
-from .models import Block, Follow, Recommendation, Report
-from .tests import SocialTestCase, make_work
+from .models import Block, Follow, Friendship, Recommendation, Report
+from .tests import SocialTestCase, befriend, make_work
 
 SEND = reverse('v1:recommendations')
 COUNT = reverse('v1:recommendations-count')
@@ -27,14 +27,13 @@ def decline_url(pk):
 class RecommendationTestCase(SocialTestCase):
     def setUp(self):
         super().setUp()
-        # Alice and I follow each other; I follow bob, who does not follow me back.
-        Follow.objects.create(follower=self.me, followed=self.alice)
-        Follow.objects.create(follower=self.alice, followed=self.me)
+        # Alice is my friend; bob and I follow each other, which is not enough (decision 34).
+        befriend(self.me, self.alice)
         Follow.objects.create(follower=self.me, followed=self.bob)
+        Follow.objects.create(follower=self.bob, followed=self.me)
 
-    def mutual(self, user):
-        Follow.objects.get_or_create(follower=self.me, followed=user)
-        Follow.objects.get_or_create(follower=user, followed=self.me)
+    def friend(self, user):
+        Friendship.objects.get_or_create(**Friendship.pair(self.me, user))
         return user
 
     def send(self, recipients, work=None, message='', expected=201):
@@ -69,9 +68,9 @@ class ConstraintTests(RecommendationTestCase):
 
 
 class FriendsTests(RecommendationTestCase):
-    def test_only_mutual_follows_and_never_blocked_or_inactive_ones(self):
-        carol = self.mutual(make_user('carol@example.org', pseudo='carol'))
-        gone = self.mutual(make_user('gone@example.org', pseudo='gone'))
+    def test_only_friends_and_never_blocked_or_inactive_ones(self):
+        carol = self.friend(make_user('carol@example.org', pseudo='carol'))
+        gone = self.friend(make_user('gone@example.org', pseudo='gone'))
         gone.is_active = False
         gone.save()
         friends = self.client.get(reverse('v1:me-friends')).json()
@@ -90,7 +89,7 @@ class FriendsTests(RecommendationTestCase):
 
 
 class SendTests(RecommendationTestCase):
-    def test_send_to_a_mutual_follow(self):
+    def test_send_to_a_friend(self):
         body = self.send(['ALICE'], message='  You will love the sandworms.  ')
         self.assertEqual(body, {'sent': 1})
         row = Recommendation.objects.get()
@@ -98,15 +97,15 @@ class SendTests(RecommendationTestCase):
                                                                               'pending'))
         self.assertEqual(row.message, 'You will love the sandworms.')
 
-    def test_a_non_mutual_recipient_refuses_the_whole_send(self):
+    def test_someone_not_my_friend_refuses_the_whole_send(self):
         body = self.send(['alice', 'bob', 'nobody'], expected=400)
-        self.assertEqual(body['code'], 'not_mutual')
+        self.assertEqual(body['code'], 'not_friends')
         self.assertIn('bob', body['detail'])
         self.assertIn('nobody', body['detail'])
         self.assertFalse(Recommendation.objects.exists())
 
     def test_a_pending_duplicate_is_skipped_but_counted(self):
-        carol = self.mutual(make_user('carol@example.org', pseudo='carol'))
+        carol = self.friend(make_user('carol@example.org', pseudo='carol'))
         self.send(['alice'])
         self.assertEqual(self.send(['alice', 'carol']), {'sent': 2})
         self.assertEqual(Recommendation.objects.filter(recipient=self.alice).count(), 1)
@@ -114,8 +113,8 @@ class SendTests(RecommendationTestCase):
 
     @override_settings(RECOMMENDATIONS_DAILY_LIMIT=2)
     def test_the_daily_cap_refuses_the_whole_send(self):
-        carol = self.mutual(make_user('carol@example.org', pseudo='carol'))
-        self.mutual(make_user('dan@example.org', pseudo='dan'))
+        carol = self.friend(make_user('carol@example.org', pseudo='carol'))
+        self.friend(make_user('dan@example.org', pseudo='dan'))
         self.send(['alice', 'carol'])
         body = self.send(['dan'], work=self.film, expected=400)
         self.assertEqual(body['code'], 'daily_limit')

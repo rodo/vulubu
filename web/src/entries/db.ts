@@ -16,10 +16,23 @@ export type EntriesDB = IDBPDatabase<VulubuDB>
 const CURSOR = 'entries.cursor'
 
 export function openEntriesDB(name = DB_NAME): Promise<EntriesDB> {
-  return openDB<VulubuDB>(name, 1, {
-    upgrade(db) {
-      db.createObjectStore('entries', { keyPath: 'id' })
-      db.createObjectStore('meta')
+  return openDB<VulubuDB>(name, 2, {
+    async upgrade(db, oldVersion, _newVersion, tx) {
+      if (oldVersion < 1) {
+        db.createObjectStore('entries', { keyPath: 'id' })
+        db.createObjectStore('meta')
+      }
+      if (oldVersion < 2) {
+        // Decision 34: the "followers" level became "friends" on the server, which does not
+        // send the entries again (their updated_at is unchanged): rename our copy.
+        let cursor = await tx.objectStore('entries').openCursor()
+        while (cursor) {
+          const entry = cursor.value
+          if ((entry.visibility as string) === 'followers')
+            await cursor.update({ ...entry, visibility: 'friends' })
+          cursor = await cursor.continue()
+        }
+      }
     },
   })
 }

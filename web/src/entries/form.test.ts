@@ -3,12 +3,12 @@ import { newEntryValues, toWrite, validate, valuesOf } from './form'
 
 describe('entry form rules (FIC-1 to 7)', () => {
   it('starts planned, without date, not rated, with the profile visibility', () => {
-    expect(newEntryValues('followers')).toMatchObject({
+    expect(newEntryValues('friends')).toMatchObject({
       status: 'planned',
       finished_on: '',
       rating_objective: null,
       rating_personal: null,
-      visibility: 'followers',
+      visibility: 'friends',
     })
   })
 

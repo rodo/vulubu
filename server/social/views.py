@@ -16,7 +16,7 @@ from vulubu.client import knows, known_types
 from . import rankings, services
 from .models import Block, Follow
 from .serializers import (
-    FriendSerializer, PublicProfileSerializer, RankingRowSerializer, RecommendationSerializer, RecommendSerializer,
+    FriendRequestSerializer, FriendSerializer, PublicProfileSerializer, RankingRowSerializer, RecommendationSerializer, RecommendSerializer,
     ReportSerializer, SharedEntrySerializer, UserSummarySerializer,
 )
 
@@ -137,6 +137,8 @@ class UserView(APIView):
             'request': request,
             'following_ids': services.following_ids(request.user, [profile.user_id]),
             'blocked_ids': {profile.user_id} if services.has_blocked(request.user, profile.user) else set(),
+            'friend_ids': services.friend_ids(request.user, [profile.user_id]),
+            'friend_request': services.friend_request_state(request.user, profile.user),
         }
         return Response(PublicProfileSerializer(profile, context=context).data)
 
@@ -168,6 +170,64 @@ class FollowView(APIView):
     @extend_schema(responses={204: None})
     def delete(self, request, pseudo):
         services.unfollow(request.user, profile_or_404(pseudo).user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FriendView(APIView):
+    """SOC-11: POST users/{pseudo}/friend/ sends a friend request (or accepts theirs); DELETE cancels
+    my request or ends the friendship."""
+
+    @extend_schema(request=None, responses={
+        201: inline_serializer('FriendState', {'state': serializers.ChoiceField(choices=['sent', 'friends'])}),
+    })
+    def post(self, request, pseudo):
+        profile = profile_or_404(pseudo, request.user)
+        try:
+            state = services.ask_friend(request.user, profile.user)
+        except services.CannotFollowSelf:
+            raise ValidationError({'non_field_errors': [_('You cannot be your own friend.')]},
+                                  code='friend_self') from None
+        except services.Blocked:
+            raise ValidationError({'non_field_errors': [_('Unblock this account to add it as a friend.')]},
+                                  code='blocked') from None
+        except services.TooSoon:
+            raise ValidationError({'non_field_errors': [_('You cannot send a new friend request to this account yet.')]},
+                                  code='too_soon') from None
+        return Response({'state': state}, status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pseudo):
+        profile = services.active_profile(pseudo)
+        if profile is not None:
+            services.unfriend(request.user, profile.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FriendRequestListView(APIView):
+    """SOC-11: GET me/friend-requests/ — the requests I received, newest first."""
+
+    @extend_schema(responses=FriendRequestSerializer(many=True))
+    def get(self, request):
+        return Response(FriendRequestSerializer(services.friend_requests(request.user)[:INBOX_LIMIT], many=True).data)
+
+
+class FriendRequestCountView(APIView):
+    """SOC-11: GET me/friend-requests/count/ — the badge."""
+
+    @extend_schema(responses=inline_serializer('FriendRequestCount', {'pending': serializers.IntegerField()}))
+    def get(self, request):
+        return Response({'pending': services.friend_requests(request.user).count()})
+
+
+class FriendRequestAnswerView(APIView):
+    """SOC-11: POST friend-requests/{id}/accept/ and .../decline/ (the sender is never told)."""
+
+    accept = False
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request, pk):
+        if not services.answer_friend_request(request.user, pk, self.accept):
+            raise NotFound()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -254,14 +314,14 @@ class ReportView(APIView):
 # ── Recommendations (SOC-10) ──────────────────────────────────────
 
 class FriendsView(APIView):
-    """GET me/friends/?work= — my mutual follows, the only people I can recommend a work to."""
+    """GET me/friends/?work= — my friends (SOC-11), the only people I can recommend a work to (SOC-10)."""
 
     @extend_schema(
         parameters=[OpenApiParameter('work', str, description='marks who already has this work pending from me')],
         responses=FriendSerializer(many=True),
     )
     def get(self, request):
-        profiles = list(services.mutual_follows(request.user))
+        profiles = list(services.friends(request.user))
         pending = set()
         work_id = request.query_params.get('work')
         if work_id:
@@ -297,11 +357,11 @@ class RecommendationListView(APIView):
         work = get_object_or_404(Work, pk=data['work_id'])
         try:
             sent = services.recommend(request.user, work, data['recipients'], data['message'].strip())
-        except services.NotMutual as e:
+        except services.NotFriends as e:
             raise ValidationError(
-                {'non_field_errors': [_('You can only recommend a work to people who follow you back: %(pseudos)s.')
+                {'non_field_errors': [_('You can only recommend a work to your friends: %(pseudos)s.')
                                 % {'pseudos': ', '.join(e.pseudos)}]},
-                code='not_mutual') from None
+                code='not_friends') from None
         except services.DailyLimit:
             raise ValidationError(
                 {'non_field_errors': [_('You have sent too many recommendations today, try again tomorrow.')]},

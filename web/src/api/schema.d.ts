@@ -302,6 +302,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/friend-requests/{id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SOC-11: POST friend-requests/{id}/accept/ and .../decline/ (the sender is never told). */
+        post: operations["friend_requests_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friend-requests/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SOC-11: POST friend-requests/{id}/accept/ and .../decline/ (the sender is never told). */
+        post: operations["friend_requests_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/": {
         parameters: {
             query?: never;
@@ -427,6 +461,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/friend-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SOC-11: GET me/friend-requests/ — the requests I received, newest first. */
+        get: operations["me_friend_requests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/friend-requests/count/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SOC-11: GET me/friend-requests/count/ — the badge. */
+        get: operations["me_friend_requests_count_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/friends/": {
         parameters: {
             query?: never;
@@ -434,7 +502,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET me/friends/?work= — my mutual follows, the only people I can recommend a work to. */
+        /** @description GET me/friends/?work= — my friends (SOC-11), the only people I can recommend a work to (SOC-10). */
         get: operations["me_friends_list"];
         put?: never;
         post?: never;
@@ -680,6 +748,30 @@ export interface paths {
         post: operations["users_follow_create"];
         /** @description SOC-1: POST (idempotent) and DELETE users/{pseudo}/follow/ */
         delete: operations["users_follow_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{pseudo}/friend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description SOC-11: POST users/{pseudo}/friend/ sends a friend request (or accepts theirs); DELETE cancels
+         *     my request or ends the friendship.
+         */
+        post: operations["users_friend_create"];
+        /**
+         * @description SOC-11: POST users/{pseudo}/friend/ sends a friend request (or accepts theirs); DELETE cancels
+         *     my request or ends the friendship.
+         */
+        delete: operations["users_friend_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1061,12 +1153,27 @@ export interface components {
             performance_id?: string | null;
             tags?: string[];
         };
-        /** @description SOC-10: a mutual follow I can recommend a work to. */
+        /** @description SOC-11: one of my friends; SOC-10: someone I can recommend a work to. */
         Friend: {
             pseudo: string;
             readonly avatar_url: string | null;
             /** @description a recommendation of this work from me is still pending for them */
             readonly already_recommended: boolean;
+        };
+        /** @description SOC-11: a friend request I received. */
+        FriendRequest: {
+            readonly id: number;
+            readonly sender: components["schemas"]["Author"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        FriendRequestCount: {
+            pending: number;
+        };
+        /** @enum {string} */
+        FriendRequestEnum: "none" | "sent" | "received";
+        FriendState: {
+            state: components["schemas"]["StateEnum"];
         };
         GoogleSignIn: {
             id_token: string;
@@ -1307,11 +1414,16 @@ export interface components {
             /** Format: date-time */
             date_joined: string;
             readonly is_me: boolean;
+            friends_count: number;
             followers_count: number;
             following_count: number;
             entry_counts: components["schemas"]["EntryCounts"];
             /** @description I blocked this account (SOC-8) */
             readonly is_blocked: boolean;
+            /** @description we are friends (SOC-11) */
+            readonly is_friend: boolean;
+            /** @description a pending friend request between us: mine (`sent`), theirs (`received`), or `none` */
+            readonly friend_request: components["schemas"]["FriendRequestEnum"];
         };
         /** @description SOC-5: a work of a community ranking, with the figures it is ranked on. */
         RankingRow: {
@@ -1423,6 +1535,12 @@ export interface components {
          * @enum {string}
          */
         SourceEnum: "openlibrary" | "googlebooks" | "tmdb" | "omdb" | "tvmaze" | "youtube" | "vimeo" | "dailymotion" | "datatourisme" | "bnf" | "manual";
+        /**
+         * @description * `sent` - sent
+         *     * `friends` - friends
+         * @enum {string}
+         */
+        StateEnum: "sent" | "friends";
         /** @description Answer of a password login: the token pair (documentation of the schema only). */
         TokenPair: {
             access: string;
@@ -1475,11 +1593,11 @@ export interface components {
         };
         /**
          * @description * `private` - private
-         *     * `followers` - followers
+         *     * `friends` - friends
          *     * `public` - public
          * @enum {string}
          */
-        VisibilityEnum: "private" | "followers" | "public";
+        VisibilityEnum: "private" | "friends" | "public";
         Work: {
             /** Format: uuid */
             id: string;
@@ -2105,6 +2223,46 @@ export interface operations {
             };
         };
     };
+    friend_requests_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    friend_requests_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     health_retrieve: {
         parameters: {
             query?: never;
@@ -2301,6 +2459,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSummary"][];
+                };
+            };
+        };
+    };
+    me_friend_requests_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendRequest"][];
+                };
+            };
+        };
+    };
+    me_friend_requests_count_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendRequestCount"];
                 };
             };
         };
@@ -2686,6 +2882,47 @@ export interface operations {
         };
     };
     users_follow_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pseudo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    users_friend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pseudo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendState"];
+                };
+            };
+        };
+    };
+    users_friend_destroy: {
         parameters: {
             query?: never;
             header?: never;

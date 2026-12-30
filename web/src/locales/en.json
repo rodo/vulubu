@@ -123,11 +123,11 @@
   },
   "visibility": {
     "private": "Private",
-    "followers": "Followers",
+    "friends": "Friends",
     "public": "Public",
     "hints": {
       "private": "Only you see this entry.",
-      "followers": "People who follow you see this entry.",
+      "friends": "Your friends see this entry.",
       "public": "Every logged-in user sees this entry."
     }
   },

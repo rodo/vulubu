@@ -230,6 +230,9 @@ RANKINGS_MIN_ENTRIES = 2
 # SOC-10: recipients a user may recommend works to in 24 hours (all works together).
 RECOMMENDATIONS_DAILY_LIMIT = 20
 
+# SOC-11: days before a declined friend request may be sent again (decision 34).
+FRIEND_REQUEST_RETRY_DAYS = 30
+
 # BIB-2: bibliographies a user may be an author of (issue #61).
 BIBLIOGRAPHIES_PER_USER_LIMIT = 100
 

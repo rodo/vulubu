@@ -51,6 +51,81 @@ class Block(models.Model):
         return f'{self.blocker_id} ⊘ {self.blocked_id}'
 
 
+class Friendship(models.Model):
+    """SOC-11: two users who accepted each other (docs/data-model.md § 4.5).
+
+    A pair is stored once, smaller id first, so a single unique constraint covers both directions.
+    """
+
+    user_a = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+',
+                               db_index=False)
+    user_b = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+',
+                               db_index=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+
+    class Meta:
+        verbose_name = _('friendship')
+        verbose_name_plural = _('friendships')
+        constraints = [
+            # Also the index on user_a_id.
+            models.UniqueConstraint(fields=['user_a', 'user_b'], name='social_friendship_uniq'),
+            models.CheckConstraint(condition=Q(user_a__lt=F('user_b')), name='social_friendship_ordered'),
+        ]
+        indexes = [models.Index(fields=['user_b'], name='social_friendship_user_b_idx')]
+
+    @staticmethod
+    def pair(one, other) -> dict:
+        """The (user_a, user_b) of two users, as stored."""
+        low, high = sorted([one.pk, other.pk])
+        return {'user_a_id': low, 'user_b_id': high}
+
+    def __str__(self):
+        return f'{self.user_a_id} ⇄ {self.user_b_id}'
+
+
+class FriendRequest(models.Model):
+    """SOC-11: a friend request (docs/data-model.md § 4.6). Accepted or cancelled, the row goes;
+    declined, it stays with `answered_at`, so that a new request waits FRIEND_REQUEST_RETRY_DAYS."""
+
+    class State(models.TextChoices):
+        PENDING = 'pending', _('pending')
+        DECLINED = 'declined', _('declined')
+
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                               related_name='friend_requests_sent', db_index=False)
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                  related_name='friend_requests_received', db_index=False)
+    status = models.TextField(_('status'), choices=State.choices, default=State.PENDING,
+                              db_default=State.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
+    answered_at = models.DateTimeField(_('answered at'), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('friend request')
+        verbose_name_plural = _('friend requests')
+        constraints = [
+            # One row per direction (also the index on sender_id): a new request reuses it.
+            models.UniqueConstraint(fields=['sender', 'recipient'], name='social_friend_request_uniq'),
+            models.CheckConstraint(condition=~Q(sender=F('recipient')), name='social_friend_request_not_self'),
+            models.CheckConstraint(condition=Q(status__in=['pending', 'declined']),
+                                   name='social_friend_request_status_valid'),
+            # Answered exactly when declined.
+            models.CheckConstraint(
+                condition=(Q(status='pending', answered_at__isnull=True)
+                           | Q(status='declined', answered_at__isnull=False)),
+                name='social_friend_request_answered_at',
+            ),
+        ]
+        indexes = [
+            # Requests I received, and their badge.
+            models.Index(fields=['recipient', 'created_at'], condition=Q(status='pending'),
+                         name='social_friendreq_inbox_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.sender_id} → {self.recipient_id} ({self.status})'
+
+
 class Report(models.Model):
     """SOC-8: a user, an entry, a recommendation or a work's information reported to the moderators
     (docs/data-model.md § 4.3)."""
@@ -121,7 +196,7 @@ class Report(models.Model):
 
 
 class Recommendation(models.Model):
-    """SOC-10: a work recommended to a mutual follow (docs/data-model.md § 4.4).
+    """SOC-10: a work recommended to a friend (SOC-11) (docs/data-model.md § 4.4).
 
     The sender never learns the outcome. Answered rows are kept.
     """

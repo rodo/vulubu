@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.db import transaction
-from django.db.models import F, Prefetch
+from django.db.models import F, Prefetch, Q
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
@@ -189,7 +189,7 @@ def export_data(user: User) -> dict:
     """Everything the user wrote, as JSON (deleted entries excluded)."""
     from bibliographies.models import Bibliography, BibliographyAuthor, BibliographyItem
     from entries.models import Entry
-    from social.models import Follow
+    from social.models import Follow, FriendRequest, Friendship
 
     profile = ensure_profile(user)
     bibliographies = (Bibliography.objects.filter(bibliographyauthor__user=user).order_by('created_at', 'pk')
@@ -263,6 +263,15 @@ def export_data(user: User) -> dict:
         ],
         'following': sorted(Follow.objects.filter(follower=user).values_list('followed__profile__pseudo', flat=True)),
         'followers': sorted(Follow.objects.filter(followed=user).values_list('follower__profile__pseudo', flat=True)),
+        # SOC-11: friends, and the requests not answered yet (a declined one is the other's data).
+        'friends': sorted(
+            [f.user_b.profile.pseudo if f.user_a_id == user.pk else f.user_a.profile.pseudo
+             for f in Friendship.objects.filter(Q(user_a=user) | Q(user_b=user))
+             .select_related('user_a__profile', 'user_b__profile')], key=str.lower),
+        'friend_requests_sent': sorted(FriendRequest.objects.filter(sender=user, status='pending')
+                                       .values_list('recipient__profile__pseudo', flat=True)),
+        'friend_requests_received': sorted(FriendRequest.objects.filter(recipient=user, status='pending')
+                                           .values_list('sender__profile__pseudo', flat=True)),
     }
 
 

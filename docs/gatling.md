@@ -50,7 +50,7 @@ Scénario **Sync entries** : un utilisateur connecté crée une fiche (identifia
 
 Les utilisateurs virtuels partagent le compte de la fixture : la synchronisation de chacun renvoie aussi les fiches écrites par les autres dans la minute de recouvrement (`since` moins une minute), ce qui charge la route plus qu'un vrai utilisateur. Sur une base réelle, ce scénario laisse des fiches du compte de test (tag `gatling`).
 
-Scénario **Social reads** (lots L3 et L4) : les lectures où s'applique la règle de visibilité (`EXISTS` sur les abonnements), et les classements communautaires.
+Scénario **Social reads** (lots L3 et L4) : les lectures où s'applique la règle de visibilité (`EXISTS` sur les amitiés, décision 34), le badge des demandes d'ami que les apps interrogent régulièrement, et les classements communautaires.
 
 | Requête | Vérification |
 |---|---|
@@ -58,6 +58,7 @@ Scénario **Social reads** (lots L3 et L4) : les lectures où s'applique la règ
 | `GET /api/v1/feed/` | 200, champ `results` présent |
 | `GET /api/v1/works/{id}/entries/` (livre de la fixture) | 200, champ `results` présent |
 | `GET /api/v1/users/{pseudo}/` (le compte de la fixture) | 200, `is_me = true` |
+| `GET /api/v1/me/friend-requests/count/` | 200, champ `pending` présent |
 | `GET /api/v1/rankings/?type=book&period=year&by=objective` | 200, une liste |
 | `GET /api/v1/rankings/?type=film&period=all&by=count` | 200, une liste |
 | `GET /api/v1/rankings/?type=series&period=month&by=personal` | 200, une liste |

@@ -11,7 +11,7 @@ export type Medium = components['schemas']['MediumEnum']
 export type LanguageVersion = components['schemas']['LanguageVersionEnum']
 
 export const STATUSES: readonly EntryStatus[] = ['planned', 'in_progress', 'finished', 'abandoned']
-export const VISIBILITIES: readonly Visibility[] = ['private', 'followers', 'public']
+export const VISIBILITIES: readonly Visibility[] = ['private', 'friends', 'public']
 export const BOOK_FORMATS: readonly BookFormat[] = ['paper', 'ebook', 'audio']
 export const LANGUAGE_VERSIONS: readonly LanguageVersion[] = ['vo', 'vf', 'vost']
 

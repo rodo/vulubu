@@ -48,7 +48,7 @@ function serve(entries: Entry[] = []) {
         next: null,
       }),
     ),
-    http.get(`${API}/me/`, () => HttpResponse.json({ default_visibility: 'followers' })),
+    http.get(`${API}/me/`, () => HttpResponse.json({ default_visibility: 'friends' })),
   )
 }
 
@@ -122,7 +122,7 @@ describe('Add a work', () => {
     await user.click(items[1]!)
     expect(await screen.findByRole('heading', { name: 'New entry: Notre-Dame de Paris' }))
     expect(workBody).toEqual({ type: 'book', provider: 'openlibrary', external_id: 'OL1W' })
-    expect(screen.getByLabelText('Visibility')).toHaveValue('followers') // my profile's default
+    expect(screen.getByLabelText('Visibility')).toHaveValue('friends') // my profile's default
     await user.selectOptions(screen.getByLabelText('Status'), 'finished')
     await user.click(screen.getByRole('button', { name: 'Add to my list' }))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/entries/${entryId}`))
@@ -130,7 +130,7 @@ describe('Add a work', () => {
     expect(entryBody).toMatchObject({
       work_id: 'w-notre',
       status: 'finished',
-      visibility: 'followers',
+      visibility: 'friends',
       book_format: null,
     })
     expect(await screen.findByRole('heading', { name: 'Notre-Dame de Paris' })).toBeInTheDocument()

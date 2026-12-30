@@ -25,7 +25,7 @@ import {
 import { fetchProfile } from '../../social/api'
 import { useOnline } from '../../useOnline'
 
-const VISIBILITIES: Visibility[] = ['private', 'followers', 'public']
+const VISIBILITIES: Visibility[] = ['private', 'friends', 'public']
 const BIO_MAX = 500
 
 /** CPT-4, CPT-6 (#105): my profile, my settings and my data; log out at the bottom. */

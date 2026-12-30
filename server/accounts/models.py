@@ -75,7 +75,8 @@ class Visibility(models.TextChoices):
     """Who can see an entry (specifications.md § 3.7)."""
 
     PRIVATE = 'private', _('private')
-    FOLLOWERS = 'followers', _('followers')
+    # Decision 34: my accepted friends (SOC-11), no longer whoever follows me.
+    FRIENDS = 'friends', _('friends')
     PUBLIC = 'public', _('public')
 
 
