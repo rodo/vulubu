@@ -8,7 +8,8 @@
     "label": "Menu principal",
     "signOut": "Se déconnecter",
     "entries": "Mes fiches",
-    "add": "Ajouter"
+    "add": "Ajouter",
+    "feed": "Fil"
   },
   "about": {
     "title": "À propos",
@@ -330,6 +331,67 @@
       "denied": "L'accès à la caméra a été refusé. Autorisez-le dans les réglages du navigateur, ou saisissez l'ISBN.",
       "unavailable": "Aucune caméra disponible. Saisissez l'ISBN.",
       "failed": "Le scanner n'a pas pu démarrer. Vérifiez la connexion, ou saisissez l'ISBN."
+    }
+  },
+  "social": {
+    "loadMore": "Afficher la suite",
+    "addAs": "+ {{status}}",
+    "moreChoices": "Autres choix",
+    "inList": "Dans votre liste : {{status}}",
+    "added": "Ajouté à votre liste : {{title}}.",
+    "follow": "Suivre",
+    "following": "Abonné",
+    "feed": {
+      "title": "Fil",
+      "empty": "Rien pour l'instant. Suivez des personnes pour voir ce qu'elles lisent et regardent."
+    },
+    "people": {
+      "title": "Trouver des personnes",
+      "search": "Pseudo",
+      "hint": "Les premières lettres d'un pseudo, 2 au moins.",
+      "none": "Personne pour l'instant.",
+      "results": "Personnes trouvées"
+    },
+    "user": {
+      "notFound": "Cet utilisateur n'existe pas.",
+      "joined": "Membre depuis le {{date}}",
+      "followers_one": "{{count}} abonné",
+      "followers_other": "{{count}} abonnés",
+      "following_one": "{{count}} abonnement",
+      "following_other": "{{count}} abonnements",
+      "isMe": "C'est votre profil, tel que les autres le voient.",
+      "blocked": "Vous avez bloqué ce compte.",
+      "entries": "Fiches de {{pseudo}}",
+      "noEntries": "Aucune fiche à afficher."
+    },
+    "work": {
+      "open": "Page de l'œuvre",
+      "notFound": "Cette œuvre n'existe pas.",
+      "community": "Communauté",
+      "readers_one": "{{count}} lecteur",
+      "readers_other": "{{count}} lecteurs",
+      "viewers_one": "{{count}} spectateur",
+      "viewers_other": "{{count}} spectateurs",
+      "avgObjective": "Note objective : {{value}} / 5",
+      "avgPersonal": "Note personnelle : {{value}} / 5",
+      "translators": "Traduction",
+      "network": "Chaîne",
+      "years": "Années",
+      "channel": "Chaîne",
+      "duration": "Durée",
+      "watchOn": "Voir sur {{platform}}",
+      "sharedEntries": "Fiches partagées",
+      "noEntries": "Aucune fiche partagée pour l'instant.",
+      "source": "Source : {{source}}"
+    },
+    "shared": {
+      "title": "{{title}}, par {{pseudo}}",
+      "notFound": "Cette fiche n'est pas disponible."
+    },
+    "share": {
+      "button": "Partager",
+      "copied": "Lien copié.",
+      "copyPrompt": "Copiez ce lien :"
     }
   }
 }

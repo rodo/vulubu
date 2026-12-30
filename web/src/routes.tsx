@@ -13,6 +13,11 @@ import { AddWorkPage } from './pages/add/AddWorkPage'
 import { ManualWorkPage } from './pages/add/ManualWorkPage'
 import { NewEntryPage } from './pages/add/NewEntryPage'
 import { BookFillPage } from './pages/entries/BookFillPage'
+import { FeedPage } from './pages/social/FeedPage'
+import { PeoplePage } from './pages/social/PeoplePage'
+import { SharedEntryPage } from './pages/social/SharedEntryPage'
+import { UserPage } from './pages/social/UserPage'
+import { WorkPage } from './pages/social/WorkPage'
 
 // The server keeps /api/, /admin/, /accounts/, /static/, /media/, /favicon.ico,
 // /robots.txt, /sitemap.xml, /munin/ and the /android prefix (docs/web-hosting.md § 4.2):
@@ -32,6 +37,11 @@ export const routes: RouteObject[] = [
           { path: 'entries/new', Component: NewEntryPage },
           { path: 'add', Component: AddWorkPage },
           { path: 'add/manual', Component: ManualWorkPage },
+          { path: 'feed', Component: FeedPage },
+          { path: 'people', Component: PeoplePage },
+          { path: 'users/:pseudo', Component: UserPage },
+          { path: 'works/:id', Component: WorkPage },
+          { path: 'shared/:id', Component: SharedEntryPage },
         ],
       },
       {

@@ -29,6 +29,7 @@ export function Layout() {
                 {t('nav.entries')}
               </NavLink>
               <NavLink to="/add">{t('nav.add')}</NavLink>
+              <NavLink to="/feed">{t('nav.feed')}</NavLink>
             </>
           )}
           <NavLink to="/about">{t('nav.about')}</NavLink>

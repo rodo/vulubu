@@ -8,7 +8,8 @@
     "label": "Main menu",
     "signOut": "Log out",
     "entries": "My entries",
-    "add": "Add"
+    "add": "Add",
+    "feed": "Feed"
   },
   "about": {
     "title": "About",
@@ -330,6 +331,67 @@
       "denied": "Camera access was refused. Allow it in the settings of your browser, or type the ISBN.",
       "unavailable": "No camera available. Type the ISBN instead.",
       "failed": "The scanner could not start. Check your connection, or type the ISBN."
+    }
+  },
+  "social": {
+    "loadMore": "Load more",
+    "addAs": "+ {{status}}",
+    "moreChoices": "More choices",
+    "inList": "In your list: {{status}}",
+    "added": "Added to your list: {{title}}.",
+    "follow": "Follow",
+    "following": "Following",
+    "feed": {
+      "title": "Feed",
+      "empty": "Nothing yet. Follow people to see what they read and watch."
+    },
+    "people": {
+      "title": "Find people",
+      "search": "Pseudo",
+      "hint": "The first letters of a pseudo, 2 at least.",
+      "none": "Nobody yet.",
+      "results": "People found"
+    },
+    "user": {
+      "notFound": "This user does not exist.",
+      "joined": "Member since {{date}}",
+      "followers_one": "{{count}} follower",
+      "followers_other": "{{count}} followers",
+      "following_one": "{{count}} following",
+      "following_other": "{{count}} following",
+      "isMe": "This is your profile, as others see it.",
+      "blocked": "You blocked this account.",
+      "entries": "Entries of {{pseudo}}",
+      "noEntries": "No entry to show."
+    },
+    "work": {
+      "open": "Work page",
+      "notFound": "This work does not exist.",
+      "community": "Community",
+      "readers_one": "{{count}} reader",
+      "readers_other": "{{count}} readers",
+      "viewers_one": "{{count}} viewer",
+      "viewers_other": "{{count}} viewers",
+      "avgObjective": "Objective rating: {{value}} / 5",
+      "avgPersonal": "Personal rating: {{value}} / 5",
+      "translators": "Translation",
+      "network": "Network",
+      "years": "Years",
+      "channel": "Channel",
+      "duration": "Duration",
+      "watchOn": "Watch on {{platform}}",
+      "sharedEntries": "Shared entries",
+      "noEntries": "No shared entry yet.",
+      "source": "Source: {{source}}"
+    },
+    "shared": {
+      "title": "{{title}}, by {{pseudo}}",
+      "notFound": "This entry is not available."
+    },
+    "share": {
+      "button": "Share",
+      "copied": "Link copied.",
+      "copyPrompt": "Copy this link:"
     }
   }
 }

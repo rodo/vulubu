@@ -188,6 +188,78 @@ test('add a film: search, pick a result, create the entry', async ({ page }) => 
   expect(sent.entry).toMatchObject({ work_id: 'w2', status: 'planned', medium: null })
 })
 
+test('feed: open a work, see the community, add it to my list in one gesture', async ({ page }) => {
+  await mockApi(page)
+  const work = {
+    ...entry.work,
+    id: 'w3',
+    title: 'Germinal',
+    people: ['Émile Zola'],
+    details: { publisher: 'Gallimard' },
+    source: 'bnf',
+    attribution: { source: 'BnF', license: 'Licence Ouverte Etalab 2.0', producer: null },
+  }
+  const shared = {
+    id: '0193f6d2-7a4c-7000-8000-0000000000aa',
+    author: { pseudo: 'marie', avatar_url: null },
+    work,
+    work_type: 'book',
+    finished_on: '2026-12-20',
+    status: 'finished',
+    rating_objective: 4,
+    rating_personal: 5,
+    shared_note: 'Un choc.',
+    quote: '',
+    visibility: 'public',
+    book_format: null,
+    medium: null,
+    language_version: null,
+    seasons_watched: null,
+    performance_id: null,
+    created_at: '2026-12-20T10:00:00Z',
+  }
+  let put: unknown = null
+  await page.route('**/api/v1/me/', (route) =>
+    route.fulfill({ json: { default_visibility: 'followers' } }),
+  )
+  await page.route('**/api/v1/feed/**', (route) =>
+    route.fulfill({ json: { results: [shared], next: null } }),
+  )
+  await page.route('**/api/v1/works/w3/', (route) =>
+    route.fulfill({
+      json: { ...work, stats: { entry_count: 1, rating_objective_avg: 4, rating_personal_avg: 5 } },
+    }),
+  )
+  await page.route('**/api/v1/works/w3/entries/**', (route) =>
+    route.fulfill({ json: { results: [shared], next: null } }),
+  )
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/entries\/[0-9a-f-]{36}\/$/.test(url.pathname) &&
+      !url.pathname.includes(entry.id),
+    (route) => {
+      put = route.request().postDataJSON()
+      const id = new URL(route.request().url()).pathname.split('/').at(-2)
+      return route.fulfill({ json: { ...entry, ...(put as object), id, work } })
+    },
+  )
+
+  await page.goto('/login')
+  await page.getByLabel('E-mail address').fill('ana@example.org')
+  await page.getByLabel('Password').fill('secret')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('link', { name: 'Feed', exact: true }).click()
+  await expect(page.getByText('Un choc.')).toBeVisible()
+  await page.getByRole('link', { name: 'Germinal' }).click()
+  await expect(page.getByRole('heading', { name: 'Germinal' })).toBeVisible()
+  await expect(page.getByText('1 reader')).toBeVisible()
+  await expect(page.getByText('Objective rating: 4.0 / 5')).toBeVisible()
+  await expect(page.getByText(/Source: BnF/)).toBeVisible()
+  await page.getByRole('button', { name: '+ To read' }).click()
+  await expect(page.getByRole('link', { name: 'In your list: To read' })).toBeVisible()
+  expect(put).toMatchObject({ work_id: 'w3', status: 'planned', visibility: 'followers' })
+})
+
 test('client-side routes work on reload', async ({ page }) => {
   await page.goto('/about')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
