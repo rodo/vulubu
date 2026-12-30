@@ -153,4 +153,78 @@ class FriendsNavTest {
         composeRule.onNodeWithTag("open-friend-requests").performClick()
         waitForText("No friend request.")
     }
+
+    /** Review of #152: what I do on a sender's page shows on the requests screen and badge. */
+    @Test
+    fun acceptingFromTheSendersPageUpdatesTheBadgeAndTheRequestsScreen() {
+        start {
+            api.friendRequest(1, "alice")
+            api.friendRequest(2, "bob")
+        }
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        composeRule.waitUntil(5_000) { env.container.social.pendingFriendRequests.value == 2 }
+        composeRule.onNodeWithTag("open-friend-requests").performClick()
+        waitForTag("friend-request-1")
+        composeRule.onNodeWithText("alice").performClick()
+        waitForTag("friend-button")
+        friendButtonSays("Accept as friend")
+        composeRule.onNodeWithTag("friend-button").performClick()
+        friendButtonSays("Friends")
+        composeRule.waitUntil(5_000) { env.container.social.pendingFriendRequests.value == 1 }
+        // Back on the requests: alice's is gone, read again from the server.
+        composeRule.runOnIdle { navController.popBackStack() }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasTestTag("friend-request-1")).fetchSemanticsNodes()
+                .isEmpty()
+        }
+        waitForTag("friend-request-2")
+    }
+
+    @Test
+    fun aRequestAnsweredMeanwhileDisappearsWithoutAnError() {
+        start { api.friendRequest(1, "alice") }
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        composeRule.onNodeWithTag("open-friend-requests").performClick()
+        waitForTag("friend-request-1")
+        env.api.friendRequests.clear() // answered elsewhere: the server says 404
+        composeRule.onNodeWithTag("accept-friend-1").performClick()
+        waitForText("No friend request.")
+        composeRule.onNodeWithText("Not found.", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun endingAFriendshipFromMyFriendsListUpdatesTheListAndMyCount() {
+        start { api.myFriends += listOf("alice", "bob") }
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForText("2 friends")
+        composeRule.onNodeWithTag("my-friends").performScrollTo().performClick()
+        waitForText("alice")
+        composeRule.onNodeWithText("alice").performClick()
+        friendButtonSays("Friends")
+        composeRule.onNodeWithTag("friend-button").performClick()
+        composeRule.onNodeWithTag("confirm-unfriend").performClick()
+        friendButtonSays("Add as friend")
+        composeRule.runOnIdle { navController.popBackStack() }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasText("alice")).fetchSemanticsNodes().isEmpty()
+        }
+        waitForText("bob")
+        composeRule.runOnIdle { navController.popBackStack() }
+        waitForText("1 friend")
+    }
+
+    @Test
+    fun myFriendCountFollowsAFriendshipMadeFromTheFeed() {
+        start { api.friendRequest(1, "bob") }
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForText("0 friends")
+        // Another tab, then bob's page: the profile was not left for one of its lists.
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        openUser("bob")
+        composeRule.onNodeWithTag("friend-button").performClick()
+        friendButtonSays("Friends")
+        composeRule.runOnIdle { navController.popBackStack() }
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForText("1 friend")
+    }
 }

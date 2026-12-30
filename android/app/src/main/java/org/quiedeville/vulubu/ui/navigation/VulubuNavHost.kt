@@ -281,6 +281,8 @@ private fun AppNavHost(
         composable(Routes.FRIEND_REQUESTS) {
             val vm = viewModel { FriendRequestsViewModel(container.social) }
             val state by vm.state.collectAsState()
+            // Again when I come back from a sender's page, where I may have answered.
+            LaunchedEffect(Unit) { vm.refresh() }
             FriendRequestsScreen(
                 state,
                 onAccept = vm::accept,
@@ -624,6 +626,8 @@ private fun AppNavHost(
             )
             val vm = viewModel { PeopleViewModel(container.social, mode) }
             val state by vm.state.collectAsState()
+            // Runs again each time I come back from someone's page.
+            LaunchedEffect(Unit) { vm.reloadIfChanged() }
             PeopleScreen(
                 mode,
                 state,

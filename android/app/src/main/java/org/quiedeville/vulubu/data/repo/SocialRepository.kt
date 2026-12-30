@@ -47,6 +47,18 @@ class SocialRepository(
     /** SOC-11: my friends (the list opened by the count on my profile). */
     suspend fun myFriends() = api.friends()
 
+    private val _friendshipChanges = MutableStateFlow(0)
+
+    /**
+     * SOC-11: bumped by every friendship change made on this phone (ask, accept, end, block),
+     * so that the screens that loaded friends earlier (my profile's count, my friends) reload.
+     */
+    val friendshipChanges: StateFlow<Int> = _friendshipChanges
+
+    private fun friendshipChanged() {
+        _friendshipChanges.value += 1
+    }
+
     private val _pendingFriendRequests = MutableStateFlow(0)
 
     /** SOC-11: the badge of the Profile tab and of the requests icon (no push). */
@@ -72,22 +84,40 @@ class SocialRepository(
     suspend fun friendRequests() =
         api.friendRequests().also { _pendingFriendRequests.value = it.size }
 
-    suspend fun acceptFriendRequest(id: Long) = answeredRequest(api.acceptFriendRequest(id))
+    suspend fun acceptFriendRequest(id: Long) {
+        answeredRequest(api.acceptFriendRequest(id))
+        friendshipChanged()
+    }
 
     suspend fun declineFriendRequest(id: Long) = answeredRequest(api.declineFriendRequest(id))
 
-    private fun answeredRequest(response: retrofit2.Response<Unit>) {
-        if (!response.isSuccessful) throw HttpException(response)
-        _pendingFriendRequests.value = (_pendingFriendRequests.value - 1).coerceAtLeast(0)
+    /**
+     * A 404 means the request is no longer pending (answered from the sender's page, or by a
+     * second tap): it is gone all the same, so the badge is read again instead of failing.
+     */
+    private suspend fun answeredRequest(response: retrofit2.Response<Unit>) {
+        when {
+            response.isSuccessful ->
+                _pendingFriendRequests.value = (_pendingFriendRequests.value - 1).coerceAtLeast(0)
+            response.code() == 404 -> refreshPendingFriendRequests()
+            else -> throw HttpException(response)
+        }
     }
 
     /** SOC-11: `sent`, or `friends` when they had already asked me (my request accepts theirs). */
-    suspend fun askFriend(pseudo: String): String = api.askFriend(pseudo).state
+    suspend fun askFriend(pseudo: String): String = api.askFriend(pseudo).state.also { state ->
+        if (state == "friends") {
+            // Their request was accepted by mine: one less in the badge.
+            friendshipChanged()
+            refreshPendingFriendRequests()
+        }
+    }
 
     /** SOC-11: cancels my pending request, or ends the friendship; the follows stay. */
     suspend fun unfriend(pseudo: String) {
         val response = api.unfriend(pseudo)
         if (!response.isSuccessful) throw HttpException(response)
+        friendshipChanged()
     }
 
     suspend fun recommend(workId: String, recipients: List<String>, message: String) =
@@ -155,10 +185,17 @@ class SocialRepository(
         if (!response.isSuccessful) throw HttpException(response)
     }
 
-    /** SOC-8: blocking ends the follows in both directions (done by the server). */
+    /**
+     * SOC-8: blocking ends the follows in both directions (done by the server), and also the
+     * friendship and the friend requests between us (SOC-11).
+     */
     suspend fun setBlocked(pseudo: String, block: Boolean) {
         val response = if (block) api.block(pseudo) else api.unblock(pseudo)
         if (!response.isSuccessful) throw HttpException(response)
+        if (block) {
+            friendshipChanged()
+            refreshPendingFriendRequests()
+        }
     }
 
     suspend fun blocked() = api.blocked()
