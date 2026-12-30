@@ -511,5 +511,23 @@
         "empty": "You blocked nobody."
       }
     }
+  },
+  "pwa": {
+    "offline": "No connection: the entries saved on this device are shown.",
+    "update": {
+      "label": "Update",
+      "text": "A new version of vulubu is available.",
+      "reload": "Reload",
+      "later": "Later"
+    },
+    "install": {
+      "label": "Install vulubu",
+      "ios": "Install vulubu on your iPhone: tap Share, then “Add to Home Screen”.",
+      "iosLogin": "You will log in again in the installed app.",
+      "text": "Install vulubu to open it like an app.",
+      "button": "Install",
+      "playStore": "Or get the Android app",
+      "dismiss": "Not now"
+    }
   }
 }

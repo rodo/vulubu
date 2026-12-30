@@ -13,6 +13,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // Without a service worker, page.route() sees every request; the offline
+    // scenario turns it on (e2e/smoke.spec.ts).
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'iphone', use: { ...devices['iPhone 15'] } },

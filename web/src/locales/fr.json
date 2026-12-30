@@ -511,5 +511,23 @@
         "empty": "Vous n'avez bloqué personne."
       }
     }
+  },
+  "pwa": {
+    "offline": "Pas de connexion : les fiches enregistrées sur cet appareil s’affichent.",
+    "update": {
+      "label": "Mise à jour",
+      "text": "Une nouvelle version de vulubu est disponible.",
+      "reload": "Recharger",
+      "later": "Plus tard"
+    },
+    "install": {
+      "label": "Installer vulubu",
+      "ios": "Installez vulubu sur votre iPhone : touchez Partager, puis « Sur l’écran d’accueil ».",
+      "iosLogin": "Vous vous reconnecterez dans l’app installée.",
+      "text": "Installez vulubu pour l’ouvrir comme une app.",
+      "button": "Installer",
+      "playStore": "Ou prenez l’app Android",
+      "dismiss": "Plus tard"
+    }
   }
 }

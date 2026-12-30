@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api, setApiLanguage, setAuthHooks } from '../api/client'
 import { SessionContext } from './context'
 import { AuthSession } from './session'
+import { clearDataCaches } from '../pwa/caches'
 
 /** Owns the session and plugs it into the API client. */
 export function AuthProvider({
@@ -36,7 +37,10 @@ export function AuthProvider({
   useEffect(
     () =>
       session.subscribe(() => {
-        if (session.getStatus() === 'anonymous') queryClient.clear()
+        if (session.getStatus() === 'anonymous') {
+          queryClient.clear()
+          void clearDataCaches()
+        }
       }),
     [session, queryClient],
   )

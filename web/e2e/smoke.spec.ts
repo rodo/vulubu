@@ -287,3 +287,41 @@ test('client-side routes work on reload', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText(/^Version .+ \(\w+\)$/)).toBeVisible()
 })
+
+test.describe('installed app', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  test('opens without a network, with my saved entries', async ({ page, context, browserName }) => {
+    test.skip(
+      browserName === 'webkit',
+      'Playwright WebKit and service workers: checked on a real iPhone (docs/pwa.md § 9)',
+    )
+    const manifest = await page.request.get('/manifest.webmanifest')
+    expect(await manifest.json()).toMatchObject({ display: 'standalone', start_url: '/' })
+    expect((await page.request.get('/apple-touch-icon-180x180.png')).ok()).toBe(true)
+
+    await mockApi(page)
+    await page.goto('/login')
+    await page.getByLabel('E-mail address').fill('ana@example.org')
+    await page.getByLabel('Password').fill('secret')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('link', { name: /Les Misérables/ })).toBeVisible()
+
+    // The first visit installs the service worker; it serves the next ones.
+    // (as strings: e2e is typed without the DOM library)
+    await page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+    await page.reload()
+    await page.waitForFunction('navigator.serviceWorker.controller !== null')
+    await expect(page.getByRole('link', { name: /Les Misérables/ })).toBeVisible()
+
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'My entries' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'No connection' })).toBeVisible()
+    await page.getByRole('link', { name: /Les Misérables/ }).click()
+    await expect(page.getByRole('heading', { name: 'Les Misérables' })).toBeVisible()
+
+    await context.setOffline(false)
+    await expect(page.getByText('No connection')).toBeHidden()
+  })
+})

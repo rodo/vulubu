@@ -1075,3 +1075,25 @@ fieldset.settings-block legend {
 .tmdb p {
   margin: 0.5rem 0;
 }
+
+/* PWA banners (offline, update, install): under the header, above the page. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: 0.95rem;
+}
+
+.banner p {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
+.offline-banner {
+  background: color-mix(in srgb, #e8a33d 18%, transparent);
+}
