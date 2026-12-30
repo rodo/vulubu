@@ -167,11 +167,18 @@ class PutEntryTests(EntryApiTestCase):
         tomorrow2 = timezone.localdate() + timedelta(days=2)
         cases = [{'rating_objective': 6}, {'rating_personal': -1}, {'finished_on': str(tomorrow2)},
                  {'status': 'planned'},  # still to watch, with an end date
-                 {'status': 'paused'}, {'visibility': 'followers'}, {'review': 'x' * 5001},
+                 {'status': 'paused'}, {'visibility': 'everyone'}, {'review': 'x' * 5001},
                  {'work_id': str(uuid.uuid4())}, {'unknown_field': 1}, {'tags': ['x' * 51]}]
         for extra in cases:
             with self.subTest(**{k: str(v)[:20] for k, v in extra.items()}):
                 self.put(uuid.uuid4(), body(work, **extra), expected=400)
+
+    def test_followers_is_read_as_friends(self):
+        """Decision 34: the Android app up to 0.7.30 still sends the old name."""
+        entry_id = uuid.uuid4()
+        data = self.put(entry_id, body(make_work(), visibility='followers'), expected=201).json()
+        self.assertEqual(data['visibility'], 'friends')
+        self.assertEqual(Entry.objects.get(pk=entry_id).visibility, 'friends')
 
     def test_tags_are_created_once_and_reused(self):
         work = make_work()

@@ -53,7 +53,7 @@ fun EntryStatus.label(type: WorkType): Int = when (this) {
 @StringRes
 fun Visibility.label(): Int = when (this) {
     Visibility.PRIVATE -> R.string.visibility_private
-    Visibility.FOLLOWERS -> R.string.visibility_followers
+    Visibility.FRIENDS -> R.string.visibility_friends
     Visibility.PUBLIC -> R.string.visibility_public
 }
 

@@ -66,7 +66,7 @@ import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.MissingArtwork
 
 private val TYPES = listOf("book", "film", "series", "video")
-private val VISIBILITIES = listOf("private", "followers", "public")
+private val VISIBILITIES = listOf("private", "friends", "public")
 private val JOB_STATES = listOf("todo", "doing", "failed")
 private val ARTWORK_STATUSES = listOf("ok", "pending", "none", "error")
 
@@ -394,7 +394,7 @@ private fun MissingArtworkCard(
 private fun visibilityLabel(v: String) = stringResource(
     when (v) {
         "public" -> R.string.visibility_public
-        "followers" -> R.string.visibility_followers
+        "friends" -> R.string.visibility_friends
         else -> R.string.visibility_private
     }
 )

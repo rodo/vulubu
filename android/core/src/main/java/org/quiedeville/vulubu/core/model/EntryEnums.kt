@@ -18,7 +18,9 @@ enum class EntryStatus(override val apiValue: String) : ApiValue {
 
 enum class Visibility(override val apiValue: String) : ApiValue {
     PRIVATE("private"),
-    FOLLOWERS("followers"),
+
+    /** Decision 34: my accepted friends, "followers" before (local values migrated, Room v7). */
+    FRIENDS("friends"),
     PUBLIC("public")
 }
 

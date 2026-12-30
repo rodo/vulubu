@@ -4,7 +4,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /* JSON shapes of the vulubu API (/api/v1/, docs/specifications.md § 5). */
 
@@ -56,7 +59,18 @@ data class Me(
 
 /** Error body: `{"detail": "...", "code": "...", "errors": {...}}`. */
 @Serializable
-data class ApiError(val detail: String = "", val code: String = "", val errors: JsonObject? = null)
+data class ApiError(
+    val detail: String = "",
+    val code: String = "",
+    val errors: JsonObject? = null
+) {
+    /** The useful message: a validation error's first field message, else [detail]. */
+    val message: String get() {
+        val field = errors?.values?.firstOrNull()
+        val first = ((field as? JsonArray)?.firstOrNull() as? JsonPrimitive)?.contentOrNull
+        return first ?: detail
+    }
+}
 
 @Serializable
 data class ArtworkDto(

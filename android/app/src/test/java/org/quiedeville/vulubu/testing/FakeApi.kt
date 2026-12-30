@@ -375,7 +375,12 @@ class FakeApi : VulubuApi {
         if (id in
             refusedEntries
         ) {
-            httpError(400, """{"detail":"The rating must be 0 to 5.","code":"invalid"}""")
+            // The server's validation body: the field message is in `errors`.
+            httpError(
+                400,
+                """{"detail":"Invalid input.","code":"invalid",""" +
+                    """"errors":{"rating_objective":["The rating must be 0 to 5."]}}"""
+            )
         }
         val work =
             works[body.workId] ?: httpError(400, """{"detail":"Unknown work.","code":"invalid"}""")
@@ -406,7 +411,7 @@ class FakeApi : VulubuApi {
 
     // ── Social (SOC-1 to SOC-4) and account ──────────────────────────
 
-    var me = Me("reader@example.org", true, "reader", defaultVisibility = "followers")
+    var me = Me("reader@example.org", true, "reader", defaultVisibility = "friends")
     val people = linkedMapOf<String, String>() // pseudo -> bio
     val following = mutableSetOf<String>()
     val followers = mutableSetOf<String>()
@@ -440,7 +445,7 @@ class FakeApi : VulubuApi {
             entry.author.pseudo !in blocked &&
                 (
                     entry.visibility == "public" ||
-                        (entry.visibility == "followers" && entry.author.pseudo in following)
+                        (entry.visibility == "friends" && entry.author.pseudo in following)
                     )
             )
 

@@ -138,7 +138,7 @@ class VulubuNavHostTest {
         composeRule.waitForText("No entry yet")
         composeRule.waitUntil(5_000) { env.scheduler.periodic == 1 }
         assertEquals(1, env.scheduler.now)
-        assertEquals("followers", env.tokens.defaultVisibility)
+        assertEquals("friends", env.tokens.defaultVisibility)
     }
 
     @Test

@@ -140,7 +140,8 @@ class Syncer(
             } catch (e: HttpException) {
                 if (refusedForGood(e)) {
                     // Refused for good (validation, not mine): keep it local, say why.
-                    val reason = e.apiError()?.detail ?: "HTTP ${e.code()}"
+                    // The field message says what to fix ("Invalid input." alone does not).
+                    val reason = e.apiError()?.message ?: "HTTP ${e.code()}"
                     db.entries().upsert(entry.copy(syncError = reason))
                 } else {
                     throw e

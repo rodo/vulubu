@@ -87,7 +87,7 @@ class SocialNavTest {
         start()
         env.api.following += "alice"
         env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
-        env.api.sharedEntry("s2", "alice", alien, visibility = "followers", note = "Still scary")
+        env.api.sharedEntry("s2", "alice", alien, visibility = "friends", note = "Still scary")
         env.api.sharedEntry("s3", "bob", dune, note = "Not followed")
         composeRule.onNodeWithTag("nav-feed").performClick()
         waitForRoute(Routes.FEED)
@@ -127,7 +127,7 @@ class SocialNavTest {
             "s2",
             "alice",
             alien,
-            visibility = "followers",
+            visibility = "friends",
             note = "For my followers"
         )
         runBlocking { navController.navigate(Routes.user("alice")) }
@@ -153,7 +153,7 @@ class SocialNavTest {
             )
         )
         env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
-        env.api.sharedEntry("s2", "bob", dune, visibility = "followers", note = "Hidden")
+        env.api.sharedEntry("s2", "bob", dune, visibility = "friends", note = "Hidden")
         runBlocking {
             env.db.works().upsert(env.api.works.getValue(dune).toEntity())
             env.db.entries().upsert(
@@ -188,7 +188,7 @@ class SocialNavTest {
     @Test
     fun theWorkPageAddsTheWorkToMyListInOneTap() {
         start()
-        env.tokens.defaultVisibility = "followers"
+        env.tokens.defaultVisibility = "friends"
         env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
         runBlocking { navController.navigate(Routes.work(dune)) }
         waitForTag("work-add-planned")
@@ -200,7 +200,7 @@ class SocialNavTest {
         assertEquals("planned", entry.status)
         // No form: no end date (decision 16), my default visibility.
         assertNull(entry.finishedOn)
-        assertEquals("followers", entry.visibility)
+        assertEquals("friends", entry.visibility)
         assertTrue(env.scheduler.now > syncs)
         // The buttons give way to my status, also on the review of the same work.
         waitForText("In your list: To read")

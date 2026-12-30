@@ -128,7 +128,7 @@
     <string name="version_vf">Dubbed</string>
     <string name="version_vo">Original</string>
     <string name="version_vost">Subtitled</string>
-    <string name="visibility_followers">Followers</string>
+    <string name="visibility_friends">Friends</string>
     <string name="visibility_private">Only me</string>
     <string name="visibility_public">Everyone</string>
     <plurals name="detail_pages">

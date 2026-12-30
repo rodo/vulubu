@@ -20,7 +20,7 @@ class EntryEnumsTest {
     @Test
     fun apiValuesRoundTrip() {
         assertEquals(EntryStatus.IN_PROGRESS, fromApi<EntryStatus>("in_progress"))
-        assertEquals(Visibility.FOLLOWERS, fromApi<Visibility>("followers"))
+        assertEquals(Visibility.FRIENDS, fromApi<Visibility>("friends"))
         assertNull(fromApi<BookFormat>(null))
         assertNull(fromApi<LanguageVersion>("klingon"))
     }

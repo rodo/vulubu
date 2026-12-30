@@ -41,7 +41,7 @@
     <string name="top_rating">Objective</string>
     <string name="entries_by_visibility">Entries by visibility</string>
     <string name="visibility_private">Private</string>
-    <string name="visibility_followers">Followers</string>
+    <string name="visibility_friends">Friends</string>
     <string name="visibility_public">Public</string>
     <string name="logins_by_android">Logins by Android version</string>
     <string name="logins_by_app">Logins by app version</string>

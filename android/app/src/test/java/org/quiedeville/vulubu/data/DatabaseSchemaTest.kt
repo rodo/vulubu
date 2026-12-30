@@ -184,4 +184,38 @@ class DatabaseSchemaTest {
             }
         }
     }
+
+    /** 6 → 7 (decision 34): "followers" becomes "friends", so a waiting entry can sync. */
+    @Test
+    fun version6MigratesTo7WithFriendsInsteadOfFollowers() {
+        helper.createDatabase("migration-7", 6).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state, synopsis) " +
+                    "VALUES ('w', 'show', 'Le bourgeois gentilhomme', '[]', '{}', 'none', " +
+                    "'synced', '')"
+            )
+            for ((id, visibility) in listOf("a" to "followers", "b" to "public")) {
+                db.execSQL(
+                    "INSERT INTO entry (id, work_id, work_type, status, review, shared_note, " +
+                        "quote, visibility, sync_state) " +
+                        "VALUES ('$id', 'w', 'show', 'planned', '', '', '', '$visibility', " +
+                        "'pending')"
+                )
+            }
+        }
+        helper.runMigrationsAndValidate(
+            "migration-7",
+            7,
+            true,
+            VulubuDatabase.MIGRATION_6_7
+        ).use { db ->
+            db.query("SELECT id, visibility FROM entry ORDER BY id").use { c ->
+                val rows = buildList {
+                    while (c.moveToNext()) add(c.getString(0) to c.getString(1))
+                }
+                assertEquals(listOf("a" to "friends", "b" to "public"), rows)
+            }
+        }
+    }
 }

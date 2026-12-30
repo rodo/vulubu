@@ -223,6 +223,13 @@ class MeTests(VulubuTestCase):
         self.assertEqual((profile.pseudo, profile.bio, profile.default_visibility, profile.language),
                          ('Lea_B', 'Lectrice.', 'friends', 'en'))
 
+    def test_followers_is_read_as_friends(self):
+        """Decision 34: the Android app up to 0.7.30 still sends the old name."""
+        response = self.client.patch(reverse('v1:me'), {'default_visibility': 'followers'}, format='json')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['default_visibility'], 'friends')
+        self.assertEqual(Profile.objects.get(user=self.user).default_visibility, 'friends')
+
     def test_email_and_staff_flag_are_read_only(self):
         self.client.patch(reverse('v1:me'), {'email': 'x@example.org', 'is_staff': True}, format='json')
         self.user.refresh_from_db()

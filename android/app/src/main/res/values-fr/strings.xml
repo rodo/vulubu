@@ -127,7 +127,7 @@
     <string name="version_vf">VF</string>
     <string name="version_vo">VO</string>
     <string name="version_vost">VOST</string>
-    <string name="visibility_followers">Abonnés</string>
+    <string name="visibility_friends">Amis</string>
     <string name="visibility_private">Moi seul</string>
     <string name="visibility_public">Tout le monde</string>
     <plurals name="detail_pages">
