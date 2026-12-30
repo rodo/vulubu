@@ -51,13 +51,17 @@ const entry = {
 /** Mocked API: never the real server. */
 async function mockApi(page: Page) {
   const seen = { types: [] as (string | undefined)[], logout: 0, put: null as unknown }
-  // The sync: `entries/`, with or without `?since=` / `&after=`.
+  // The sync: `entries/`, with or without `?since=` / `&after=`. As the server: with `since`,
+  // only what changed after the cursor (nothing here), never the entry as it was before a save.
   await page.route(
     (url) => url.pathname === '/api/v1/entries/',
     (route) => {
       seen.types.push(route.request().headers()['x-vulubu-types'])
+      const since = new URL(route.request().url()).searchParams.has('since')
       return route.request().headers()['authorization']
-        ? route.fulfill({ json: { results: [entry], cursor: '2026-11-02T10:00:00Z', next: null } })
+        ? route.fulfill({
+            json: { results: since ? [] : [entry], cursor: '2026-11-02T10:00:00Z', next: null },
+          })
         : route.fulfill({ status: 401, json: { detail: 'no', code: 'not_authenticated' } })
     },
   )
