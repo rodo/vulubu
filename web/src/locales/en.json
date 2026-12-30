@@ -9,11 +9,25 @@
     "signOut": "Log out",
     "entries": "My entries",
     "add": "Add",
-    "feed": "Feed"
+    "feed": "Feed",
+    "profile": "Profile"
   },
   "about": {
     "title": "About",
-    "version": "Version {{version}} ({{commit}})"
+    "version": "Version {{version}} ({{commit}})",
+    "free": "vulubu is free and without ads.",
+    "android": "The Android app on Google Play",
+    "privacy": "Privacy policy",
+    "sources": {
+      "title": "Data sources",
+      "openlibrary": "Book data and covers from Open Library.",
+      "googlebooks": "Book data from Google Books.",
+      "bnf": "Book records from the catalogue of the Bibliothèque nationale de France (BnF), under the Licence Ouverte (Etalab).",
+      "omdb": "Film data from OMDb.",
+      "tvmaze": "Series data from TVmaze, licensed under CC BY-SA.",
+      "datatourisme": "Show data from DATAtourisme, under the Licence Ouverte (Etalab).",
+      "videos": "Video details from YouTube, Vimeo and Dailymotion; their thumbnails are loaded from these platforms."
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -440,6 +454,62 @@
       "whatIsWrong": "What is wrong? (publisher, collection…)",
       "send": "Send the report",
       "sent": "Thank you, the report was sent."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "saved": "Saved.",
+    "links": "My accounts",
+    "following": "Following",
+    "followers": "Followers",
+    "blocked": "Blocked accounts",
+    "publicPage": "My page, as others see it",
+    "back": "Back to my profile",
+    "avatar": {
+      "add": "Add a photo",
+      "change": "Change the photo",
+      "remove": "Remove the photo"
+    },
+    "edit": {
+      "title": "My profile",
+      "bio": "Bio",
+      "bioHint_one": "{{count}} character left",
+      "bioHint_other": "{{count}} characters left",
+      "save": "Save"
+    },
+    "visibility": {
+      "title": "Visibility of new entries",
+      "hint": "Chosen for each new entry; you can change it on the entry."
+    },
+    "language": {
+      "title": "Language",
+      "hint": "The language of the web app on all your devices, and of the e-mails from vulubu."
+    },
+    "data": {
+      "title": "My data",
+      "export": "Export my data (JSON)",
+      "exportHint": "Your profile, entries (private ones too), tags, bibliographies, following and followers.",
+      "exported": "Export downloaded."
+    },
+    "delete": {
+      "button": "Delete my account",
+      "warning": "Your account, entries, tags and subscriptions will be deleted for good. The works you added stay in the catalogue, without your name.",
+      "typePseudo": "Type your pseudo ({{pseudo}}) to confirm",
+      "confirm": "Delete my account for good"
+    },
+    "lists": {
+      "following": {
+        "title": "Following",
+        "empty": "You follow nobody yet."
+      },
+      "followers": {
+        "title": "Followers",
+        "empty": "Nobody follows you yet."
+      },
+      "blocked": {
+        "title": "Blocked accounts",
+        "empty": "You blocked nobody."
+      }
     }
   }
 }

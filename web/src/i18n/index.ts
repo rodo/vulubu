@@ -9,8 +9,8 @@ export type Language = (typeof LANGUAGES)[number]
 
 export const resources = { en: { translation: en }, fr: { translation: fr } } as const
 
-/** The browser's preferred supported language, English otherwise.
- *  The language setting of the profile replaces it in #105. */
+/** The browser's preferred supported language, English otherwise; once logged in, the
+ *  language of the account replaces it (`useAccountLanguage`, #105). */
 export function detectLanguage(preferred: readonly string[] = navigator.languages): Language {
   for (const tag of preferred) {
     const base = tag.toLowerCase().split('-')[0]
