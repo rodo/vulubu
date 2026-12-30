@@ -145,7 +145,7 @@ function EntryDetail({ entry }: { entry: Entry }) {
             <ul className="tags">
               {entry.tags.map((tag) => (
                 <li key={tag}>
-                  <Link to={`/?tag=${encodeURIComponent(tag)}`}>{tag}</Link>
+                  <Link to={`/?tag=${encodeURIComponent(tag)}&types=all`}>{tag}</Link>
                 </li>
               ))}
             </ul>
