@@ -44,6 +44,52 @@ class SocialRepository(
 
     suspend fun friends(workId: String) = api.friends(workId)
 
+    /** SOC-11: my friends (the list opened by the count on my profile). */
+    suspend fun myFriends() = api.friends()
+
+    private val _pendingFriendRequests = MutableStateFlow(0)
+
+    /** SOC-11: the badge of the Profile tab and of the requests icon (no push). */
+    val pendingFriendRequests: StateFlow<Int> = _pendingFriendRequests
+
+    /** Refreshes the badge; offline, it keeps its last value. */
+    suspend fun refreshPendingFriendRequests() {
+        try {
+            _pendingFriendRequests.value = api.friendRequestCount().pending
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Offline or logged out: the badge keeps its last value.
+        }
+    }
+
+    /** Both badges (no push): when the app comes back, and on a sync asked by hand. */
+    suspend fun refreshBadges() {
+        refreshPendingRecommendations()
+        refreshPendingFriendRequests()
+    }
+
+    suspend fun friendRequests() =
+        api.friendRequests().also { _pendingFriendRequests.value = it.size }
+
+    suspend fun acceptFriendRequest(id: Long) = answeredRequest(api.acceptFriendRequest(id))
+
+    suspend fun declineFriendRequest(id: Long) = answeredRequest(api.declineFriendRequest(id))
+
+    private fun answeredRequest(response: retrofit2.Response<Unit>) {
+        if (!response.isSuccessful) throw HttpException(response)
+        _pendingFriendRequests.value = (_pendingFriendRequests.value - 1).coerceAtLeast(0)
+    }
+
+    /** SOC-11: `sent`, or `friends` when they had already asked me (my request accepts theirs). */
+    suspend fun askFriend(pseudo: String): String = api.askFriend(pseudo).state
+
+    /** SOC-11: cancels my pending request, or ends the friendship; the follows stay. */
+    suspend fun unfriend(pseudo: String) {
+        val response = api.unfriend(pseudo)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
+
     suspend fun recommend(workId: String, recipients: List<String>, message: String) =
         api.recommend(RecommendRequest(workId, recipients, message.trim())).sent
 

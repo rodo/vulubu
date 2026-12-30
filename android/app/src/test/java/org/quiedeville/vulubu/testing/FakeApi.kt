@@ -17,7 +17,13 @@ import org.quiedeville.vulubu.core.api.EntryCounts
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
 import org.quiedeville.vulubu.core.api.ExternalWorkRequest
+import org.quiedeville.vulubu.core.api.FRIEND_NONE
+import org.quiedeville.vulubu.core.api.FRIEND_RECEIVED
+import org.quiedeville.vulubu.core.api.FRIEND_SENT
 import org.quiedeville.vulubu.core.api.FriendDto
+import org.quiedeville.vulubu.core.api.FriendRequestCount
+import org.quiedeville.vulubu.core.api.FriendRequestDto
+import org.quiedeville.vulubu.core.api.FriendState
 import org.quiedeville.vulubu.core.api.GoogleSignInRequest
 import org.quiedeville.vulubu.core.api.GoogleTokens
 import org.quiedeville.vulubu.core.api.LoginRequest
@@ -445,7 +451,7 @@ class FakeApi : VulubuApi {
             entry.author.pseudo !in blocked &&
                 (
                     entry.visibility == "public" ||
-                        (entry.visibility == "friends" && entry.author.pseudo in following)
+                        (entry.visibility == "friends" && entry.author.pseudo in myFriends)
                     )
             )
 
@@ -564,6 +570,13 @@ class FakeApi : VulubuApi {
             },
             followingCount = if (pseudo == me.pseudo) following.size else 0,
             isBlocked = pseudo in blocked,
+            friendsCount = if (pseudo == me.pseudo) myFriends.size else 0,
+            isFriend = pseudo in myFriends,
+            friendRequest = when {
+                pseudo in sentFriendRequests -> FRIEND_SENT
+                friendRequests.any { it.sender.pseudo == pseudo } -> FRIEND_RECEIVED
+                else -> FRIEND_NONE
+            },
             entryCounts = EntryCounts(
                 book = mine.count { it.workType == "book" },
                 film = mine.count { it.workType == "film" },
@@ -600,6 +613,10 @@ class FakeApi : VulubuApi {
         calls += "block:$pseudo"
         following.remove(pseudo)
         followers.remove(pseudo)
+        // SOC-11: a block ends the friendship and the requests in both directions.
+        myFriends.remove(pseudo)
+        sentFriendRequests.remove(pseudo)
+        friendRequests.removeIf { it.sender.pseudo == pseudo }
         return Response.success(if (blocked.add(pseudo)) 201 else 200, Unit)
     }
 
@@ -633,8 +650,73 @@ class FakeApi : VulubuApi {
 
     override suspend fun friends(work: String?): List<FriendDto> {
         calls += "friends:${work.orEmpty()}"
-        return following.intersect(followers).filter { it !in blocked }.sorted()
+        return myFriends.filter { it !in blocked }.sorted()
             .map { FriendDto(it, alreadyRecommended = (it to work.orEmpty()) in pendingFromMe) }
+    }
+
+    // ── Friends (SOC-11) ─────────────────────────────────────────────
+
+    val myFriends = mutableSetOf<String>()
+    val sentFriendRequests = mutableSetOf<String>()
+    val friendRequests = mutableListOf<FriendRequestDto>()
+
+    /** Declined my request less than 30 days ago: a new one is refused (`too_soon`). */
+    val declinedRecently = mutableSetOf<String>()
+
+    fun friendRequest(id: Long, sender: String) =
+        FriendRequestDto(id, AuthorDto(sender), tick()).also { friendRequests += it }
+
+    /** Friends follow each other (SOC-11). */
+    private fun becomeFriends(pseudo: String) {
+        myFriends += pseudo
+        following += pseudo
+        followers += pseudo
+    }
+
+    override suspend fun askFriend(pseudo: String): FriendState {
+        calls += "friend:$pseudo"
+        if (pseudo in declinedRecently) {
+            httpError(
+                400,
+                """{"detail":"You cannot send a new friend request to this account yet.",""" +
+                    """"code":"too_soon"}"""
+            )
+        }
+        val theirs = friendRequests.firstOrNull { it.sender.pseudo == pseudo }
+        if (theirs != null || pseudo in myFriends) {
+            friendRequests.remove(theirs)
+            becomeFriends(pseudo)
+            return FriendState("friends")
+        }
+        sentFriendRequests += pseudo
+        return FriendState("sent")
+    }
+
+    override suspend fun unfriend(pseudo: String): Response<Unit> {
+        calls += "unfriend:$pseudo"
+        sentFriendRequests.remove(pseudo)
+        myFriends.remove(pseudo)
+        return Response.success(204, Unit)
+    }
+
+    override suspend fun friendRequests(): List<FriendRequestDto> {
+        calls += "friend-requests"
+        return friendRequests.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun friendRequestCount() = FriendRequestCount(friendRequests.size)
+
+    override suspend fun acceptFriendRequest(id: Long) = answerFriend(id, accept = true)
+
+    override suspend fun declineFriendRequest(id: Long) = answerFriend(id, accept = false)
+
+    private fun answerFriend(id: Long, accept: Boolean): Response<Unit> {
+        calls += "${if (accept) "accept-friend" else "decline-friend"}:$id"
+        val request = friendRequests.firstOrNull { it.id == id }
+            ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+        friendRequests.remove(request)
+        if (accept) becomeFriends(request.sender.pseudo)
+        return Response.success(204, Unit)
     }
 
     override suspend fun recommend(body: RecommendRequest): RecommendResult {

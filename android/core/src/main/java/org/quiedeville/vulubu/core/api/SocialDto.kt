@@ -70,8 +70,32 @@ data class PublicProfile(
     @SerialName("following_count") val followingCount: Int = 0,
     @SerialName("entry_counts") val entryCounts: EntryCounts = EntryCounts(),
     /** I blocked this account (SOC-8). */
-    @SerialName("is_blocked") val isBlocked: Boolean = false
+    @SerialName("is_blocked") val isBlocked: Boolean = false,
+    @SerialName("friends_count") val friendsCount: Int = 0,
+    /** SOC-11: we are friends. */
+    @SerialName("is_friend") val isFriend: Boolean = false,
+    /** SOC-11: a pending request between us: mine ([FRIEND_SENT]), theirs ([FRIEND_RECEIVED]). */
+    @SerialName("friend_request") val friendRequest: String = FRIEND_NONE
 )
+
+const val FRIEND_NONE = "none"
+const val FRIEND_SENT = "sent"
+const val FRIEND_RECEIVED = "received"
+
+/** SOC-11: answer of POST users/{pseudo}/friend/: `sent`, or `friends` when they had asked. */
+@Serializable
+data class FriendState(val state: String)
+
+/** SOC-11: a friend request I received (screen 16). */
+@Serializable
+data class FriendRequestDto(
+    val id: Long,
+    val sender: AuthorDto,
+    @SerialName("created_at") val createdAt: String
+)
+
+@Serializable
+data class FriendRequestCount(val pending: Int)
 
 /** SOC-8: POST reports/, a user (`pseudo`) or an entry (`entryId`); unset fields are not sent. */
 @OptIn(ExperimentalSerializationApi::class)

@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -86,6 +87,7 @@ class SocialNavTest {
     fun theFeedShowsWhatFollowedPeopleShareAndFiltersByType() {
         start()
         env.api.following += "alice"
+        env.api.myFriends += "alice" // her "friends" entries too (SOC-11)
         env.api.sharedEntry("s1", "alice", dune, note = "A desert classic")
         env.api.sharedEntry("s2", "alice", alien, visibility = "friends", note = "Still scary")
         env.api.sharedEntry("s3", "bob", dune, note = "Not followed")
@@ -120,7 +122,7 @@ class SocialNavTest {
     }
 
     @Test
-    fun followingSomeoneRevealsTheirFollowersOnlyEntries() {
+    fun followingIsNotEnoughButAFriendshipRevealsTheirFriendsEntries() {
         start()
         env.api.sharedEntry("s1", "alice", dune, note = "Public review")
         env.api.sharedEntry(
@@ -128,15 +130,23 @@ class SocialNavTest {
             "alice",
             alien,
             visibility = "friends",
-            note = "For my followers"
+            note = "For my friends"
         )
+        env.api.friendRequest(7, "alice")
         runBlocking { navController.navigate(Routes.user("alice")) }
         waitForText("Public review")
-        composeRule.onNodeWithText("For my followers").assertDoesNotExist()
+        composeRule.onNodeWithText("For my friends").assertDoesNotExist()
         composeRule.onNodeWithTag("follow-button").performClick()
         composeRule.waitUntil(5_000) { "follow:alice" in env.api.calls }
-        waitForText("For my followers")
         waitForText("1 follower")
+        // Decision 34: following only shows public entries.
+        composeRule.onNodeWithText("For my friends").assertDoesNotExist()
+        // She asked first: my button accepts her request (SOC-11).
+        composeRule.onNodeWithTag("friend-button").assertTextContains("Accept as friend")
+        composeRule.onNodeWithTag("friend-button").performClick()
+        composeRule.waitUntil(5_000) { "friend:alice" in env.api.calls }
+        waitForText("For my friends")
+        composeRule.onNodeWithTag("friend-button").assertTextContains("Friends")
         // A work of the list opens its page.
         composeRule.onAllNodes(hasText("Alien")).onLast().performClick()
         waitForRoute(Routes.WORK)

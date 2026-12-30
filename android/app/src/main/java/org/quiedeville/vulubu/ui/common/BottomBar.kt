@@ -29,6 +29,9 @@ enum class TopLevel(val icon: ImageVector, val label: Int) {
 /** SOC-10: pending recommendations, shown as a badge on the Feed tab. */
 val LocalPendingRecommendations = compositionLocalOf { 0 }
 
+/** SOC-11: friend requests received, shown as a badge on the Profile tab. */
+val LocalPendingFriendRequests = compositionLocalOf { 0 }
+
 /** The pending count as a badge on [icon]; nothing when there is none. */
 @Composable
 fun PendingBadge(count: Int, icon: @Composable () -> Unit) {
@@ -60,12 +63,10 @@ fun VulubuBottomBar(current: TopLevel, onSelect: (TopLevel) -> Unit) {
                 onClick = { if (current != item) onSelect(item) },
                 icon = {
                     PendingBadge(
-                        if (item ==
-                            TopLevel.FEED
-                        ) {
-                            LocalPendingRecommendations.current
-                        } else {
-                            0
+                        when (item) {
+                            TopLevel.FEED -> LocalPendingRecommendations.current
+                            TopLevel.PROFILE -> LocalPendingFriendRequests.current
+                            else -> 0
                         }
                     ) {
                         Icon(item.icon, null)

@@ -169,6 +169,7 @@
     <string name="people_none">Personne pour l\'instant.</string>
     <string name="profile_following">Abonnements</string>
     <string name="profile_followers">Abonnés</string>
+    <string name="profile_friends">Amis</string>
     <string name="user_no_entries">Aucune fiche à afficher.</string>
     <string name="work_no_reviews">Aucune fiche partagée pour l\'instant.</string>
     <string name="work_avg_objective">Note objective : %1$s / 5</string>
@@ -192,6 +193,23 @@
         <item quantity="many">%d abonnés</item>
         <item quantity="other">%d abonnés</item>
     </plurals>
+    <plurals name="user_friends">
+        <item quantity="one">%d ami</item>
+        <item quantity="many">%d amis</item>
+        <item quantity="other">%d amis</item>
+    </plurals>
+    <!-- SOC-11 : amis et demandes d'ami (issue #122). -->
+    <string name="friend_add">Ajouter comme ami</string>
+    <string name="friend_accept">Accepter comme ami</string>
+    <string name="friend_sent">Demande envoyée</string>
+    <string name="friend_friends">Amis</string>
+    <string name="friend_end_title">Retirer l\'amitié ?</string>
+    <string name="friend_end_text">%1$s ne verra plus vos fiches pour les amis, ni vous les siennes. Vous continuez à vous suivre l\'un l\'autre.</string>
+    <string name="friend_end_action">Retirer l\'amitié</string>
+    <string name="friend_requests_title">Demandes d\'ami</string>
+    <string name="friend_requests_empty">Aucune demande d\'ami.</string>
+    <string name="friend_accept_request">Accepter</string>
+    <string name="friend_decline">Refuser</string>
     <plurals name="user_following">
         <item quantity="one">%d abonnement</item>
         <item quantity="many">%d abonnements</item>
@@ -300,7 +318,7 @@
     <string name="action_more">Plus d’options</string>
     <string name="block_pseudo">Bloquer %1$s</string>
     <string name="recommend_title">Recommander « %1$s »</string>
-    <string name="recommend_no_friends">Vous ne pouvez recommander une œuvre qu’aux personnes que vous suivez et qui vous suivent en retour.</string>
+    <string name="recommend_no_friends">Vous ne pouvez recommander une œuvre qu\'à vos amis. Ajoutez-les depuis leur page.</string>
     <string name="recommend_message">Message (facultatif)</string>
     <string name="recommend_already">Déjà recommandé</string>
     <plurals name="recommend_sent">
