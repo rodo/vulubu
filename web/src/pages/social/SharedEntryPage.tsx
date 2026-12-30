@@ -1,0 +1,45 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { ApiError } from '../../api/client'
+import { useApiClient } from '../../entries/context'
+import { errorMessage } from '../../errors'
+import { fetchSharedEntry } from '../../social/api'
+import { ShareButton } from '../../social/ShareButton'
+import { SharedEntryCard } from '../../social/SharedEntryCard'
+
+/**
+ * Screen 11: someone's entry, opened from a list or a shared link. A hidden or deleted entry
+ * gives the same 404 as a missing one, and the same message.
+ */
+export function SharedEntryPage() {
+  const { id = '' } = useParams()
+  const { t } = useTranslation()
+  const client = useApiClient()
+  const entry = useQuery({
+    queryKey: ['shared-entry', id],
+    queryFn: () => fetchSharedEntry(client, id),
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
+  })
+  if (entry.isPending) return <p role="status">{t('common.loading')}</p>
+  if (entry.isError) {
+    const missing = entry.error instanceof ApiError && entry.error.status === 404
+    return (
+      <section>
+        <h1>{missing ? t('social.shared.notFound') : errorMessage(entry.error, t)}</h1>
+        <Link to="/feed">{t('social.feed.title')}</Link>
+      </section>
+    )
+  }
+  const { work, author } = entry.data
+  return (
+    <section className="shared-page">
+      <h1>{t('social.shared.title', { pseudo: author.pseudo, title: work.title })}</h1>
+      <SharedEntryCard entry={entry.data} />
+      <p className="inline">
+        <Link to={`/works/${work.id}`}>{t('social.work.open')}</Link>
+        <ShareButton path={`/shared/${entry.data.id}`} title={work.title} />
+      </p>
+    </section>
+  )
+}

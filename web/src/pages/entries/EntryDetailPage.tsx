@@ -98,6 +98,9 @@ function EntryDetail({ entry }: { entry: Entry }) {
                 .join(' · ')}
             </p>
           )}
+          <p>
+            <Link to={`/works/${entry.work.id}`}>{t('social.work.open')}</Link>
+          </p>
           {online && missingBookFields(entry).length > 0 && (
             <p>
               <Link to={`/entries/${entry.id}/book`}>{t('fill.link')}</Link>
