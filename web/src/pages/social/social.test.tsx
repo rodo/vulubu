@@ -45,6 +45,9 @@ function profile(patch: Partial<PublicProfile> = {}): PublicProfile {
     following_count: 2,
     entry_counts: { book: 3, film: 1, series: 0, video: 0 },
     is_blocked: false,
+    friends_count: 0,
+    is_friend: false,
+    friend_request: 'none',
     ...patch,
   }
 }
@@ -63,7 +66,7 @@ function serve(entries: Entry[] = []) {
       }),
     ),
     http.get(`${API}/me/`, () =>
-      HttpResponse.json({ pseudo: 'moi', default_visibility: 'followers' }),
+      HttpResponse.json({ pseudo: 'moi', default_visibility: 'friends' }),
     ),
   )
 }
@@ -196,10 +199,13 @@ describe('Social pages', () => {
           work_id: 'w-1',
           status: 'planned',
           finished_on: null,
-          visibility: 'followers',
+          visibility: 'friends',
         }),
       ])
-      expect(screen.getByRole('status')).toHaveTextContent('Added to your list: Les Misérables.')
+      // The list shows the entry as soon as it is saved, the message a moment later.
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Added to your list: Les Misérables.',
+      )
       const edit = screen.getByRole('link', { name: 'Edit' })
       expect(inList.getAttribute('href')).toMatch(/^\/entries\/[0-9a-f-]{36}$/)
       expect(edit).toHaveAttribute('href', `${inList.getAttribute('href')}/edit`)

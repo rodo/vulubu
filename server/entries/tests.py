@@ -63,7 +63,7 @@ class EntryConstraintTests(TestCase):
         self.assert_refused(book, rating_objective=6)
         self.assert_refused(book, rating_personal=-1)
         self.assert_refused(book, status='paused')
-        self.assert_refused(book, visibility='friends')
+        self.assert_refused(book, visibility='followers')
         self.assert_refused(book, review='x' * 5001)
         self.assert_refused(book, quote='x' * 501)
         self.assert_refused(series, seasons_watched=[0, 1])
@@ -136,10 +136,10 @@ class PutEntryTests(EntryApiTestCase):
         self.assertEqual(Entry.objects.count(), 1)
 
     def test_visibility_defaults_to_the_profile_then_is_kept(self):
-        self.user.profile.default_visibility = 'followers'
+        self.user.profile.default_visibility = 'friends'
         self.user.profile.save()
         work, entry_id = make_work(), uuid.uuid4()
-        self.assertEqual(self.put(entry_id, body(work), expected=201).json()['visibility'], 'followers')
+        self.assertEqual(self.put(entry_id, body(work), expected=201).json()['visibility'], 'friends')
         self.put(entry_id, body(work, visibility='public'), expected=200)
         self.assertEqual(self.put(entry_id, body(work), expected=200).json()['visibility'], 'public')
 
@@ -167,7 +167,7 @@ class PutEntryTests(EntryApiTestCase):
         tomorrow2 = timezone.localdate() + timedelta(days=2)
         cases = [{'rating_objective': 6}, {'rating_personal': -1}, {'finished_on': str(tomorrow2)},
                  {'status': 'planned'},  # still to watch, with an end date
-                 {'status': 'paused'}, {'visibility': 'friends'}, {'review': 'x' * 5001},
+                 {'status': 'paused'}, {'visibility': 'followers'}, {'review': 'x' * 5001},
                  {'work_id': str(uuid.uuid4())}, {'unknown_field': 1}, {'tags': ['x' * 51]}]
         for extra in cases:
             with self.subTest(**{k: str(v)[:20] for k, v in extra.items()}):
@@ -263,7 +263,7 @@ class WorkStatsTests(EntryApiTestCase):
     def test_averages_count_only_shared_entries(self):
         work = make_work('film')
         self.put(uuid.uuid4(), body(work, rating_objective=5, rating_personal=1, visibility='public'), expected=201)
-        self.put(uuid.uuid4(), body(work, rating_objective=3, rating_personal=4, visibility='followers'),
+        self.put(uuid.uuid4(), body(work, rating_objective=3, rating_personal=4, visibility='friends'),
                  expected=201)
         self.put(uuid.uuid4(), body(work, rating_objective=0, rating_personal=0, visibility='private'), expected=201)
         deleted = uuid.uuid4()

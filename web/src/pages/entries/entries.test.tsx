@@ -45,7 +45,7 @@ const read = makeEntry(
     review: 'Long, but <b>so</b> good.',
     shared_note: 'A must.',
     tags: ['classic'],
-    visibility: 'followers',
+    visibility: 'friends',
     top_rank: 1,
   },
   book,
@@ -108,7 +108,7 @@ describe('My entries', () => {
     expect(screen.getByText('Visible to you only.')).toBeInTheDocument()
     expect(screen.getByText('Long, but <b>so</b> good.')).toBeInTheDocument() // never HTML
     expect(screen.getByText('Novel · Gallimard · Folio')).toBeInTheDocument()
-    expect(screen.getByText('Followers')).toBeInTheDocument()
+    expect(screen.getByText('Friends')).toBeInTheDocument()
     const shop = screen.getByRole('link', { name: 'Place des Libraires' })
     expect(shop).toHaveAttribute('href', 'https://www.placedeslibraires.fr/livre/9782070360246')
     expect(shop).toHaveAttribute('target', '_blank')
@@ -147,7 +147,7 @@ describe('My entries', () => {
       review: 'Long, but <b>so</b> good.',
       shared_note: 'A must.',
       quote: '',
-      visibility: 'followers',
+      visibility: 'friends',
       tags: ['classic', 'Hugo'],
       top_rank: 1,
       book_format: 'audio',

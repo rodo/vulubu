@@ -23,7 +23,7 @@ class AdminStatsTests(VulubuTestCase):
         Artwork.objects.create(work=book, kind='cover', status='ok', provider='openlibrary', image='a.webp',
                                thumbnail='a-t.webp')
         Artwork.objects.create(work=film, kind='poster', status='error')
-        for work, visibility in [(book, 'public'), (book, 'private'), (film, 'followers')]:
+        for work, visibility in [(book, 'public'), (book, 'private'), (film, 'friends')]:
             Entry.objects.create(id=uuid.uuid4(), user=self.user, work=work, work_type=work.type,
                                  status='finished', finished_on=date(2026, 1, 1), rating_objective=3, rating_personal=3,
                                  visibility=visibility)
@@ -41,7 +41,7 @@ class AdminStatsTests(VulubuTestCase):
         data = services.compute('7d')
         self.assertEqual(data['users'], {'total': 2, 'new': 2, 'active': 0})
         self.assertEqual(data['entries']['total'], {'book': 2, 'film': 1, 'series': 0, 'video': 0, 'show': 0})
-        self.assertEqual(data['entries']['by_visibility'], {'private': 1, 'followers': 1, 'public': 1})
+        self.assertEqual(data['entries']['by_visibility'], {'private': 1, 'friends': 1, 'public': 1})
         self.assertEqual(len(data['entries']['series']), 7)
         self.assertEqual(data['entries']['series'][-1], {'date': timezone.localdate().isoformat(), 'book': 2, 'film': 1,
                                                           'series': 0, 'video': 0, 'show': 0})
@@ -138,7 +138,7 @@ class AdminLot4Tests(VulubuTestCase):
         for user in (a, b, c):
             self.finished(user, self.ubik, 2, visibility='private')
         self.finished(a, self.dune, 5)
-        self.finished(b, self.dune, 4, visibility='followers')
+        self.finished(b, self.dune, 4, visibility='friends')
         self.finished(c, self.alien, 5, when=self.today.replace(year=self.today.year - 2))  # out of the period
         top = services.compute('30d')['top_works']
         self.assertEqual([(r['title'], r['count']) for r in top['book']['most_finished']], [('Ubik', 3), ('Dune', 2)])

@@ -2,13 +2,26 @@ from django.contrib import admin
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Block, Follow, Recommendation, Report
+from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report
 
 
 @admin.register(Follow)
 class FollowAdmin(admin.ModelAdmin):
     list_display = ['follower', 'followed', 'created_at']
     raw_id_fields = ['follower', 'followed']
+
+
+@admin.register(Friendship)
+class FriendshipAdmin(admin.ModelAdmin):
+    list_display = ['user_a', 'user_b', 'created_at']
+    raw_id_fields = ['user_a', 'user_b']
+
+
+@admin.register(FriendRequest)
+class FriendRequestAdmin(admin.ModelAdmin):
+    list_display = ['sender', 'recipient', 'status', 'created_at', 'answered_at']
+    list_filter = ['status']
+    raw_id_fields = ['sender', 'recipient']
 
 
 @admin.register(Block)

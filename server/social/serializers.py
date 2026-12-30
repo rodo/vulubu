@@ -7,7 +7,7 @@ from catalog.serializers import WorkSerializer
 from entries.models import Entry
 from vulubu.images import media_url
 
-from .models import Recommendation, Report
+from .models import FriendRequest, Recommendation, Report
 
 
 class AuthorSerializer(serializers.Serializer):
@@ -76,14 +76,25 @@ class PublicProfileSerializer(UserSummarySerializer):
 
     date_joined = serializers.DateTimeField(source='user.date_joined')
     is_me = serializers.SerializerMethodField()
+    friends_count = serializers.IntegerField()
     followers_count = serializers.IntegerField()
     following_count = serializers.IntegerField()
     entry_counts = EntryCountsSerializer()
     is_blocked = serializers.SerializerMethodField(help_text='I blocked this account (SOC-8)')
+    is_friend = serializers.SerializerMethodField(help_text='we are friends (SOC-11)')
+    friend_request = serializers.SerializerMethodField(
+        help_text='a pending friend request between us: mine (`sent`), theirs (`received`), or `none`')
 
     class Meta(UserSummarySerializer.Meta):
-        fields = [*UserSummarySerializer.Meta.fields, 'date_joined', 'is_me', 'followers_count', 'following_count',
-                  'entry_counts', 'is_blocked']
+        fields = [*UserSummarySerializer.Meta.fields, 'date_joined', 'is_me', 'friends_count', 'followers_count',
+                  'following_count', 'entry_counts', 'is_blocked', 'is_friend', 'friend_request']
+
+    def get_is_friend(self, profile) -> bool:
+        return profile.user_id in self.context.get('friend_ids', set())
+
+    @extend_schema_field(serializers.ChoiceField(choices=['none', 'sent', 'received']))
+    def get_friend_request(self, profile) -> str:
+        return self.context.get('friend_request', 'none')
 
     def get_is_blocked(self, profile) -> bool:
         return profile.user_id in self.context.get('blocked_ids', set())
@@ -111,7 +122,7 @@ class ReportSerializer(serializers.Serializer):
 
 
 class FriendSerializer(UserSummarySerializer):
-    """SOC-10: a mutual follow I can recommend a work to."""
+    """SOC-11: one of my friends; SOC-10: someone I can recommend a work to."""
 
     already_recommended = serializers.SerializerMethodField(
         help_text='a recommendation of this work from me is still pending for them')
@@ -121,6 +132,20 @@ class FriendSerializer(UserSummarySerializer):
 
     def get_already_recommended(self, profile) -> bool:
         return profile.user_id in self.context.get('pending_ids', set())
+
+
+class FriendRequestSerializer(serializers.ModelSerializer):
+    """SOC-11: a friend request I received."""
+
+    sender = serializers.SerializerMethodField()
+
+    class Meta:
+        model = FriendRequest
+        fields = ['id', 'sender', 'created_at']
+
+    @extend_schema_field(AuthorSerializer)
+    def get_sender(self, request):
+        return AuthorSerializer().to_representation(request.sender)
 
 
 class RecommendSerializer(serializers.Serializer):

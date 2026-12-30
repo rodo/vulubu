@@ -37,6 +37,9 @@ function profile(patch: Partial<PublicProfile> = {}): PublicProfile {
     following_count: 1,
     entry_counts: { book: 0, film: 0, series: 0, video: 0 },
     is_blocked: false,
+    friends_count: 0,
+    is_friend: false,
+    friend_request: 'none',
     ...patch,
   }
 }
@@ -55,7 +58,7 @@ function serve(entries: Entry[] = []) {
       }),
     ),
     http.get(`${API}/me/`, () =>
-      HttpResponse.json({ pseudo: 'moi', default_visibility: 'followers' }),
+      HttpResponse.json({ pseudo: 'moi', default_visibility: 'friends' }),
     ),
   )
 }

@@ -9,8 +9,8 @@ from django.utils import timezone
 from accounts.models import Profile
 from catalog.models import Work, WorkType, work_prefetch, work_related
 
-from .models import Block, Follow, Recommendation, Report
-from .visibility import blocks_between, visible_entries
+from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report
+from .visibility import are_friends, blocks_between, friendships_of, visible_entries
 
 ENTRY_RELATED = (*work_related('work__'), 'user__profile')
 
@@ -31,12 +31,16 @@ class NotReportable(Exception):
     """The entry does not exist, or the reporter cannot see it."""
 
 
-class NotMutual(Exception):
-    """Some recipients are not mutual follows (or a block stands between)."""
+class NotFriends(Exception):
+    """Some recipients are not my friends (SOC-11)."""
 
     def __init__(self, pseudos):
         super().__init__(pseudos)
         self.pseudos = pseudos
+
+
+class TooSoon(Exception):
+    """My last request to this user was declined less than FRIEND_REQUEST_RETRY_DAYS ago."""
 
 
 class DailyLimit(Exception):
@@ -75,12 +79,15 @@ def has_blocked(viewer, target) -> bool:
 
 
 def block(viewer, target) -> bool:
-    """SOC-8, idempotent: the follows end in both directions, in the same transaction."""
+    """SOC-8, idempotent: the follows, the friendship and the friend requests end in both
+    directions, in the same transaction."""
     if viewer.pk == target.pk:
         raise CannotTargetSelf()
     with transaction.atomic():
         _, created = Block.objects.get_or_create(blocker=viewer, blocked=target)
         Follow.objects.filter(Q(follower=viewer, followed=target) | Q(follower=target, followed=viewer)).delete()
+        friendships_of(viewer, target).delete()
+        FriendRequest.objects.filter(Q(sender=viewer, recipient=target) | Q(sender=target, recipient=viewer)).delete()
     return created
 
 
@@ -153,10 +160,15 @@ def profile_figures(viewer, profile) -> dict:
         **{t: Count('id', filter=Q(work_type=t)) for t in WorkType.values}
     )
     return {
+        'friends_count': _friends_count(profile.user),
         'followers_count': Follow.objects.filter(followed=profile.user).count(),
         'following_count': Follow.objects.filter(follower=profile.user).count(),
         'entry_counts': counts,
     }
+
+
+def _friends_count(user) -> int:
+    return Friendship.objects.filter(Q(user_a=user) | Q(user_b=user)).count()
 
 
 def search(viewer, query: str, limit: int = 20):
@@ -169,18 +181,108 @@ def search(viewer, query: str, limit: int = 20):
             .order_by('pseudo')[:limit])
 
 
-# ── Recommendations (SOC-10) ──────────────────────────────────────
+# ── Friends (SOC-11, decision 34) ─────────────────────────────────
 
-def mutual_follows(viewer):
-    """The active profiles I follow and who follow me back; a block ends both follows (SOC-8)."""
-    follows_me = Follow.objects.filter(follower=OuterRef('user_id'), followed=viewer)
+def friends(viewer):
+    """My friends' active profiles, by pseudo. A block ends a friendship (SOC-8); one made
+    another way (the admin) hides it all the same."""
+    mine = Friendship.objects.filter(Q(user_a=viewer, user_b=OuterRef('user_id'))
+                                     | Q(user_b=viewer, user_a=OuterRef('user_id')))
     return (Profile.objects.select_related('user')
-            .filter(user__is_active=True, user__followers__follower=viewer)
-            .filter(Exists(follows_me))
-            .exclude(user__in=Block.objects.filter(blocker=viewer).values('blocked'))
-            .exclude(user__in=Block.objects.filter(blocked=viewer).values('blocker'))
+            .filter(user__is_active=True).filter(Exists(mine))
+            .exclude(Exists(blocks_between(viewer, OuterRef('user_id'))))
             .order_by('pseudo'))
 
+
+def friend_ids(viewer, among) -> set[int]:
+    rows = Friendship.objects.filter(Q(user_a=viewer, user_b_id__in=among) | Q(user_b=viewer, user_a_id__in=among))
+    return {b if a == viewer.pk else a for a, b in rows.values_list('user_a_id', 'user_b_id')}
+
+
+def friend_request_state(viewer, other) -> str:
+    """For a profile: `sent` (pending, mine), `received` (pending, theirs) or `none`. A request I
+    declined, or one declined by the other, shows as `none` (a refusal is silent)."""
+    pending = FriendRequest.objects.filter(status=FriendRequest.State.PENDING)
+    if pending.filter(sender=viewer, recipient=other).exists():
+        return 'sent'
+    if pending.filter(sender=other, recipient=viewer).exists():
+        return 'received'
+    return 'none'
+
+
+def _befriend(one, other) -> None:
+    """Friends, and following each other (decision 34); the requests between them are answered."""
+    Friendship.objects.get_or_create(**Friendship.pair(one, other))
+    for follower, followed in ((one, other), (other, one)):
+        Follow.objects.get_or_create(follower=follower, followed=followed)
+    FriendRequest.objects.filter(Q(sender=one, recipient=other) | Q(sender=other, recipient=one)).delete()
+
+
+@transaction.atomic
+def ask_friend(viewer, target) -> str:
+    """Send a friend request, idempotent. If they already asked me, this accepts theirs.
+    Returns `friends` or `sent`."""
+    if viewer.pk == target.pk:
+        raise CannotFollowSelf()
+    if blocks_between(viewer, target).exists():
+        raise Blocked()
+    if are_friends(viewer, target):
+        return 'friends'
+    theirs = (FriendRequest.objects.select_for_update()
+              .filter(sender=target, recipient=viewer, status=FriendRequest.State.PENDING).first())
+    if theirs is not None:
+        _befriend(viewer, target)
+        return 'friends'
+    mine = FriendRequest.objects.select_for_update().filter(sender=viewer, recipient=target).first()
+    if mine is None:
+        try:
+            with transaction.atomic():
+                FriendRequest.objects.create(sender=viewer, recipient=target)
+        except IntegrityError:
+            pass  # sent at the same moment by another call
+        return 'sent'
+    if mine.status == FriendRequest.State.DECLINED:
+        retry = mine.answered_at + timedelta(days=settings.FRIEND_REQUEST_RETRY_DAYS)
+        if timezone.now() < retry:
+            raise TooSoon()
+        mine.status, mine.answered_at, mine.created_at = FriendRequest.State.PENDING, None, timezone.now()
+        mine.save(update_fields=['status', 'answered_at', 'created_at'])
+    return 'sent'
+
+
+def unfriend(viewer, target) -> None:
+    """Cancel my pending request, or end the friendship (follows stay). Silent for the other."""
+    with transaction.atomic():
+        friendships_of(viewer, target).delete()
+        FriendRequest.objects.filter(sender=viewer, recipient=target, status=FriendRequest.State.PENDING).delete()
+
+
+def friend_requests(viewer):
+    """Requests I received and have not answered, newest first; none from an inactive or blocked sender."""
+    blocked = Block.objects.filter(Q(blocker=viewer, blocked=OuterRef('sender_id'))
+                                   | Q(blocker=OuterRef('sender_id'), blocked=viewer))
+    return (FriendRequest.objects
+            .filter(recipient=viewer, status=FriendRequest.State.PENDING, sender__is_active=True)
+            .exclude(Exists(blocked))
+            .select_related('sender__profile')
+            .order_by('-created_at', '-id'))
+
+
+@transaction.atomic
+def answer_friend_request(viewer, request_id, accepted: bool) -> bool:
+    """Accept or decline a request I received. False if unknown (or no longer pending)."""
+    request = friend_requests(viewer).select_for_update(of=('self',)).filter(pk=request_id).first()
+    if request is None:
+        return False
+    if accepted:
+        _befriend(viewer, request.sender)
+    else:
+        request.status, request.answered_at = FriendRequest.State.DECLINED, timezone.now()
+        request.save(update_fields=['status', 'answered_at'])
+    return True
+
+
+# ── Recommendations (SOC-10) ──────────────────────────────────────
 
 def pending_recipient_ids(sender, work) -> set[int]:
     return set(Recommendation.objects.filter(sender=sender, work=work, status=Recommendation.State.PENDING)
@@ -189,25 +291,25 @@ def pending_recipient_ids(sender, work) -> set[int]:
 
 @transaction.atomic
 def recommend(sender, work, pseudos: list[str], message: str) -> int:
-    """Recommend `work` to mutual follows. Those who already have it pending from me are
-    skipped (and counted as sent); an unknown or non-mutual pseudo refuses the whole send,
+    """Recommend `work` to friends (SOC-11). Those who already have it pending from me are
+    skipped (and counted as sent); an unknown pseudo or someone not my friend refuses the whole send,
     and so does going over the daily cap. Returns the number of recipients."""
     wanted = {p.lower() for p in pseudos}
-    friends = {p.pseudo.lower(): p.user for p in mutual_follows(sender) if p.pseudo.lower() in wanted}
-    missing = sorted(p for p in pseudos if p.lower() not in friends)
+    recipients = {p.pseudo.lower(): p.user for p in friends(sender) if p.pseudo.lower() in wanted}
+    missing = sorted(p for p in pseudos if p.lower() not in recipients)
     if missing:
-        raise NotMutual(missing)
+        raise NotFriends(missing)
     # Locks my account row, so that two sends at once cannot both pass the cap.
     type(sender).objects.select_for_update().filter(pk=sender.pk).first()
     since = timezone.now() - timedelta(days=1)
     sent_today = Recommendation.objects.filter(sender=sender, created_at__gte=since).count()
     already = pending_recipient_ids(sender, work)
-    new = [user for user in friends.values() if user.pk not in already]
+    new = [user for user in recipients.values() if user.pk not in already]
     if sent_today + len(new) > settings.RECOMMENDATIONS_DAILY_LIMIT:
         raise DailyLimit()
     Recommendation.objects.bulk_create(
         [Recommendation(sender=sender, recipient=user, work=work, message=message) for user in new])
-    return len(friends)
+    return len(recipients)
 
 
 def inbox(viewer):

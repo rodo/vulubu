@@ -43,7 +43,7 @@ class RankingsTests(SocialTestCase):
     def test_best_rated_with_at_least_two_shared_entries(self):
         dune, solaris, lone = self.work, make_work('book', 'Solaris'), make_work('book', 'Seul')
         self.finished(self.alice, dune, 4, 5)
-        self.finished(self.bob, dune, 5, 2, visibility='followers')
+        self.finished(self.bob, dune, 5, 2, visibility='friends')
         self.finished(self.alice, solaris, 5, 4)
         self.finished(self.bob, solaris, 5, 4)
         self.finished(self.carol, lone, 5, 5)  # one entry: under the threshold

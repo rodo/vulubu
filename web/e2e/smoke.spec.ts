@@ -242,7 +242,7 @@ test('feed: open a work, see the community, add it to my list in one gesture', a
   }
   let put: unknown = null
   await page.route('**/api/v1/me/', (route) =>
-    route.fulfill({ json: { default_visibility: 'followers' } }),
+    route.fulfill({ json: { default_visibility: 'friends' } }),
   )
   await page.route('**/api/v1/feed/**', (route) =>
     route.fulfill({ json: { results: [shared], next: null } }),
@@ -279,7 +279,7 @@ test('feed: open a work, see the community, add it to my list in one gesture', a
   await expect(page.getByText(/Source: BnF/)).toBeVisible()
   await page.getByRole('button', { name: '+ To read' }).click()
   await expect(page.getByRole('link', { name: 'In your list: To read' })).toBeVisible()
-  expect(put).toMatchObject({ work_id: 'w3', status: 'planned', visibility: 'followers' })
+  expect(put).toMatchObject({ work_id: 'w3', status: 'planned', visibility: 'friends' })
 })
 
 test('client-side routes work on reload', async ({ page }) => {

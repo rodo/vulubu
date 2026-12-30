@@ -123,11 +123,11 @@
   },
   "visibility": {
     "private": "Privée",
-    "followers": "Abonnés",
+    "friends": "Amis",
     "public": "Publique",
     "hints": {
       "private": "Vous seul voyez cette fiche.",
-      "followers": "Les personnes qui vous suivent voient cette fiche.",
+      "friends": "Vos amis voient cette fiche.",
       "public": "Tout utilisateur connecté voit cette fiche."
     }
   },
