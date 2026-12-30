@@ -712,8 +712,12 @@ class FakeApi : VulubuApi {
 
     private fun answerFriend(id: Long, accept: Boolean): Response<Unit> {
         calls += "${if (accept) "accept-friend" else "decline-friend"}:$id"
+        // Retrofit returns an error Response<Unit> (it does not throw) for these calls.
         val request = friendRequests.firstOrNull { it.id == id }
-            ?: httpError(404, """{"detail":"Not found.","code":"not_found"}""")
+            ?: return Response.error(
+                404,
+                """{"detail":"Not found.","code":"not_found"}""".toResponseBody()
+            )
         friendRequests.remove(request)
         if (accept) becomeFriends(request.sender.pseudo)
         return Response.success(204, Unit)

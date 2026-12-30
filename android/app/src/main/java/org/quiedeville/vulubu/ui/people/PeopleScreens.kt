@@ -65,20 +65,31 @@ class PeopleViewModel(private val social: SocialRepository, val mode: PeopleMode
     private val _state = MutableStateFlow(PeopleState())
     val state: StateFlow<PeopleState> = _state
 
+    /** The friendship changes seen by the last load of my friends (SOC-11). */
+    private var friendshipsSeen = social.friendshipChanges.value
+
     init {
-        if (mode !=
-            PeopleMode.SEARCH
-        ) {
-            load {
-                when (mode) {
-                    PeopleMode.FOLLOWING -> social.following()
-                    PeopleMode.BLOCKED -> social.blocked()
-                    // SOC-11: a friendship is ended from their page (after a confirmation).
-                    PeopleMode.FRIENDS -> social.myFriends().map {
-                        UserSummary(it.pseudo, avatarUrl = it.avatarUrl)
-                    }
-                    else -> social.followers()
+        if (mode != PeopleMode.SEARCH) loadList()
+    }
+
+    /** Back from a friend's page, where the friendship may have ended: the list is read again. */
+    fun reloadIfChanged() {
+        if (mode == PeopleMode.FRIENDS && friendshipsSeen != social.friendshipChanges.value) {
+            loadList()
+        }
+    }
+
+    private fun loadList() {
+        friendshipsSeen = social.friendshipChanges.value
+        load {
+            when (mode) {
+                PeopleMode.FOLLOWING -> social.following()
+                PeopleMode.BLOCKED -> social.blocked()
+                // SOC-11: a friendship is ended from their page (after a confirmation).
+                PeopleMode.FRIENDS -> social.myFriends().map {
+                    UserSummary(it.pseudo, avatarUrl = it.avatarUrl)
                 }
+                else -> social.followers()
             }
         }
     }

@@ -97,15 +97,22 @@ class ProfileViewModel(private val social: SocialRepository, defaultVisibility: 
         stale = true
     }
 
-    /** Back on my profile: reload the counts if a people list may have changed them (#30). */
+    /** The friendship changes seen by the last load (SOC-11). */
+    private var friendshipsSeen = social.friendshipChanges.value
+
+    /**
+     * Back on my profile: reload the counts if a people list may have changed them (#30), or if
+     * a friendship changed since, wherever it was (a user page reached from the feed).
+     */
     fun refreshIfStale() {
-        if (stale) {
+        if (stale || friendshipsSeen != social.friendshipChanges.value) {
             stale = false
             refresh()
         }
     }
 
     fun refresh() = run {
+        friendshipsSeen = social.friendshipChanges.value
         val me = social.me()
         val profile = social.user(me.pseudo)
         _state.update {
