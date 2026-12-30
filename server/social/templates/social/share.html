@@ -6,8 +6,8 @@
   <meta property="og:title" content="« {{ work.title }} »{% if creators %} – {{ creators }}{% endif %}">
   <meta property="og:description" content="{% if link.shared_note %}{{ link.shared_note|truncatechars:200 }}{% else %}{% blocktranslate %}Shared by {{ pseudo }} on vulubu{% endblocktranslate %}{% endif %}">
   <meta property="og:url" content="{{ page_url }}">
-  {% if cover_url %}<meta property="og:image" content="{{ cover_url }}">{% endif %}
-  <meta name="twitter:card" content="{% if cover_url %}summary_large_image{% else %}summary{% endif %}">
+  {% if preview_url %}<meta property="og:image" content="{{ preview_url }}">{% endif %}
+  <meta name="twitter:card" content="summary">
 {% endblock %}
 {% block content %}
 <main>

@@ -134,6 +134,17 @@ class SharePageTests(SharingTestCase):
             self.assertIn(expected, html)
         self.assertNotIn('Mon avis privé', html)
 
+    def test_the_preview_image_is_the_thumbnail(self):
+        # Issue #127: WhatsApp and the others show a light image more readily than the full cover.
+        from catalog.models import Artwork
+
+        Artwork.objects.create(work=self.work, kind='cover', status='ok', provider='openlibrary',
+                               image='artwork/dune.webp', thumbnail='artwork/dune-200.webp')
+        html = self.page(self.token_of(self.share()))
+        self.assertIn('<meta property="og:image" content="https://vulubu.test/media/artwork/dune-200.webp">', html)
+        self.assertIn('<img src="https://vulubu.test/media/artwork/dune.webp"', html)
+        self.assertIn('<meta name="twitter:card" content="summary">', html)
+
     def test_in_french(self):
         html = self.page(self.token_of(self.share()), lang='fr')
         self.assertIn('lang="fr"', html)

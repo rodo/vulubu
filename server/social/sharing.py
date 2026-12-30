@@ -54,6 +54,9 @@ def page_context(link) -> dict:
         'creators': ', '.join(creators_of(work)),
         'publisher': getattr(details, 'publisher', None) if work.type == WorkType.BOOK else None,
         'cover_url': artwork.get('url') if artwork.get('status') == 'ok' else None,
+        # Issue #127: the preview of messaging apps (WhatsApp…) takes the light thumbnail
+        # (ARTWORK_THUMBNAIL_WIDTH, 200 px), more likely to be shown than the full cover.
+        'preview_url': (artwork.get('thumbnail_url') or artwork.get('url')) if artwork.get('status') == 'ok' else None,
         'rating': rating,
         'stars': None if rating is None else '★' * rating + '☆' * (STARS - rating),
         'video_url': getattr(details, 'url', None) if work.type == WorkType.VIDEO else None,

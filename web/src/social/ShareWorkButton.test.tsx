@@ -118,6 +118,52 @@ describe('Share a work outside vulubu (SOC-12)', () => {
     )
   })
 
+  it('offers WhatsApp next to Copy where there is no share sheet (issue #127)', async () => {
+    const tab = { opener: {} as unknown, location: { href: 'about:blank' } }
+    const open = vi.fn().mockReturnValue(tab)
+    vi.stubGlobal('open', open)
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    const user = userEvent.setup()
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('button', { name: 'WhatsApp' }))
+    expect(open).toHaveBeenCalledWith('about:blank', '_blank') // during the tap: no pop-up block
+    await waitFor(() =>
+      expect(tab.location.href).toBe(
+        'https://wa.me/?text=' +
+          encodeURIComponent(`« Dune » by Frank Herbert (Chilton, 1965)\n${LINK}`),
+      ),
+    )
+    expect(tab.opener).toBeNull()
+    expect(screen.getByRole('button', { name: 'Copy message' })).toBeInTheDocument()
+  })
+
+  it('copies the message when the WhatsApp tab is blocked', async () => {
+    vi.stubGlobal('open', vi.fn().mockReturnValue(null))
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('button', { name: 'WhatsApp' }))
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(`« Dune » by Frank Herbert (Chilton, 1965)\n${LINK}`),
+    )
+  })
+
+  it('no WhatsApp button when the share sheet exists: it lists WhatsApp itself', async () => {
+    Object.defineProperty(navigator, 'share', { value: vi.fn(), configurable: true })
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    renderApp('/entries/e-book')
+    await screen.findByRole('button', { name: 'Share' })
+    expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull()
+  })
+
   it('closing the sheet changes nothing', async () => {
     const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'))
     Object.defineProperty(navigator, 'share', { value: share, configurable: true })

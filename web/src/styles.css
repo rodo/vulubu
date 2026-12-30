@@ -921,6 +921,13 @@ button.result .artwork {
   gap: 0.25rem;
 }
 
+/* Issue #127: "Copy message" and the share URL of each network, side by side. */
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* SOC-12: the message to copy by hand when nothing else could share or copy it. */
 .share-manual {
   display: flex;
