@@ -1,5 +1,6 @@
 package org.quiedeville.vulubu.testing
 
+import java.io.IOException
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -37,6 +38,7 @@ import org.quiedeville.vulubu.core.api.RecommendationDto
 import org.quiedeville.vulubu.core.api.RefreshRequest
 import org.quiedeville.vulubu.core.api.RegisterRequest
 import org.quiedeville.vulubu.core.api.ReportRequest
+import org.quiedeville.vulubu.core.api.ShareLinkDto
 import org.quiedeville.vulubu.core.api.SharedEntryDto
 import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.ShowDetailsFill
@@ -635,6 +637,15 @@ class FakeApi : VulubuApi {
         recommended += body
         body.recipients.forEach { pendingFromMe += it to body.workId }
         return RecommendResult(body.recipients.size)
+    }
+
+    /** SOC-12: entries whose share fails (offline, not on the server yet). */
+    var shareFails = false
+
+    override suspend fun shareEntry(id: String): ShareLinkDto {
+        calls += "share:$id"
+        if (shareFails) throw IOException("offline")
+        return ShareLinkDto("https://vulubu.test/s/Ab3dEf7h/", "2027-01-29T00:00:00Z")
     }
 
     override suspend fun recommendations(): List<RecommendationDto> {

@@ -58,6 +58,7 @@ import org.quiedeville.vulubu.ui.entries.EntryListViewModel
 import org.quiedeville.vulubu.ui.entry.EntryDetailScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
+import org.quiedeville.vulubu.ui.entry.ShareWork
 import org.quiedeville.vulubu.ui.feed.FeedScreen
 import org.quiedeville.vulubu.ui.feed.FeedViewModel
 import org.quiedeville.vulubu.ui.people.PeopleMode
@@ -784,6 +785,7 @@ private fun AppNavHost(
             val id = entry.arguments?.getString("id").orEmpty()
             val item by container.entries.observe(id).collectAsState(initial = null)
             val scope = rememberCoroutineScope()
+            val context = LocalContext.current
             val shownWork = item?.work?.id
             val performances by remember(shownWork) {
                 shownWork?.let(container.shows::observePerformances)
@@ -815,6 +817,22 @@ private fun AppNavHost(
                 onWork = { navController.navigate(Routes.work(it)) },
                 onRecommend = { workId, title ->
                     navController.navigate(Routes.recommend(workId, title))
+                },
+                onShare = {
+                    val shown = item ?: return@EntryDetailScreen
+                    scope.launch {
+                        // SOC-12: a public link only for an entry the server knows; offline or
+                        // refused, the message goes without it.
+                        val url = shown.entry.updatedAt?.let {
+                            container.social.shareLink(shown.entry.id)
+                        }
+                        val text = ShareWork.text(context, shown.work, url)
+                        context.startActivity(ShareWork.intent(context, text, shown.work.title))
+                        if (url == null) {
+                            Toast.makeText(context, R.string.share_work_no_link, Toast.LENGTH_LONG)
+                                .show()
+                        }
+                    }
                 },
                 onCompleteBook = { navController.navigate(Routes.bookDetails(it)) },
                 performances = performances,
