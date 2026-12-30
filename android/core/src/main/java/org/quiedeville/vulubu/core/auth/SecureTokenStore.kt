@@ -29,7 +29,12 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
 
     /** Visibility of a new entry: the profile's default (private by default). */
     var defaultVisibility: String
-        get() = prefs.getString(KEY_VISIBILITY, "private") ?: "private"
+        // "followers" was stored before decision 34: the same level, now "friends".
+        get() = when (val stored = prefs.getString(KEY_VISIBILITY, null)) {
+            null -> "private"
+            "followers" -> "friends"
+            else -> stored
+        }
         set(value) = prefs.edit { putString(KEY_VISIBILITY, value) }
 
     override fun save(tokens: TokenPair) {

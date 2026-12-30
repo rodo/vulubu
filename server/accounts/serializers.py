@@ -5,6 +5,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from vulubu.images import media_url
 
+from .fields import VisibilityField
 from .models import PSEUDO_REGEX, Language, Profile, User
 from .services import normalize_email
 
@@ -82,6 +83,7 @@ class MeSerializer(serializers.ModelSerializer):
     is_staff = serializers.BooleanField(source='user.is_staff', read_only=True)
     has_password = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
+    default_visibility = VisibilityField(required=False)
 
     class Meta:
         model = Profile

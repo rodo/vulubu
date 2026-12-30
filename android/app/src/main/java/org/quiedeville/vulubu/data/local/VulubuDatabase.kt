@@ -6,6 +6,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -17,13 +19,14 @@ import androidx.room.TypeConverters
         VenueEntity::class,
         PerformanceEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
     // 3: top_rank, my order in my top (CLA-3).
     // 4: shared_note, the text others see of a shared entry (decision 20).
     // 5: shows (issue #78): venue and performance tables, entry.performance_id.
     // 6: work.synopsis, for a show typed offline (issue #79).
+    // 7: visibility "followers" renamed "friends" (decision 34), see MIGRATION_6_7.
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -50,6 +53,18 @@ abstract class VulubuDatabase : RoomDatabase() {
         const val NAME = "vulubu.db"
 
         fun build(context: Context): VulubuDatabase =
-            Room.databaseBuilder(context, VulubuDatabase::class.java, NAME).build()
+            Room.databaseBuilder(context, VulubuDatabase::class.java, NAME)
+                .addMigrations(MIGRATION_6_7)
+                .build()
+
+        /**
+         * Decision 34: the server renamed "followers" to "friends" and refuses the old value, so
+         * an entry still waiting with it would never sync. Same level, same meaning.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE entry SET visibility = 'friends' WHERE visibility = 'followers'")
+            }
+        }
     }
 }

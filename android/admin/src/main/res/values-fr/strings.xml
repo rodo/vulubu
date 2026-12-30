@@ -40,7 +40,7 @@
     <string name="top_rating">Objective</string>
     <string name="entries_by_visibility">Fiches par visibilité</string>
     <string name="visibility_private">Privées</string>
-    <string name="visibility_followers">Abonnés</string>
+    <string name="visibility_friends">Amis</string>
     <string name="visibility_public">Publiques</string>
     <string name="logins_by_android">Connexions par version d\'Android</string>
     <string name="logins_by_app">Connexions par version de l\'app</string>

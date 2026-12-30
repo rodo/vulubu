@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
-from accounts.models import Visibility
+from accounts.fields import VisibilityField
 from catalog.models import DETAILS_RELATED_NAME, Performance, Work, WorkType
 from catalog.serializers import StrictSerializerMixin, WorkSerializer
 
@@ -51,7 +51,7 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
     shared_note = serializers.CharField(max_length=5000, allow_blank=True, required=False, default='',
                                         trim_whitespace=False)
     quote = serializers.CharField(max_length=500, allow_blank=True, required=False, default='')
-    visibility = serializers.ChoiceField(choices=Visibility.choices, required=False)
+    visibility = VisibilityField(required=False)
     book_format = serializers.ChoiceField(choices=BookFormat.choices, allow_null=True, required=False)
     medium = serializers.ChoiceField(choices=Medium.choices, allow_null=True, required=False)
     language_version = serializers.ChoiceField(choices=LanguageVersion.choices, allow_null=True, required=False)
