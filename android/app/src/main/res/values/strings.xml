@@ -30,6 +30,8 @@
     <string name="entries_empty">No entry yet. Tap + to add the last book, film or series you finished.</string>
     <string name="entries_none_match">No entry matches these filters.</string>
     <string name="entries_title">My entries</string>
+    <!-- Issue #96: accessibility label of a long press on a type button. -->
+    <string name="entries_type_only">Show this type only, or all types again</string>
     <string name="error_network">No network connection. Try again later.</string>
     <string name="error_unknown">Something went wrong. Try again later.</string>
     <string name="field_author">Author</string>

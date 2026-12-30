@@ -29,6 +29,8 @@
     <string name="entries_empty">Aucune fiche pour l\'instant. Touchez + pour ajouter le dernier livre, film ou série que vous avez fini.</string>
     <string name="entries_none_match">Aucune fiche ne correspond à ces filtres.</string>
     <string name="entries_title">Mes fiches</string>
+    <!-- Issue #96 : libellé d'accessibilité de l'appui long sur un bouton de type. -->
+    <string name="entries_type_only">N\'afficher que ce type, ou de nouveau tous les types</string>
     <string name="error_network">Pas de connexion réseau. Réessayez plus tard.</string>
     <string name="error_unknown">Une erreur est survenue. Réessayez plus tard.</string>
     <string name="field_author">Auteurice</string>

@@ -15,9 +15,12 @@ import org.quiedeville.vulubu.data.local.EntryWithWork
 
 enum class EntrySort { DATE, RATING_OBJECTIVE, RATING_PERSONAL, TITLE, PERSON }
 
-/** CLA-1 and CLA-2: type tab, sort and filters of "My entries", applied locally. */
+/**
+ * CLA-1 and CLA-2: pressed types, sort and filters of "My entries", applied locally.
+ * [types] is never empty (issue #96): all of them is the old "All".
+ */
 data class EntryQuery(
-    val type: WorkType? = null,
+    val types: Set<WorkType> = ALL_TYPES,
     val sort: EntrySort = EntrySort.DATE,
     val year: Int? = null,
     val tag: String? = null,
@@ -27,6 +30,31 @@ data class EntryQuery(
     /** Issue #24: books of this form only. */
     val bookKind: BookKind? = null
 ) {
+    init {
+        require(types.isNotEmpty()) { "at least one type is pressed" }
+    }
+
+    /** The only type pressed, or null when several are: "+" and the status labels follow it. */
+    val singleType: WorkType? get() = types.singleOrNull()
+
+    /** Issue #24: the book form filter is offered as soon as books are in the list. */
+    val showsBooks: Boolean get() = WorkType.BOOK in types
+
+    /** A tap on a type button: pressed ↔ released, except the last pressed one (issue #96). */
+    fun toggle(type: WorkType): EntryQuery = when {
+        type !in types -> withTypes(types + type)
+        types.size == 1 -> this
+        else -> withTypes(types - type)
+    }
+
+    /** A long press: this type alone, or all of them again when it is already alone. */
+    fun only(type: WorkType): EntryQuery =
+        withTypes(if (types == setOf(type)) ALL_TYPES else setOf(type))
+
+    /** A form filter only makes sense with books in the list. */
+    private fun withTypes(next: Set<WorkType>) =
+        copy(types = next, bookKind = bookKind.takeIf { WorkType.BOOK in next })
+
     val filterCount: Int
         get() = listOf(
             year != null,
@@ -46,7 +74,7 @@ data class EntryQuery(
         val collator = Collator.getInstance(locale).apply { strength = Collator.PRIMARY }
         val filtered = entries.filter { item ->
             val e = item.entry
-            (type == null || e.workType == type.apiValue) &&
+            types.any { it.apiValue == e.workType } &&
                 (year == null || e.finishedOn?.startsWith("$year-") == true) &&
                 (tag == null || item.tags.any { it.key == tag.lowercase() }) &&
                 (status == null || e.status == status.apiValue) &&
@@ -117,3 +145,5 @@ data class EntryQuery(
             ?: ""
     }
 }
+
+val ALL_TYPES: Set<WorkType> = WorkType.entries.toSet()

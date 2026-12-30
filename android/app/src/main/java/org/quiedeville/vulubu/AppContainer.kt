@@ -20,6 +20,7 @@ import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.sync.ArtworkStore
 import org.quiedeville.vulubu.sync.SyncScheduler
 import org.quiedeville.vulubu.sync.Syncer
+import org.quiedeville.vulubu.ui.entries.EntryTypesStore
 
 /**
  * Hand-made dependency container: one per process. The tests build one with
@@ -75,6 +76,12 @@ class AppContainer(
     val entries by lazy { EntryRepository(db) { requestSync() } }
     val catalog by lazy { CatalogRepository(this.api, db) }
     val shows by lazy { ShowRepository(this.api, db) { requestSync() } }
+
+    /** Issue #96: the type buttons pressed in "My entries", kept on the phone. */
+    val entryTypes by lazy {
+        EntryTypesStore(appContext.getSharedPreferences(EntryTypesStore.FILE, Context.MODE_PRIVATE))
+    }
+
     val social by lazy {
         SocialRepository(this.api, tokens) {
             sched.cancel()

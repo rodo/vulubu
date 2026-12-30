@@ -21,9 +21,11 @@ data class EntryListState(
 
 class EntryListViewModel(
     private val entries: EntryRepository,
-    private val requestSync: () -> Unit
+    private val requestSync: () -> Unit,
+    /** Issue #96: the pressed type buttons, kept on the phone; none in some tests. */
+    private val types: EntryTypesStore? = null
 ) : ViewModel() {
-    private val query = MutableStateFlow(EntryQuery())
+    private val query = MutableStateFlow(EntryQuery(types = types?.load() ?: ALL_TYPES))
 
     val state: StateFlow<EntryListState> = combine(
         entries.observeAll(),
@@ -35,7 +37,10 @@ class EntryListViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EntryListState())
 
     fun update(transform: (EntryQuery) -> EntryQuery) {
-        query.value = transform(query.value)
+        val before = query.value
+        val after = transform(before)
+        query.value = after
+        if (after.types != before.types) types?.save(after.types)
     }
 
     fun refresh() = requestSync()

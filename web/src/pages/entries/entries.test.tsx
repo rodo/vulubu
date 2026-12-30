@@ -59,7 +59,7 @@ describe('My entries', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('lists my entries, newest first, with type tabs and status filters', async () => {
+  it('lists my entries, newest first, with type buttons and status filters', async () => {
     serve([read, watching])
     const user = userEvent.setup()
     renderApp('/')
@@ -75,15 +75,60 @@ describe('My entries', () => {
     // Never "not rated" for 0: two rows, the personal one empty.
     expect(screen.getByRole('img', { name: 'Personal rating: 0 out of 5' })).toBeInTheDocument()
 
-    const tabs = within(screen.getByRole('navigation', { name: 'Type' }))
+    // Issue #96: one button per type, all of them pressed the first time, no "All".
+    const types = within(screen.getByRole('group', { name: 'Type' }))
     const statuses = within(screen.getByRole('group', { name: 'Status' }))
-    await user.click(tabs.getByRole('button', { name: 'Books' }))
+    expect(types.queryByRole('button', { name: 'All' })).toBeNull()
+    for (const name of ['Books', 'Films', 'Series', 'Videos']) {
+      expect(types.getByRole('button', { name, pressed: true })).toBeInTheDocument()
+    }
+    expect(statuses.getByRole('button', { name: 'Finished' })).toBeInTheDocument() // neutral
+    for (const name of ['Films', 'Series', 'Videos']) {
+      await user.click(types.getByRole('button', { name }))
+    }
     expect(screen.getByText('1 entry')).toBeInTheDocument()
     expect(statuses.getByRole('button', { name: 'Read' })).toBeInTheDocument() // the book labels
-    await user.click(tabs.getByRole('button', { name: 'All' }))
+    // The last pressed button cannot be released.
+    await user.click(types.getByRole('button', { name: 'Books' }))
+    expect(types.getByRole('button', { name: 'Books', pressed: true })).toBeInTheDocument()
+    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book')
+    await user.click(types.getByRole('button', { name: 'Series' }))
+    await user.click(types.getByRole('button', { name: 'Books' }))
+    expect(screen.queryByRole('link', { name: /Les Misérables/ })).toBeNull()
+    await user.click(types.getByRole('button', { name: 'Books' }))
     await user.click(statuses.getByRole('button', { name: 'In progress' }))
     expect(screen.queryByRole('link', { name: /Les Misérables/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Twin Peaks/ })).toBeInTheDocument()
+  })
+
+  it('keeps the pressed types in this browser, and a long press keeps one type alone', async () => {
+    localStorage.setItem('vulubu.entryTypes', 'series')
+    serve([read, watching])
+    const user = userEvent.setup()
+    renderApp('/')
+    await screen.findByRole('link', { name: /Twin Peaks/ })
+    expect(screen.queryByRole('link', { name: /Les Misérables/ })).toBeNull()
+    const types = within(screen.getByRole('group', { name: 'Type' }))
+    expect(types.getByRole('button', { name: 'Books', pressed: false })).toBeInTheDocument()
+    // Long press on Series, alone already: all of them again.
+    await user.pointer({
+      keys: '[MouseLeft>]',
+      target: types.getByRole('button', { name: 'Series' }),
+    })
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await user.pointer({ keys: '[/MouseLeft]' })
+    expect(await screen.findByRole('link', { name: /Les Misérables/ })).toBeInTheDocument()
+    expect(types.getByRole('button', { name: 'Series', pressed: true })).toBeInTheDocument()
+    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book,film,series,video')
+    // Long press on Books: Books alone.
+    await user.pointer({
+      keys: '[MouseLeft>]',
+      target: types.getByRole('button', { name: 'Books' }),
+    })
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await user.pointer({ keys: '[/MouseLeft]' })
+    expect(types.getByRole('button', { name: 'Series', pressed: false })).toBeInTheDocument()
+    expect(types.getByRole('button', { name: 'Books', pressed: true })).toBeInTheDocument()
   })
 
   it('draws an artwork when the work has none, never a broken image', async () => {

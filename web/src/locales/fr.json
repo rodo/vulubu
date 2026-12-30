@@ -168,6 +168,7 @@
   "entries": {
     "title": "Mes fiches",
     "typeFilter": "Type",
+    "typeOnly": "Appui long : ce type seul, ou de nouveau tous les types",
     "statusFilter": "Statut",
     "allStatuses": "Toutes",
     "types": {

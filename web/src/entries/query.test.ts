@@ -1,5 +1,18 @@
 import { makeEntry, makeWork } from '../test/fixtures'
-import { applyQuery, bookKindsOf, DEFAULT_QUERY, filterCount, tagsOf, yearsOf } from './query'
+import {
+  ALL_TYPES,
+  applyQuery,
+  bookKindsOf,
+  DEFAULT_QUERY,
+  filterCount,
+  loadTypes,
+  onlyType,
+  saveTypes,
+  singleType,
+  tagsOf,
+  toggleType,
+  yearsOf,
+} from './query'
 
 const ids = (entries: { id: string }[]) => entries.map((entry) => entry.id)
 
@@ -50,7 +63,7 @@ describe('My entries query (CLA-1, CLA-2)', () => {
   })
 
   it('filters by type and status', () => {
-    expect(ids(applyQuery(entries, { ...DEFAULT_QUERY, type: 'book' }, 'en'))).toEqual([
+    expect(ids(applyQuery(entries, { ...DEFAULT_QUERY, types: ['book'] }, 'en'))).toEqual([
       'new',
       'old',
     ])
@@ -106,5 +119,38 @@ describe('My entries query (CLA-1, CLA-2)', () => {
     expect(filterCount({ ...DEFAULT_QUERY, status: 'finished', year: 2024, minObjective: 3 })).toBe(
       2,
     )
+  })
+})
+
+describe('type buttons (issue #96)', () => {
+  it('toggles a type but never releases the last pressed one', () => {
+    const films = { ...DEFAULT_QUERY, types: ['film' as const] }
+    expect(toggleType(films, 'book').types).toEqual(['book', 'film'])
+    expect(toggleType(toggleType(films, 'book'), 'book').types).toEqual(['film'])
+    expect(toggleType(films, 'film')).toBe(films)
+    expect(singleType(films)).toBe('film')
+    expect(singleType(DEFAULT_QUERY)).toBeNull()
+  })
+
+  it('keeps a type alone on a long press, then presses them all again', () => {
+    const alone = onlyType(DEFAULT_QUERY, 'series')
+    expect(alone.types).toEqual(['series'])
+    expect(onlyType(alone, 'series').types).toEqual(ALL_TYPES)
+  })
+
+  it('drops the form filter when Books is released', () => {
+    const novels = { ...DEFAULT_QUERY, bookKind: 'novel' as const }
+    expect(toggleType(novels, 'film').bookKind).toBe('novel')
+    expect(toggleType(novels, 'book').bookKind).toBeNull()
+    expect(onlyType(novels, 'video').bookKind).toBeNull()
+  })
+
+  it('stores the pressed types, all of them the first time or when unreadable', () => {
+    localStorage.clear()
+    expect(loadTypes()).toEqual(ALL_TYPES)
+    saveTypes(['video', 'book'])
+    expect(loadTypes()).toEqual(['book', 'video'])
+    localStorage.setItem('vulubu.entryTypes', 'nonsense')
+    expect(loadTypes()).toEqual(ALL_TYPES)
   })
 })
