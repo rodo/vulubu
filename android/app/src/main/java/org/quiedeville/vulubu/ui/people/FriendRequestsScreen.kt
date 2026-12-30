@@ -54,17 +54,18 @@ data class FriendRequestsState(
     val items: List<FriendRequestDto> = emptyList(),
     val loading: Boolean = false,
     val loaded: Boolean = false,
-    val error: UiError? = null
+    val error: UiError? = null,
+    /** Requests whose answer is on its way: their buttons wait (no second tap). */
+    val answering: Set<Long> = emptySet()
 )
 
-/** SOC-11, screen 16: the friend requests I received, online only. */
+/**
+ * SOC-11, screen 16: the friend requests I received, online only. Read again each time the
+ * screen shows ([refresh]): a request may have been answered from the sender's page meanwhile.
+ */
 class FriendRequestsViewModel(private val social: SocialRepository) : ViewModel() {
     private val _state = MutableStateFlow(FriendRequestsState())
     val state: StateFlow<FriendRequestsState> = _state
-
-    init {
-        refresh()
-    }
 
     fun refresh() = run {
         _state.update { it.copy(loading = true, error = null) }
@@ -72,26 +73,36 @@ class FriendRequestsViewModel(private val social: SocialRepository) : ViewModel(
     }
 
     /** Accepting makes us friends and followers of each other (done by the server). */
-    fun accept(id: Long) = run {
-        social.acceptFriendRequest(id)
-        remove(id)
-    }
+    fun accept(id: Long) = answer(id) { social.acceptFriendRequest(it) }
 
     /** Silent: the sender is never told, and may ask again only after 30 days. */
-    fun decline(id: Long) = run {
-        social.declineFriendRequest(id)
-        remove(id)
+    fun decline(id: Long) = answer(id) { social.declineFriendRequest(it) }
+
+    private fun answer(id: Long, call: suspend (Long) -> Unit) {
+        if (id in _state.value.answering) return
+        _state.update { it.copy(answering = it.answering + id) }
+        viewModelScope.launch {
+            try {
+                call(id)
+                _state.update { s ->
+                    s.copy(items = s.items.filter { it.id != id }, error = null)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = UiError.from(e)) }
+            } finally {
+                _state.update { it.copy(answering = it.answering - id) }
+            }
+        }
     }
 
     /** SOC-8: a block also ends the request (and any friendship) in both directions. */
     fun block(pseudo: String) = run {
         social.setBlocked(pseudo, true)
-        _state.update { s -> s.copy(items = s.items.filter { it.sender.pseudo != pseudo }) }
-        social.refreshPendingFriendRequests()
-    }
-
-    private fun remove(id: Long) = _state.update { s ->
-        s.copy(items = s.items.filter { it.id != id })
+        _state.update { s ->
+            s.copy(items = s.items.filter { it.sender.pseudo != pseudo }, error = null)
+        }
     }
 
     private fun run(action: suspend () -> Unit) {
@@ -140,7 +151,14 @@ fun FriendRequestsScreen(
             }
             LazyColumn {
                 items(state.items, key = { it.id }) { request ->
-                    RequestRow(request, onAccept, onDecline, onBlock, onUser)
+                    RequestRow(
+                        request,
+                        enabled = request.id !in state.answering,
+                        onAccept,
+                        onDecline,
+                        onBlock,
+                        onUser
+                    )
                     HorizontalDivider()
                 }
             }
@@ -151,6 +169,7 @@ fun FriendRequestsScreen(
 @Composable
 private fun RequestRow(
     request: FriendRequestDto,
+    enabled: Boolean,
     onAccept: (Long) -> Unit,
     onDecline: (Long) -> Unit,
     onBlock: (String) -> Unit,
@@ -182,10 +201,12 @@ private fun RequestRow(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { onDecline(request.id) },
+                enabled = enabled,
                 modifier = Modifier.testTag("decline-friend-${request.id}")
             ) { Text(stringResource(R.string.friend_decline)) }
             Button(
                 onClick = { onAccept(request.id) },
+                enabled = enabled,
                 modifier = Modifier.testTag("accept-friend-${request.id}")
             ) { Text(stringResource(R.string.friend_accept_request)) }
         }
