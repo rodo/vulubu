@@ -20,14 +20,29 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
   // a network round trip, the text waits here for a second tap.
   const [ready, setReady] = useState<{ text: string; noLink: string | null } | null>(null)
 
-  async function send(text: string, noLink: string | null) {
+  async function copy(text: string, noLink: string | null) {
+    try {
+      await navigator.clipboard.writeText(text)
+      setHint([t('social.shareWork.copied'), noLink].filter(Boolean).join(' '))
+    } catch {
+      window.prompt(t('social.shareWork.copyPrompt'), text)
+    }
+  }
+
+  /** `afterRoundTrip`: the sheet is asked for after the network call, not straight from a tap. */
+  async function send(text: string, noLink: string | null, afterRoundTrip: boolean) {
     try {
       await navigator.share({ text })
       setReady(null)
       setHint(noLink)
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      const refused = error instanceof DOMException && error.name === 'NotAllowedError'
+      if (refused && afterRoundTrip) {
         setReady({ text, noLink })
+      } else if (refused) {
+        // Refused even straight from a tap (permissions policy of a frame or webview): copy.
+        setReady(null)
+        await copy(text, noLink)
       } else {
         setReady(null) // closed by the user: nothing to do
       }
@@ -42,15 +57,10 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
     const noLink = url === null ? t('social.shareWork.noLink') : null
     try {
       if (typeof navigator.share === 'function') {
-        await send(text, noLink)
+        await send(text, noLink, true)
         return
       }
-      try {
-        await navigator.clipboard.writeText(text)
-        setHint([t('social.shareWork.copied'), noLink].filter(Boolean).join(' '))
-      } catch {
-        window.prompt(t('social.shareWork.copyPrompt'), text)
-      }
+      await copy(text, noLink)
     } finally {
       setBusy(false)
     }
@@ -62,7 +72,7 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
         <button
           type="button"
           className="outline"
-          onClick={() => void send(ready.text, ready.noLink)}
+          onClick={() => void send(ready.text, ready.noLink, false)}
         >
           {t('social.shareWork.send')}
         </button>
