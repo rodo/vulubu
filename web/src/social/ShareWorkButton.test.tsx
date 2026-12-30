@@ -60,6 +60,39 @@ describe('Share a work outside vulubu (SOC-12)', () => {
     )
   })
 
+  it('asks for a second tap when Safari refuses the sheet after the network round trip', async () => {
+    const share = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('No user gesture', 'NotAllowedError'))
+      .mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    const user = userEvent.setup()
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('button', { name: 'Share' }))
+    await user.click(await screen.findByRole('button', { name: 'Send the message' }))
+    expect(share).toHaveBeenCalledTimes(2)
+    expect(share).toHaveBeenLastCalledWith({
+      text: `« Dune » by Frank Herbert (Chilton, 1965)\n${LINK}`,
+    })
+    expect(await screen.findByRole('button', { name: 'Share' })).toBeInTheDocument()
+  })
+
+  it('closing the sheet changes nothing', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'))
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    const user = userEvent.setup()
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('button', { name: 'Share' }))
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('button', { name: 'Send the message' })).toBeNull()
+  })
+
   it('copies the message where there is no share sheet, without the link when it fails', async () => {
     serve(() => HttpResponse.json({ detail: 'Not found.' }, { status: 404 }))
     const user = userEvent.setup() // after it: user-event stubs the clipboard

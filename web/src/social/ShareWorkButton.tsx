@@ -16,6 +16,23 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
   const online = useOnline()
   const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
+  // Safari opens the share sheet only right after a tap: when it refused it because the link took
+  // a network round trip, the text waits here for a second tap.
+  const [ready, setReady] = useState<{ text: string; noLink: string | null } | null>(null)
+
+  async function send(text: string, noLink: string | null) {
+    try {
+      await navigator.share({ text })
+      setReady(null)
+      setHint(noLink)
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        setReady({ text, noLink })
+      } else {
+        setReady(null) // closed by the user: nothing to do
+      }
+    }
+  }
 
   async function share() {
     setBusy(true)
@@ -25,12 +42,7 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
     const noLink = url === null ? t('social.shareWork.noLink') : null
     try {
       if (typeof navigator.share === 'function') {
-        try {
-          await navigator.share({ text })
-          setHint(noLink)
-        } catch {
-          // Closed by the user: nothing to do.
-        }
+        await send(text, noLink)
         return
       }
       try {
@@ -46,11 +58,21 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
 
   return (
     <span className="share">
-      <button type="button" className="outline" onClick={() => void share()} disabled={busy}>
-        {typeof navigator.share === 'function'
-          ? t('social.shareWork.button')
-          : t('social.shareWork.copy')}
-      </button>
+      {ready ? (
+        <button
+          type="button"
+          className="outline"
+          onClick={() => void send(ready.text, ready.noLink)}
+        >
+          {t('social.shareWork.send')}
+        </button>
+      ) : (
+        <button type="button" className="outline" onClick={() => void share()} disabled={busy}>
+          {typeof navigator.share === 'function'
+            ? t('social.shareWork.button')
+            : t('social.shareWork.copy')}
+        </button>
+      )}
       {hint && (
         <small className="hint" role="status">
           {hint}

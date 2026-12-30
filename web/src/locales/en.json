@@ -410,6 +410,7 @@
     "shareWork": {
       "button": "Share",
       "copy": "Copy message",
+      "send": "Send the message",
       "quoted": "« {{title}} »",
       "by": "by {{people}}",
       "copied": "Message copied.",

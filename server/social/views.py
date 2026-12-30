@@ -11,11 +11,11 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from accounts.services import ensure_profile
 from catalog.models import Work, WorkType
+from entries.models import Entry
 from vulubu import pagination
 from vulubu.client import knows, known_types
-
-from entries.models import Entry
 from vulubu.images import site_url
 
 from . import rankings, services, sharing
@@ -415,6 +415,8 @@ class ShareView(APIView):
         entry = Entry.objects.filter(pk=pk, user=request.user, deleted_at__isnull=True).first()
         if entry is None or not knows(request, entry.work_type):
             raise NotFound()
+        # The public page names the sharer: an account made by createsuperuser has no profile yet.
+        ensure_profile(request.user)
         link = services.create_share_link(entry)
         return Response({'url': site_url(f'/s/{link.token}/'), 'expires_at': link.expires_at},
                         status=status.HTTP_201_CREATED)

@@ -180,3 +180,13 @@ class SharePageTests(SharingTestCase):
         self.assertEqual(export['share_links'][0]['shared_note'], 'Un grand livre.')
         self.me.delete()
         self.assertFalse(ShareLink.objects.exists())
+
+    def test_a_sharer_without_profile_gets_one(self):
+        # Accounts made by createsuperuser have no profile: the page must not fail on its pseudo.
+        from accounts.models import Profile, User
+
+        admin = User.objects.create_user('root@example.org', 'Une-phrase-longue-42')
+        self.assertFalse(Profile.objects.filter(user=admin).exists())
+        self.client.force_authenticate(admin)
+        token = self.token_of(self.share(make_entry(admin, self.film)))
+        self.assertIn('Shared by <strong>root</strong>', self.page(token))

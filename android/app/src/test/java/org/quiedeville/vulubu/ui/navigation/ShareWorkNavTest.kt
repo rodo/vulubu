@@ -49,7 +49,11 @@ class ShareWorkNavTest {
     @After
     fun tearDown() = env.close()
 
-    private fun start(synced: Boolean = true, status: String = "planned") {
+    private fun start(
+        synced: Boolean = true,
+        status: String = "planned",
+        onServer: Boolean = synced
+    ) {
         env = TestEnv(loggedIn = true)
         env.api.works[book] = WorkDto(
             id = book,
@@ -72,7 +76,7 @@ class ShareWorkNavTest {
                     status = status,
                     review = "Private",
                     syncState = if (synced) "synced" else "pending",
-                    updatedAt = if (synced) "x" else null
+                    updatedAt = if (onServer) "x" else null
                 )
             )
         }
@@ -123,6 +127,14 @@ class ShareWorkNavTest {
             "The link to the work needs a connection: the message goes without it.",
             ShadowToast.getTextOfLatestToast()
         )
+    }
+
+    @Test
+    fun editsNotSyncedYetGoWithoutLinkNotWithTheServersOlderCopy() {
+        start(synced = false, onServer = true)
+        composeRule.onNodeWithTag("share").performClick()
+        assertEquals(message, sharedText())
+        assertFalse(env.api.calls.any { it.startsWith("share:") })
     }
 
     @Test
