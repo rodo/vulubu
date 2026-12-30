@@ -2,6 +2,9 @@ package org.quiedeville.vulubu.ui.entries
 
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.quiedeville.vulubu.core.model.BookKind
 import org.quiedeville.vulubu.core.model.EntryStatus
@@ -50,7 +53,51 @@ class EntryQueryTest {
     fun newestFirstByDefault() = assertEquals(listOf("4", "3", "1", "2"), ids(EntryQuery()))
 
     @Test
-    fun typeTab() = assertEquals(listOf("4", "1"), ids(EntryQuery(type = WorkType.BOOK)))
+    fun oneTypePressed() {
+        assertEquals(listOf("4", "1"), ids(EntryQuery(types = setOf(WorkType.BOOK))))
+    }
+
+    @Test
+    fun severalTypesPressed() = assertEquals(
+        listOf("3", "2"),
+        ids(EntryQuery(types = setOf(WorkType.FILM, WorkType.SERIES)))
+    )
+
+    @Test
+    fun allTypesPressedTheFirstTimeAndTheSingleTypeFollowsThePressedOnes() {
+        assertEquals(WorkType.entries.toSet(), EntryQuery().types)
+        assertEquals(null, EntryQuery().singleType)
+        assertEquals(WorkType.FILM, EntryQuery(types = setOf(WorkType.FILM)).singleType)
+    }
+
+    @Test
+    fun aTapTogglesButNeverReleasesTheLastPressedType() {
+        val films = EntryQuery(types = setOf(WorkType.FILM))
+        assertEquals(setOf(WorkType.FILM, WorkType.SERIES), films.toggle(WorkType.SERIES).types)
+        val back = films.toggle(WorkType.SERIES).toggle(WorkType.SERIES)
+        assertEquals(setOf(WorkType.FILM), back.types)
+        assertEquals(films, films.toggle(WorkType.FILM)) // the last one stays pressed
+        assertThrows(IllegalArgumentException::class.java) { EntryQuery(types = emptySet()) }
+    }
+
+    @Test
+    fun aLongPressKeepsTheTypeAloneThenPressesThemAllAgain() {
+        val alone = EntryQuery().only(WorkType.SHOW)
+        assertEquals(setOf(WorkType.SHOW), alone.types)
+        assertEquals(WorkType.entries.toSet(), alone.only(WorkType.SHOW).types)
+        assertEquals(setOf(WorkType.BOOK), alone.only(WorkType.BOOK).types)
+    }
+
+    @Test
+    fun theFormFilterGoesWhenBooksAreReleased() {
+        val novels = EntryQuery(bookKind = BookKind.NOVEL)
+        assertTrue(novels.showsBooks)
+        assertEquals(BookKind.NOVEL, novels.toggle(WorkType.FILM).bookKind)
+        val noBooks = novels.toggle(WorkType.BOOK)
+        assertFalse(noBooks.showsBooks)
+        assertEquals(null, noBooks.bookKind)
+        assertEquals(null, novels.only(WorkType.FILM).bookKind)
+    }
 
     @Test
     fun sortsByRatingsThenDate() {

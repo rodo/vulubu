@@ -1,5 +1,6 @@
 import { bookDetails, type BookKind, type Entry, type EntryStatus, type WorkType } from './types'
 import { BOOK_KINDS } from './types'
+import { SUPPORTED_WORK_TYPES, type SupportedWorkType } from '../api/types'
 
 export type EntrySort = 'date' | 'rating_objective' | 'rating_personal' | 'title' | 'person'
 export const SORTS: readonly EntrySort[] = [
@@ -10,10 +11,11 @@ export const SORTS: readonly EntrySort[] = [
   'person',
 ]
 
-/** CLA-1 and CLA-2: type tab, sort and filters of "My entries", applied locally
- *  (same rules as android/…/ui/entries/EntryQuery.kt). */
+/** CLA-1 and CLA-2: pressed types, sort and filters of "My entries", applied locally
+ *  (same rules as android/…/ui/entries/EntryQuery.kt). `types` is never empty (issue #96):
+ *  all of them is the old "All". */
 export interface EntryQuery {
-  type: WorkType | null
+  types: readonly WorkType[]
   sort: EntrySort
   status: EntryStatus | null
   year: number | null
@@ -23,8 +25,10 @@ export interface EntryQuery {
   bookKind: BookKind | null
 }
 
+export const ALL_TYPES: readonly SupportedWorkType[] = SUPPORTED_WORK_TYPES
+
 export const DEFAULT_QUERY: EntryQuery = {
-  type: null,
+  types: ALL_TYPES,
   sort: 'date',
   status: null,
   year: null,
@@ -34,7 +38,52 @@ export const DEFAULT_QUERY: EntryQuery = {
   bookKind: null,
 }
 
-/** Filters set besides the type tab and the quick status filter. */
+/** The only type pressed, or null when several are: the status labels follow it. */
+export function singleType(query: EntryQuery): WorkType | null {
+  return query.types.length === 1 ? (query.types[0] ?? null) : null
+}
+
+/** Issue #24: the book form filter is offered as soon as Books is pressed. */
+export function showsBooks(query: EntryQuery): boolean {
+  return query.types.includes('book')
+}
+
+/** The pressed types in the buttons' order; a form filter goes with the books. */
+function withTypes(query: EntryQuery, next: readonly WorkType[]): EntryQuery {
+  const types = ALL_TYPES.filter((type) => next.includes(type))
+  return { ...query, types, bookKind: types.includes('book') ? query.bookKind : null }
+}
+
+/** Issue #96, a click: pressed ↔ released, except the last pressed type. */
+export function toggleType(query: EntryQuery, type: WorkType): EntryQuery {
+  if (!query.types.includes(type)) return withTypes(query, [...query.types, type])
+  if (query.types.length === 1) return query
+  return withTypes(
+    query,
+    query.types.filter((pressed) => pressed !== type),
+  )
+}
+
+/** A long press: this type alone, or all of them again when it is already alone. */
+export function onlyType(query: EntryQuery, type: WorkType): EntryQuery {
+  const alone = query.types.length === 1 && query.types[0] === type
+  return withTypes(query, alone ? ALL_TYPES : [type])
+}
+
+const TYPES_KEY = 'vulubu.entryTypes'
+
+/** The pressed types kept in this browser (not on the server): all of them the first time. */
+export function loadTypes(storage: Storage = localStorage): readonly WorkType[] {
+  const stored = (storage.getItem(TYPES_KEY) ?? '').split(',')
+  const types = ALL_TYPES.filter((type) => stored.includes(type))
+  return types.length > 0 ? types : ALL_TYPES
+}
+
+export function saveTypes(types: readonly WorkType[], storage: Storage = localStorage): void {
+  storage.setItem(TYPES_KEY, types.join(','))
+}
+
+/** Filters set besides the type buttons and the quick status filter. */
 export function filterCount(query: EntryQuery): number {
   return [
     query.year !== null,
@@ -69,7 +118,7 @@ export function applyQuery(entries: readonly Entry[], query: EntryQuery, locale:
   const filtered = entries.filter(
     (entry) =>
       !entry.deleted &&
-      (query.type === null || entry.work_type === query.type) &&
+      query.types.includes(entry.work_type) &&
       (query.status === null || entry.status === query.status) &&
       (query.year === null || entry.finished_on?.startsWith(`${query.year}-`) === true) &&
       (tag === null || entry.tags.some((label) => label.toLowerCase() === tag)) &&

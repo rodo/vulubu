@@ -8,6 +8,10 @@ import {
   bookKindsOf,
   DEFAULT_QUERY,
   filterCount,
+  loadTypes,
+  saveTypes,
+  showsBooks,
+  singleType,
   SORTS,
   tagsOf,
   yearsOf,
@@ -15,18 +19,19 @@ import {
   type EntrySort,
 } from '../../entries/query'
 import { STATUSES, type BookKind, type EntryStatus, type WorkType } from '../../entries/types'
-import { SUPPORTED_WORK_TYPES, type SupportedWorkType } from '../../api/types'
+import { TypeToggles } from './TypeToggles'
 import { errorMessage } from '../../errors'
 import { EntryItem } from './EntryItem'
 
 const LAYOUT_KEY = 'vulubu.entriesLayout'
 type Layout = 'list' | 'grid'
 
-/** The query lives in the URL: coming back from an entry keeps the tab, sort and filters. */
-function readQuery(params: URLSearchParams): EntryQuery {
+/** The query lives in the URL: coming back from an entry keeps the sort and filters. The pressed
+ *  types are kept in this browser instead (issue #96), across visits. */
+function readQuery(params: URLSearchParams, types: readonly WorkType[]): EntryQuery {
   const number = (name: string) => Number(params.get(name)) || 0
   return {
-    type: (params.get('type') as WorkType | null) ?? null,
+    types,
     sort: (params.get('sort') as EntrySort | null) ?? 'date',
     status: (params.get('status') as EntryStatus | null) ?? null,
     year: number('year') || null,
@@ -39,7 +44,6 @@ function readQuery(params: URLSearchParams): EntryQuery {
 
 function writeQuery(query: EntryQuery): URLSearchParams {
   const params = new URLSearchParams()
-  if (query.type) params.set('type', query.type)
   if (query.sort !== 'date') params.set('sort', query.sort)
   if (query.status) params.set('status', query.status)
   if (query.year) params.set('year', String(query.year))
@@ -56,7 +60,8 @@ export function EntriesPage() {
   const repository = useEntriesRepository()
   const { entries, synced, error } = useEntriesState()
   const [params, setParams] = useSearchParams()
-  const query = readQuery(params)
+  const [types, setTypes] = useState<readonly WorkType[]>(() => loadTypes())
+  const query = readQuery(params, types)
   const [layout, setLayout] = useState<Layout>(() =>
     localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list',
   )
@@ -67,16 +72,18 @@ export function EntriesPage() {
 
   const all = useMemo(() => entries ?? [], [entries])
   const shown = useMemo(() => applyQuery(all, query, i18n.language), [all, query, i18n.language])
-  const ofType = useMemo(
-    () => (query.type ? all.filter((entry) => entry.work_type === query.type) : all),
-    [all, query.type],
-  )
+  const ofType = useMemo(() => all.filter((entry) => types.includes(entry.work_type)), [all, types])
   const years = useMemo(() => yearsOf(ofType), [ofType])
   const tags = useMemo(() => tagsOf(ofType, i18n.language), [ofType, i18n.language])
   const kinds = useMemo(() => bookKindsOf(ofType), [ofType])
 
   function update(patch: Partial<EntryQuery>) {
-    setParams(writeQuery({ ...query, ...patch }), { replace: true })
+    const next = { ...query, ...patch }
+    if (next.types !== types) {
+      setTypes(next.types)
+      saveTypes(next.types)
+    }
+    setParams(writeQuery(next), { replace: true })
   }
 
   function chooseLayout(next: Layout) {
@@ -85,7 +92,7 @@ export function EntriesPage() {
   }
 
   const count = filterCount(query)
-  const types: (SupportedWorkType | null)[] = [null, ...SUPPORTED_WORK_TYPES]
+  const single = singleType(query)
   const quick: (EntryStatus | null)[] = [null, 'planned', 'in_progress', 'finished']
 
   return (
@@ -107,21 +114,7 @@ export function EntriesPage() {
         </div>
       </div>
 
-      <nav className="tabs" aria-label={t('entries.typeFilter')}>
-        {types.map((type) => (
-          <button
-            key={type ?? 'all'}
-            type="button"
-            className="tab"
-            aria-pressed={query.type === type}
-            onClick={() =>
-              update({ type, bookKind: type === null || type === 'book' ? query.bookKind : null })
-            }
-          >
-            {t(`entries.types.${type ?? 'all'}`)}
-          </button>
-        ))}
-      </nav>
+      <TypeToggles query={query} onChange={update} />
 
       <div className="chips" role="group" aria-label={t('entries.statusFilter')}>
         {quick.map((status) => (
@@ -135,9 +128,9 @@ export function EntriesPage() {
             {status === null
               ? t('entries.allStatuses')
               : status === 'planned'
-                ? plannedFilterLabel(t, query.type)
+                ? plannedFilterLabel(t, single)
                 : status === 'finished'
-                  ? finishedFilterLabel(t, query.type)
+                  ? finishedFilterLabel(t, single)
                   : t('status.in_progress')}
           </button>
         ))}
@@ -229,7 +222,7 @@ export function EntriesPage() {
                 </label>
               )
             })}
-            {(query.type === null || query.type === 'book') && kinds.length > 0 && (
+            {showsBooks(query) && kinds.length > 0 && (
               <label>
                 {t('entries.filters.form')}
                 <select
@@ -252,7 +245,8 @@ export function EntriesPage() {
             <button
               type="button"
               className="link"
-              onClick={() => update({ ...DEFAULT_QUERY, type: query.type, sort: query.sort })}
+              // The type buttons are not filters: resetting keeps them (issue #96).
+              onClick={() => update({ ...DEFAULT_QUERY, types: query.types, sort: query.sort })}
             >
               {t('entries.filters.reset')}
             </button>
@@ -274,7 +268,8 @@ export function EntriesPage() {
       ) : all.length === 0 ? (
         <div className="empty">
           <p>{t('entries.empty')}</p>
-          <Link to="/add" className="button">
+          {/* Issue #96: one type pressed preselects it; several leave the choice open. */}
+          <Link to={single ? `/add?type=${single}` : '/add'} className="button">
             {t('add.title')}
           </Link>
         </div>

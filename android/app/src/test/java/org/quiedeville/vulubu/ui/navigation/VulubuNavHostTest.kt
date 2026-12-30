@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
@@ -306,11 +308,12 @@ class VulubuNavHostTest {
     }
 
     @Test
-    fun typeTabsAndLogout() {
+    fun typeButtonsAndLogout() {
         start(loggedIn = true)
         seedEntry()
         composeRule.waitForText("Dune")
-        composeRule.onNodeWithText("Films").performClick()
+        // Issue #96: a long press keeps films alone.
+        composeRule.onNodeWithTag("toggle-film").performTouchInput { longClick() }
         composeRule.waitForText("No entry matches these filters.")
         composeRule.onNodeWithContentDescription("More").assertDoesNotExist()
         composeRule.onNodeWithTag("nav-profile").performClick()

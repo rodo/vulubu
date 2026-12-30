@@ -168,6 +168,7 @@
   "entries": {
     "title": "My entries",
     "typeFilter": "Type",
+    "typeOnly": "Long press: this type only, or all types again",
     "statusFilter": "Status",
     "allStatuses": "All",
     "types": {

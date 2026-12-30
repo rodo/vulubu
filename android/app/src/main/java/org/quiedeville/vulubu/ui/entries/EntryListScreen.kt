@@ -38,10 +38,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -79,7 +77,6 @@ import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.common.VulubuBottomBar
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.label
-import org.quiedeville.vulubu.ui.common.pluralLabel
 import org.quiedeville.vulubu.ui.common.typeAccent
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,34 +148,15 @@ fun EntryListScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
-                onAdd(query.type)
+                // Issue #96: one type pressed preselects it; several open the type chooser.
+                onAdd(query.singleType)
             }, modifier = Modifier.testTag("add-entry")) {
                 Icon(Icons.Filled.Add, stringResource(R.string.action_add_entry))
             }
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            val tabs = listOf<WorkType?>(null) + WorkType.entries
-            PrimaryTabRow(selectedTabIndex = tabs.indexOf(query.type)) {
-                tabs.forEach { type ->
-                    Tab(
-                        selected = query.type == type,
-                        // A book form filter only makes sense with books in the list.
-                        onClick = {
-                            onQuery {
-                                it.copy(
-                                    type = type,
-                                    bookKind = it.bookKind.takeIf {
-                                        type == null ||
-                                            type == WorkType.BOOK
-                                    }
-                                )
-                            }
-                        },
-                        text = { Text(stringResource(type?.pluralLabel() ?: R.string.type_all)) }
-                    )
-                }
-            }
+            TypeToggles(query, onQuery)
             QuickStatus(query, onQuery)
             when {
                 !state.loaded -> Unit
@@ -342,7 +320,8 @@ private fun FilterSheet(
             )
             TextButton(
                 onClick = {
-                    onQuery { EntryQuery(type = it.type, sort = it.sort) }
+                    // The type buttons are not filters: clearing keeps them (issue #96).
+                    onQuery { EntryQuery(types = it.types, sort = it.sort) }
                 },
                 enabled =
                 query.filterCount > 0
@@ -379,7 +358,7 @@ private fun FilterSheet(
                     {
                         Text(
                             stringResource(
-                                query.type?.let { status.label(it) } ?: status.neutralLabel()
+                                query.singleType?.let { status.label(it) } ?: status.neutralLabel()
                             )
                         )
                     }
@@ -397,8 +376,8 @@ private fun FilterSheet(
                 }
             }
         }
-        // Issue #24: the forms of my books, for the books tab and "All".
-        if (bookKinds.isNotEmpty() && (query.type == null || query.type == WorkType.BOOK)) {
+        // Issue #24: the forms of my books, as soon as Books is pressed.
+        if (bookKinds.isNotEmpty() && query.showsBooks) {
             Text(
                 stringResource(R.string.filter_book_kind),
                 style = MaterialTheme.typography.titleSmall
@@ -425,9 +404,10 @@ private fun QuickStatus(query: EntryQuery, onQuery: ((EntryQuery) -> EntryQuery)
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         quick.forEach { status ->
+            val single = query.singleType
             val label = when {
                 status == null -> R.string.filter_status_all
-                query.type != null -> status.label(query.type)
+                single != null -> status.label(single)
                 else -> status.neutralLabel()
             }
             FilterChip(

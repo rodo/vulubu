@@ -201,7 +201,11 @@ private fun AppNavHost(
         composable(Routes.ENTRIES) {
             val vm =
                 viewModel {
-                    EntryListViewModel(container.entries, container::requestSync)
+                    EntryListViewModel(
+                        container.entries,
+                        container::requestSync,
+                        container.entryTypes
+                    )
                 }
             val state by vm.state.collectAsState()
             EntryListScreen(
