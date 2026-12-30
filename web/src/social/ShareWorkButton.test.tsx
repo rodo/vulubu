@@ -100,6 +100,24 @@ describe('Share a work outside vulubu (SOC-12)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Message copied.')
   })
 
+  it('shows the message in the page when nothing can share, copy or prompt', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('Blocked', 'NotAllowedError'))
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    serve(() =>
+      HttpResponse.json({ url: LINK, expires_at: '2027-01-29T00:00:00Z' }, { status: 201 }),
+    )
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockRejectedValue(new DOMException('Blocked', 'NotAllowedError'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    vi.stubGlobal('prompt', vi.fn().mockReturnValue(null))
+    renderApp('/entries/e-book')
+    await user.click(await screen.findByRole('button', { name: 'Share' }))
+    await user.click(await screen.findByRole('button', { name: 'Send the message' }))
+    expect(await screen.findByRole('textbox', { name: 'Copy this message:' })).toHaveValue(
+      `« Dune » by Frank Herbert (Chilton, 1965)\n${LINK}`,
+    )
+  })
+
   it('closing the sheet changes nothing', async () => {
     const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'))
     Object.defineProperty(navigator, 'share', { value: share, configurable: true })

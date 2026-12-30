@@ -921,6 +921,18 @@ button.result .artwork {
   gap: 0.25rem;
 }
 
+/* SOC-12: the message to copy by hand when nothing else could share or copy it. */
+.share-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.share-manual textarea {
+  min-width: 16rem;
+}
+
 .work-stats {
   margin-top: 1rem;
 }

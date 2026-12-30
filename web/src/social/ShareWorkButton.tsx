@@ -18,6 +18,8 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
   const [hint, setHint] = useState<string | null>(null)
   // Safari opens the share sheet only right after a tap: when it refused it because the link took
   // a network round trip, the text waits here for a second tap.
+  // Neither sheet nor clipboard nor prompt (webview, sandboxed frame): the text shown to copy by hand.
+  const [manual, setManual] = useState<string | null>(null)
   const [ready, setReady] = useState<{ text: string; noLink: string | null } | null>(null)
 
   async function copy(text: string, noLink: string | null) {
@@ -25,7 +27,8 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
       await navigator.clipboard.writeText(text)
       setHint([t('social.shareWork.copied'), noLink].filter(Boolean).join(' '))
     } catch {
-      window.prompt(t('social.shareWork.copyPrompt'), text)
+      // null when cancelled, or when the context shows no dialog at all: show the text in the page.
+      if (window.prompt(t('social.shareWork.copyPrompt'), text) === null) setManual(text)
     }
   }
 
@@ -52,6 +55,7 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
   async function share() {
     setBusy(true)
     setHint(null)
+    setManual(null)
     const url = online ? await createShareLink(client, entry.id) : null
     const text = shareText(shareMessage(entry.work, t), url)
     const noLink = url === null ? t('social.shareWork.noLink') : null
@@ -82,6 +86,12 @@ export function ShareWorkButton({ entry }: { entry: Entry }) {
             ? t('social.shareWork.button')
             : t('social.shareWork.copy')}
         </button>
+      )}
+      {manual !== null && (
+        <label className="share-manual">
+          {t('social.shareWork.copyPrompt')}
+          <textarea readOnly value={manual} rows={3} onFocus={(event) => event.target.select()} />
+        </label>
       )}
       {hint && (
         <small className="hint" role="status">
