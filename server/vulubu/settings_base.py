@@ -107,6 +107,7 @@ REST_FRAMEWORK = {
         'auth': '10/min',
         'lookup': '30/min',
         'reports': '20/hour',
+        'shares': '60/hour',
     },
     'EXCEPTION_HANDLER': 'vulubu.exceptions.api_exception_handler',
 }
@@ -229,6 +230,9 @@ RANKINGS_MIN_ENTRIES = 2
 
 # SOC-10: recipients a user may recommend works to in 24 hours (all works together).
 RECOMMENDATIONS_DAILY_LIMIT = 20
+
+# Issue #126: days a public share link (`/s/<token>/`) stays valid.
+SHARE_LINK_DAYS = 30
 
 # SOC-11: days before a declined friend request may be sent again (decision 34).
 FRIEND_REQUEST_RETRY_DAYS = 30

@@ -53,7 +53,7 @@ Particularités d'iOS à connaître :
 
 - Code dans un nouveau dossier **`web/`** du monorepo, à côté de `android/` et `server/`.
 - La PWA est un ensemble de **fichiers statiques** (HTML, JS, CSS, manifeste, service worker), construits en CI et servis par nginx. Aucun processus Node en production.
-- **Même origine que l'API** (décision 1) : servie à la racine du domaine du serveur (`SITE_URL`), l'API restant sous `/api/v1/`. Pas de CORS, pas de nouveau certificat, cookies et stockage cohérents. Les chemins `/api/`, `/admin/`, `/accounts/`, `/static/` et `/media/` restent au serveur Django et à nginx ; tout le reste revient à la PWA. Un sous-domaine a été écarté : il demandait du CORS et un certificat de plus.
+- **Même origine que l'API** (décision 1) : servie à la racine du domaine du serveur (`SITE_URL`), l'API restant sous `/api/v1/`. Pas de CORS, pas de nouveau certificat, cookies et stockage cohérents. Les chemins `/api/`, `/admin/`, `/accounts/`, `/s/` (pages publiques de partage, issue #126), `/static/` et `/media/` restent au serveur Django et à nginx ; tout le reste revient à la PWA. Un sous-domaine a été écarté : il demandait du CORS et un certificat de plus.
 - L'URL de l'API est une **valeur de configuration** lue au build (`VITE_API_BASE_URL`, défaut relatif `/api/v1/`), jamais écrite en dur, comme `vulubu.apiBaseUrl` côté Android.
 
 ## 4. Socle technique (décision 2)
@@ -132,9 +132,9 @@ Plus tard (S) : une file d'écritures hors ligne pour les fiches, vidée **à l'
 Les tâches détaillées sont dans l'issue #100. En résumé :
 
 - Build en CI (GitHub Actions), artefact versionné (archive de `web/dist/`) ; déploiement sur le serveur par copie dans un dossier de version et bascule d'un lien symbolique (`current`), retour arrière immédiat.
-- nginx : la PWA servie à la racine de `SITE_URL`, les chemins du serveur (`/api/`, `/admin/`, `/accounts/`, `/static/`, `/media/`) inchangés ; repli sur `index.html` pour les routes de la PWA ; `index.html`, `sw.js` et le manifeste jamais mis en cache par le navigateur, les fichiers à empreinte (`assets/*`) en cache `immutable`.
+- nginx : la PWA servie à la racine de `SITE_URL`, les chemins du serveur (`/api/`, `/admin/`, `/accounts/`, `/s/`, `/static/`, `/media/`) inchangés ; repli sur `index.html` pour les routes de la PWA ; `index.html`, `sw.js` et le manifeste jamais mis en cache par le navigateur, les fichiers à empreinte (`assets/*`) en cache `immutable`.
 - En-têtes de sécurité : CSP stricte (`connect-src 'self'`, `img-src` élargi aux miniatures des plateformes vidéo et à Google pour la connexion), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (`camera=(self)`), HSTS.
-- Le service worker exclut `/api/`, `/admin/`, `/accounts/` de son repli de navigation, pour que l'admin Django et les liens des e-mails restent servis par le serveur.
+- Le service worker exclut `/api/`, `/admin/`, `/accounts/`, `/s/` de son repli de navigation, pour que l'admin Django, les liens des e-mails et les pages de partage restent servis par le serveur.
 - Côté Django : rien à changer avec la même origine (`ALLOWED_HOSTS`, `SITE_URL` inchangés).
 - Google Cloud : ajouter l'origine aux « Origines JavaScript autorisées » du client OAuth Web.
 - Procédure et configuration nginx versionnées dans le dépôt (`deploy/`), documentées dans `docs/web-hosting.md`.

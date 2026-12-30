@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Now
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -249,3 +250,48 @@ class Recommendation(models.Model):
 
     def __str__(self):
         return f'{self.sender_id} → {self.recipient_id}: {self.work_id} ({self.status})'
+
+
+class ShareLink(models.Model):
+    """Issue #126: a public link to a work, made each time a user shares one of their entries
+    outside vulubu (docs/data-model.md § 4.7).
+
+    A snapshot: the shared note and the personal rating are copied when the link is made, so
+    editing or deleting the entry later changes nothing on the page. Valid `SHARE_LINK_DAYS`
+    days, then the page answers 410 and the nightly purge deletes the row.
+    """
+
+    TOKEN_LENGTH = 8
+    TOKEN_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+
+    token = models.TextField(primary_key=True)
+    sharer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='share_links',
+                               db_index=False)
+    work = models.ForeignKey('catalog.Work', on_delete=models.CASCADE, related_name='share_links',
+                             db_index=False)
+    shared_note = models.TextField(_('shared note'), blank=True, default='', db_default='')
+    rating_personal = models.SmallIntegerField(_('personal rating'), null=True, blank=True)
+    # Not auto_now_add: the service sets it with expires_at, from the same instant.
+    created_at = models.DateTimeField(default=timezone.now, editable=False, db_default=Now())
+    expires_at = models.DateTimeField(_('expires at'))
+
+    class Meta:
+        verbose_name = _('share link')
+        verbose_name_plural = _('share links')
+        constraints = [
+            models.CheckConstraint(condition=Q(token__regex=r'^[A-Za-z0-9]{8}$'), name='social_share_token_format'),
+            models.CheckConstraint(condition=Q(shared_note__length__lte=5000), name='social_share_note_length'),
+            models.CheckConstraint(condition=Q(rating_personal__gte=0, rating_personal__lte=5),
+                                   name='social_share_rating_range'),
+            models.CheckConstraint(condition=Q(expires_at__gt=F('created_at')), name='social_share_expires_after'),
+        ]
+        indexes = [
+            # The share throttle of a user, and their data (export, deletion).
+            models.Index(fields=['sharer', 'created_at'], name='social_share_sharer_idx'),
+            models.Index(fields=['work'], name='social_share_work_idx'),
+            # The nightly purge.
+            models.Index(fields=['expires_at'], name='social_share_expires_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.token}: {self.work_id} by {self.sharer_id}'

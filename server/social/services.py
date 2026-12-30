@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -9,7 +10,7 @@ from django.utils import timezone
 from accounts.models import Profile
 from catalog.models import Work, WorkType, work_prefetch, work_related
 
-from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report
+from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report, ShareLink
 from .visibility import are_friends, blocks_between, friendships_of, visible_entries
 
 ENTRY_RELATED = (*work_related('work__'), 'user__profile')
@@ -335,3 +336,41 @@ def accept_for_entry(user, work) -> int:
     whichever way the entry was created (accept flow, quick-add, search)."""
     return (Recommendation.objects.filter(recipient=user, work=work, status=Recommendation.State.PENDING)
             .update(status=Recommendation.State.ACCEPTED, answered_at=Now()))
+
+
+# ── Share outside vulubu (issue #126) ───────────────────────────────
+
+def new_share_token() -> str:
+    return ''.join(secrets.choice(ShareLink.TOKEN_ALPHABET) for _ in range(ShareLink.TOKEN_LENGTH))
+
+
+def create_share_link(entry) -> ShareLink:
+    """A new public link to the work of `entry`, with a copy of its shared note and personal
+    rating; one per share. The review and the tags never leave the entry."""
+    now = timezone.now()
+    for _attempt in range(5):  # 62^8 tokens: a collision is very unlikely, never retried long
+        try:
+            with transaction.atomic():
+                return ShareLink.objects.create(
+                    token=new_share_token(), sharer_id=entry.user_id, work_id=entry.work_id,
+                    shared_note=entry.shared_note, rating_personal=entry.rating_personal,
+                    created_at=now, expires_at=now + timedelta(days=settings.SHARE_LINK_DAYS),
+                )
+        except IntegrityError:
+            continue
+    raise RuntimeError('no free share token')
+
+
+def share_link_for_page(token: str):
+    """The link behind `/s/<token>/` with its work, or None when unknown or when the sharer's
+    account is no longer active. An expired link is returned: the page says it has expired."""
+    if len(token) != ShareLink.TOKEN_LENGTH or not token.isascii() or not token.isalnum():
+        return None
+    return (ShareLink.objects.filter(token=token, sharer__is_active=True)
+            .select_related('sharer__profile', *work_related('work__')).first())
+
+
+def purge_share_links() -> int:
+    """Delete the expired links (nightly)."""
+    deleted, _ = ShareLink.objects.filter(expires_at__lte=Now()).delete()
+    return deleted
