@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.14**, 2026-12-27 (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.15**, 2026-12-30 (liens de partage publics, `social_share_link`, § 4.7 ; issue #126). v0.14 : (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -35,6 +35,7 @@ erDiagram
     accounts_user ||--o{ social_friendship : "est ami (user_a, user_b)"
     accounts_user ||--o{ social_friend_request : "demande (sender) / reçoit (recipient)"
     accounts_user ||--o{ social_recommendation : "reçoit (recipient)"
+    accounts_user ||--o{ social_share_link : "partage (sharer)"
     accounts_user ||--o{ entries_entry : "écrit"
     accounts_user ||--o{ entries_tag : "possède"
     accounts_user |o--o{ catalog_work : "a créé"
@@ -51,6 +52,7 @@ erDiagram
     catalog_work ||--o| catalog_artwork : "visuel"
     catalog_work ||--o{ entries_entry : "fiches"
     catalog_work ||--o{ social_recommendation : "recommandée"
+    catalog_work ||--o{ social_share_link : "partagée hors de vulubu"
     social_recommendation ||--o{ social_report : "signalée"
 
     entries_entry ||--o{ entries_entry_tags : ""
@@ -66,7 +68,7 @@ erDiagram
 | App Django | Tables |
 |---|---|
 | `accounts` | `accounts_user`, `accounts_profile`, `accounts_social_account` |
-| `social` | `social_follow`, `social_block`, `social_report`, `social_recommendation`, `social_friendship`, `social_friend_request` |
+| `social` | `social_follow`, `social_block`, `social_report`, `social_recommendation`, `social_friendship`, `social_friend_request`, `social_share_link` |
 | `catalog` | `catalog_work`, `catalog_book_details`, `catalog_film_details`, `catalog_series_details`, `catalog_video_details`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, `catalog_artwork`, `catalog_lookup_cache` |
 | `entries` | `entries_entry`, `entries_tag`, `entries_entry_tags` |
 | `bibliographies` | `bibliographies_bibliography`, `bibliographies_author`, `bibliographies_item`, `bibliographies_tag` (§ 12) |
@@ -270,6 +272,31 @@ CREATE INDEX social_friendreq_inbox_idx ON social_friend_request (recipient_id, 
 - Un refus est **silencieux** : l'expéditeur ne voit jamais `status` ; son profil de l'autre montre `friend_request: "none"`, comme s'il n'avait rien demandé.
 - Demander quelqu'un qui m'a déjà demandé **accepte** sa demande.
 - La liste des demandes reçues cache celles d'un expéditeur inactif ou bloqué.
+
+### 4.7 `social_share_link` (issue #126)
+
+```sql
+CREATE TABLE social_share_link (
+    token            text PRIMARY KEY,
+    sharer_id        bigint NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
+    work_id          uuid NOT NULL REFERENCES catalog_work (id) ON DELETE CASCADE,
+    shared_note      text NOT NULL DEFAULT '',
+    rating_personal  smallint,                                  -- NULL = non notée
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    expires_at       timestamptz NOT NULL,
+    CONSTRAINT social_share_token_format CHECK (token ~ '^[A-Za-z0-9]{8}$'),
+    CONSTRAINT social_share_note_length CHECK (char_length(shared_note) <= 5000),
+    CONSTRAINT social_share_rating_range CHECK (rating_personal BETWEEN 0 AND 5),
+    CONSTRAINT social_share_expires_after CHECK (expires_at > created_at)
+);
+CREATE INDEX social_share_sharer_idx ON social_share_link (sharer_id, created_at);
+CREATE INDEX social_share_work_idx ON social_share_link (work_id);
+CREATE INDEX social_share_expires_idx ON social_share_link (expires_at);
+```
+
+- **Un lien par partage** : chaque appui sur « Partager » crée une ligne (`POST entries/{id}/share/`, 60 par heure et par utilisateur) dont le jeton de 8 caractères aléatoires donne la page publique `SITE_URL/s/<token>/`, lisible sans compte.
+- **Instantané** : la note partagée et la note personnelle sont **copiées** de la fiche au partage. Modifier ou supprimer la fiche ensuite ne change pas la page ; l'avis privé et les tags ne sont jamais copiés. L'œuvre, elle, est lue dans le catalogue.
+- **Valide `SHARE_LINK_DAYS` jours** (**30**) : passé `expires_at`, la page répond 410 ; la purge de nuit supprime la ligne, puis la page répond 404. Elle répond aussi 404 quand le compte de l'auteur n'est plus actif.
 
 ## 5. Catalogue (`catalog`)
 
@@ -744,6 +771,7 @@ CREATE INDEX entries_entry_tags_tag_idx ON entries_entry_tags (tag_id);   -- fil
 | Jobs procrastinate | suppression des jobs terminés depuis plus de 3 mois (comme dans batosurlo) |
 | Recommandations (§ 4.4) | conservées sans purge une fois répondues ; supprimées avec le compte de l'expéditeur ou du destinataire, ou avec l'œuvre |
 | Bibliographies (§ 12) | une bibliographie disparaît avec son dernier auteur (départ ou suppression de compte) ; une œuvre supprimée sort des bibliographies qui la contenaient. Fusion de deux œuvres en double : déplacer aussi les lignes de `bibliographies_item` (en gardant une seule ligne par bibliographie) |
+| Liens de partage (§ 4.7) | chaque nuit à 5 h (queue `artwork`), suppression des liens dont `expires_at` est passé ; supprimés avec le compte de l'auteur ou avec l'œuvre |
 | Versions à la connexion (§ 11) | conservées sans purge : anonymes, sans lien avec un compte, donc rien à supprimer avec un compte |
 
 Les purges sont des tâches périodiques procrastinate (queue `default`), lancées la nuit.

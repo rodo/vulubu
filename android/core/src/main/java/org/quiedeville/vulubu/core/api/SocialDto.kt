@@ -113,6 +113,10 @@ data class RecommendRequest(
 @Serializable
 data class RecommendResult(val sent: Int = 0)
 
+/** SOC-12: POST entries/{id}/share/ — a public link to the work, valid 30 days. */
+@Serializable
+data class ShareLinkDto(val url: String, @SerialName("expires_at") val expiresAt: String)
+
 /** SOC-10: a recommendation in my inbox; the sender never learns my answer. */
 @Serializable
 data class RecommendationDto(

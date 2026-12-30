@@ -286,6 +286,12 @@
     <string name="google_pseudo_submit">Créer mon compte</string>
     <string name="delete_type_pseudo">Saisissez votre pseudo pour confirmer</string>
     <!-- SOC-10 : recommandations -->
+    <!-- SOC-12 : partager une œuvre hors de vulubu (issue #126). -->
+    <string name="action_share_work">Partager</string>
+    <string name="share_work_quoted">« %1$s »</string>
+    <string name="share_work_by">de %1$s</string>
+    <string name="share_work_chooser">Partager avec</string>
+    <string name="share_work_no_link">Le lien vers l\'œuvre demande une connexion : le message part sans lui.</string>
     <string name="action_recommend">Recommander</string>
     <string name="action_accept">Accepter</string>
     <string name="action_decline">Refuser</string>

@@ -1,0 +1,33 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}vulubu{% endblock %}</title>
+  {% block meta %}{% endblock %}
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; color: #1b1b1f; line-height: 1.5; }
+    header { font-weight: 700; font-size: 1.1rem; margin-bottom: 1.5rem; }
+    .work { display: flex; gap: 1rem; align-items: flex-start; }
+    .work img { width: 8rem; height: auto; border-radius: .25rem; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+    .byline { margin: 0; color: #49454f; }
+    .stars { font-size: 1.3rem; color: #b8860b; letter-spacing: .1rem; margin: .5rem 0 0; }
+    .sharer { margin-top: 1.5rem; color: #49454f; }
+    blockquote { margin: .5rem 0 0; padding: .5rem 1rem; border-left: 3px solid #6750a4; background: #f7f2fa; white-space: pre-line; }
+    .shops { margin-top: 1.5rem; }
+    .shops ul { padding-left: 1.2rem; margin: .25rem 0; }
+    footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #e0e0e0; font-size: .95rem; }
+    a { color: #6750a4; }
+  </style>
+</head>
+<body>
+  <header>vulubu</header>
+  {% block content %}{% endblock %}
+  <footer>
+    {% translate "Keep track of the books, films and series you read and watch, and share them with your friends." %}
+    <br><a href="{{ android_url }}">{% translate "Get the Android app" %}</a> · <a href="{{ web_url }}">{% translate "Open the web app" %}</a>
+  </footer>
+</body>
+</html>

@@ -6,6 +6,7 @@ api_urlpatterns = [
     path('feed/', views.FeedView.as_view(), name='feed'),
     path('rankings/', views.RankingsView.as_view(), name='rankings'),
     path('works/<uuid:pk>/entries/', views.WorkEntriesView.as_view(), name='work-entries'),
+    path('entries/<uuid:pk>/share/', views.ShareView.as_view(), name='entry-share'),
     path('shared-entries/<uuid:pk>/', views.SharedEntryView.as_view(), name='shared-entry'),
     path('users/', views.UserSearchView.as_view(), name='user-search'),
     path('users/<str:pseudo>/', views.UserView.as_view(), name='user-detail'),
@@ -29,4 +30,9 @@ api_urlpatterns = [
          name='recommendation-accept'),
     path('recommendations/<int:pk>/decline/', views.RecommendationAnswerView.as_view(),
          name='recommendation-decline'),
+]
+
+# Issue #126: the public page of a share link, outside the API.
+page_urlpatterns = [
+    path('s/<str:token>/', views.share_page, name='share-page'),
 ]

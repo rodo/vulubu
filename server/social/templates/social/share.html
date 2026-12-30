@@ -1,0 +1,36 @@
+{% extends "social/share_base.html" %}{% load i18n %}
+{% block title %}« {{ work.title }} »{% if creators %} – {{ creators }}{% endif %} · vulubu{% endblock %}
+{% block meta %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="vulubu">
+  <meta property="og:title" content="« {{ work.title }} »{% if creators %} – {{ creators }}{% endif %}">
+  <meta property="og:description" content="{% if link.shared_note %}{{ link.shared_note|truncatechars:200 }}{% else %}{% blocktranslate %}Shared by {{ pseudo }} on vulubu{% endblocktranslate %}{% endif %}">
+  <meta property="og:url" content="{{ page_url }}">
+  {% if cover_url %}<meta property="og:image" content="{{ cover_url }}">{% endif %}
+  <meta name="twitter:card" content="{% if cover_url %}summary_large_image{% else %}summary{% endif %}">
+{% endblock %}
+{% block content %}
+<main>
+  <div class="work">
+    {% if cover_url %}<img src="{{ cover_url }}" alt="">{% endif %}
+    <div>
+      <h1>« {{ work.title }} »</h1>
+      {% if creators or publisher or work.year %}
+      <p class="byline">{% if creators %}{{ creators }}{% endif %}{% if publisher or work.year %}{% if creators %} {% endif %}({% if publisher %}{{ publisher }}{% if work.year %}, {% endif %}{% endif %}{% if work.year %}{{ work.year }}{% endif %}){% endif %}</p>
+      {% endif %}
+      {% if stars %}<p class="stars" role="img" aria-label="{% blocktranslate count rating=rating %}{{ rating }} star out of 5{% plural %}{{ rating }} stars out of 5{% endblocktranslate %}">{{ stars }}</p>{% endif %}
+      {% if video_url %}<p><a href="{{ video_url }}" rel="noopener nofollow">{% translate "Watch the video" %}</a></p>{% endif %}
+    </div>
+  </div>
+  <section class="sharer">
+    <p>{% blocktranslate %}Shared by <strong>{{ pseudo }}</strong>{% endblocktranslate %}</p>
+    {% if link.shared_note %}<blockquote>{{ link.shared_note }}</blockquote>{% endif %}
+  </section>
+  {% if bookshops %}
+  <section class="shops">
+    {% translate "Buy it from an independent bookshop:" %}
+    <ul>{% for shop in bookshops %}<li><a href="{{ shop.url }}" rel="noopener nofollow">{{ shop.name }}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

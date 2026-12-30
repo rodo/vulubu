@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:09+0100\n"
+"POT-Creation-Date: 2026-12-30 19:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -980,7 +980,7 @@ msgstr "Seule la personne qui a ajouté cette représentation peut la supprimer.
 msgid "A show keeps at least one performance."
 msgstr "Un spectacle garde au moins une représentation."
 
-#: catalog/views.py:307 catalog/views.py:357 social/views.py:120
+#: catalog/views.py:307 catalog/views.py:357 social/views.py:125
 msgid "Type at least 2 characters."
 msgstr "Saisissez au moins 2 caractères."
 
@@ -1062,7 +1062,7 @@ msgstr "fini le"
 msgid "objective rating"
 msgstr "note objective"
 
-#: entries/models.py:87
+#: entries/models.py:87 social/models.py:272
 msgid "personal rating"
 msgstr "note personnelle"
 
@@ -1070,7 +1070,7 @@ msgstr "note personnelle"
 msgid "review"
 msgstr "avis"
 
-#: entries/models.py:91
+#: entries/models.py:91 social/models.py:271
 msgid "shared note"
 msgstr "note partagée"
 
@@ -1245,63 +1245,126 @@ msgstr "recommandation"
 msgid "recommendations"
 msgstr "recommandations"
 
+#: social/models.py:274
+msgid "expires at"
+msgstr "expire le"
+
+#: social/models.py:277
+msgid "share link"
+msgstr "lien de partage"
+
+#: social/models.py:278
+msgid "share links"
+msgstr "liens de partage"
+
 #: social/serializers.py:119
 msgid "Report either a user, an entry, a recommendation or a work."
 msgstr ""
 "Signalez soit un utilisateur, soit une fiche, soit une recommandation, soit "
 "une œuvre."
 
+#: social/templates/social/share.html:7
+#, python-format
+msgid "Shared by %(pseudo)s on vulubu"
+msgstr "Partagé par %(pseudo)s sur vulubu"
+
+#: social/templates/social/share.html:21
+#, python-format
+msgid "%(rating)s star out of 5"
+msgid_plural "%(rating)s stars out of 5"
+msgstr[0] "%(rating)s étoile sur 5"
+msgstr[1] "%(rating)s étoiles sur 5"
+msgstr[2] "%(rating)s étoiles sur 5"
+
+#: social/templates/social/share.html:22
+msgid "Watch the video"
+msgstr "Voir la vidéo"
+
+#: social/templates/social/share.html:26
+#, python-format
+msgid "Shared by <strong>%(pseudo)s</strong>"
+msgstr "Partagé par <strong>%(pseudo)s</strong>"
+
+#: social/templates/social/share.html:31
+msgid "Buy it from an independent bookshop:"
+msgstr "L'acheter chez un libraire indépendant :"
+
+#: social/templates/social/share_base.html:29
+msgid ""
+"Keep track of the books, films and series you read and watch, and share them "
+"with your friends."
+msgstr ""
+"Suivez les livres, films et séries que vous lisez et regardez, et partagez-"
+"les avec vos amis."
+
+#: social/templates/social/share_base.html:30
+msgid "Get the Android app"
+msgstr "Installer l'app Android"
+
+#: social/templates/social/share_base.html:30
+msgid "Open the web app"
+msgstr "Ouvrir la webapp"
+
+#: social/templates/social/share_gone.html:5
+msgid "This share link has expired."
+msgstr "Ce lien de partage a expiré."
+
+#: social/templates/social/share_gone.html:7
+msgid "This share link does not exist."
+msgstr "Ce lien de partage n'existe pas."
+
 #
-#: social/views.py:35 stats/views.py:60
+#: social/views.py:40 stats/views.py:60
 msgid "Unknown type."
 msgstr "Type inconnu."
 
-#: social/views.py:66
+#: social/views.py:71
 msgid "This field is required."
 msgstr "Ce champ est obligatoire."
 
 #
 #
-#: social/views.py:67 stats/views.py:62
+#: social/views.py:72 stats/views.py:62
 msgid "Unknown value."
 msgstr "Valeur inconnue."
 
-#: social/views.py:164
+#: social/views.py:169
 msgid "You cannot follow yourself."
 msgstr "Vous ne pouvez pas vous suivre vous-même."
 
-#: social/views.py:166
+#: social/views.py:171
 msgid "Unblock this account to follow it."
 msgstr "Débloquez ce compte pour le suivre."
 
-#: social/views.py:188
 #
+#: social/views.py:193
 msgid "You cannot be your own friend."
 msgstr "Vous ne pouvez pas être votre propre ami."
 
-#: social/views.py:191
 #
+#: social/views.py:196
 msgid "Unblock this account to add it as a friend."
 msgstr "Débloquez ce compte pour l'ajouter comme ami."
 
-#: social/views.py:194
+#: social/views.py:199
 msgid "You cannot send a new friend request to this account yet."
-msgstr "Vous ne pouvez pas encore envoyer une nouvelle demande d'ami à ce compte."
+msgstr ""
+"Vous ne pouvez pas encore envoyer une nouvelle demande d'ami à ce compte."
 
-#: social/views.py:260
+#: social/views.py:265
 msgid "You cannot block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
-#: social/views.py:307
+#: social/views.py:312
 msgid "You cannot report yourself."
 msgstr "Vous ne pouvez pas vous signaler vous-même."
 
-#: social/views.py:362
+#: social/views.py:367
 #, python-format
 msgid "You can only recommend a work to your friends: %(pseudos)s."
 msgstr "Vous ne pouvez recommander une œuvre qu'à vos amis : %(pseudos)s."
 
-#: social/views.py:367
+#: social/views.py:372
 msgid "You have sent too many recommendations today, try again tomorrow."
 msgstr ""
 "Vous avez envoyé trop de recommandations aujourd'hui, réessayez demain."
@@ -1314,6 +1377,3 @@ msgstr "Statistiques"
 #: stats/views.py:27
 msgid "Unknown period."
 msgstr "Période inconnue."
-
-#~ msgid "followers"
-#~ msgstr "abonnés"

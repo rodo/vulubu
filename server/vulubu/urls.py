@@ -8,6 +8,7 @@ from bibliographies.urls import api_urlpatterns as bibliographies_api
 from catalog.urls import api_urlpatterns as catalog_api
 from entries.urls import api_urlpatterns as entries_api
 from social.urls import api_urlpatterns as social_api
+from social.urls import page_urlpatterns as social_pages
 from stats.urls import api_urlpatterns as stats_api
 
 from . import views
@@ -27,6 +28,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/v1/', include((api_v1, 'api'), namespace='v1')),
     path('accounts/', include('accounts.urls')),
+    *social_pages,
 ]
 
 if settings.DEBUG:

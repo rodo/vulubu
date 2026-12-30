@@ -53,6 +53,18 @@ class SocialRepository(
      */
     private val acceptedHere = mutableSetOf<Long>()
 
+    /**
+     * SOC-12: a new public link to the work of one of my entries, or null when it cannot be made
+     * (offline, entry not on the server yet, throttled): the message then goes without it.
+     */
+    suspend fun shareLink(entryId: String): String? = try {
+        api.shareEntry(entryId).url
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     suspend fun recommendations(): List<RecommendationDto> =
         api.recommendations().filter { it.id !in acceptedHere }
             .also { _pendingRecommendations.value = it.size }

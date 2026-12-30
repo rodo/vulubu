@@ -5,7 +5,7 @@ Comment la webapp de [pwa.md](pwa.md) est publiée, installée et mise à jour s
 ## 1. Principe
 
 - La webapp n'est qu'un ensemble de **fichiers statiques** (HTML, JS, CSS, icônes), servis par nginx. Aucun processus Node en production.
-- Elle est servie à la **racine du domaine** du serveur (`SITE_URL`), sur la même origine que l'API (décision 1 de [pwa.md](pwa.md)). Le serveur garde `/api/`, `/admin/`, `/accounts/` (Django), `/static/`, `/media/`, `/favicon.ico`, `/robots.txt`, `/sitemap.xml`, `/munin/` et `/android` ; tout le reste revient à la webapp.
+- Elle est servie à la **racine du domaine** du serveur (`SITE_URL`), sur la même origine que l'API (décision 1 de [pwa.md](pwa.md)). Le serveur garde `/api/`, `/admin/`, `/accounts/`, `/s/` (Django), `/static/`, `/media/`, `/favicon.ico`, `/robots.txt`, `/sitemap.xml`, `/munin/` et `/android` ; tout le reste revient à la webapp.
 - Chaque version est construite par GitHub Actions et publiée comme **release GitHub `web-vX.Y.Z`** (archive `vulubu-web-X.Y.Z.tar.gz` et sa somme `…tar.gz.sha256`). Le dépôt est public : le serveur la télécharge sans jeton.
 - Sur le serveur, chaque version a son dossier ; un lien symbolique `current` désigne celle qui est servie. Changer de version, ou revenir en arrière, revient à déplacer ce lien.
 
@@ -50,7 +50,7 @@ mkdir -p /home/www-static/vulubu-webapp/releases
 
 Le site de production (`/etc/nginx/sites-enabled/vulubu.nginx`) envoie **tout** à gunicorn par `location /`. Le dépôt ne contient pas ce fichier : on le modifie sur le serveur, en gardant tout le reste (certificats, `http2`, taille des envois, délais, `favicon.ico`, `robots.txt`, `sitemap.xml`, `munin`, `android`, `static`, `media`, journaux, redirection du port 80). Trois changements, dans le bloc `server` en `listen 443` :
 
-1. Django ne reçoit plus que **ses routes** : `/api/`, `/admin/` et `/accounts/` (les seules de `server/vulubu/urls.py`), avec `include proxy_params` (mêmes en-têtes qu'avant : `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`). Le `location /` actuel, qui renvoie à gunicorn, est **supprimé**.
+1. Django ne reçoit plus que **ses routes** : `/api/`, `/admin/`, `/accounts/` et `/s/` (les seules de `server/vulubu/urls.py` ; `/s/` : pages publiques de partage, issue #126), avec `include proxy_params` (mêmes en-têtes qu'avant : `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`). Le `location /` actuel, qui renvoie à gunicorn, est **supprimé**.
 2. `location /` sert la **webapp** depuis `/home/www-static/vulubu-webapp/current`, avec le cache adapté à chaque fichier (`index.html` toujours revalidé, `assets/` gardés un an) et le repli sur `index.html` pour les routes de la webapp.
 3. Les types de la webapp sont ajoutés à la compression (`gzip` est déjà actif dans `nginx.conf`).
 
@@ -80,6 +80,12 @@ Django, à la place de l'ancien `location /` (garder le `proxy_pass` du fichier 
     }
 
     location /accounts/ {
+        proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
+        include proxy_params;
+    }
+
+    # Public share pages (issue #126).
+    location /s/ {
         proxy_pass http://unix:/run/gunicorn-vulubu/gunicorn.sock;
         include proxy_params;
     }
@@ -237,6 +243,7 @@ curl -sI $D/assets/<fichier>.js | grep -i cache    # max-age=31536000, immutable
 curl -s  $D/api/v1/health/                         # {"status":"ok"} : l'API passe toujours par gunicorn
 curl -sI $D/admin/ | head -1                       # 302 vers la connexion de l'admin Django
 curl -sI $D/accounts/privacy/ | head -1            # 200 : pages légales du serveur
+curl -sI $D/s/AAAAAAAA/ | head -1                  # 404 du serveur (page de partage), pas la webapp
 curl -sI $D/static/admin/css/base.css | head -1    # 200 : statiques de l'admin Django
 curl -sI $D/android | grep -i location             # Play Store
 curl -sI http://vulubu.quiedeville.org/ | head -1  # 301 vers https

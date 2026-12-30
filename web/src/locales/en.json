@@ -407,6 +407,15 @@
       "copied": "Link copied.",
       "copyPrompt": "Copy this link:"
     },
+    "shareWork": {
+      "button": "Share",
+      "copy": "Copy message",
+      "quoted": "« {{title}} »",
+      "by": "by {{people}}",
+      "copied": "Message copied.",
+      "copyPrompt": "Copy this message:",
+      "noLink": "The link to the work needs a connection: the message went without it."
+    },
     "inbox": {
       "title": "Recommendations",
       "pending_one": "{{count}} recommendation waiting",

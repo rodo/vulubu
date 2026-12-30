@@ -189,7 +189,7 @@ def export_data(user: User) -> dict:
     """Everything the user wrote, as JSON (deleted entries excluded)."""
     from bibliographies.models import Bibliography, BibliographyAuthor, BibliographyItem
     from entries.models import Entry
-    from social.models import Follow, FriendRequest, Friendship
+    from social.models import Follow, FriendRequest, Friendship, ShareLink
 
     profile = ensure_profile(user)
     bibliographies = (Bibliography.objects.filter(bibliographyauthor__user=user).order_by('created_at', 'pk')
@@ -272,6 +272,13 @@ def export_data(user: User) -> dict:
                                        .values_list('recipient__profile__pseudo', flat=True)),
         'friend_requests_received': sorted(FriendRequest.objects.filter(recipient=user, status='pending')
                                            .values_list('sender__profile__pseudo', flat=True)),
+        # Issue #126: the share links not purged yet.
+        'share_links': [
+            {'url': site_url(f'/s/{s.token}/'), 'work_id': str(s.work_id), 'title': s.work.title,
+             'shared_note': s.shared_note, 'rating_personal': s.rating_personal,
+             'created_at': s.created_at.isoformat(), 'expires_at': s.expires_at.isoformat()}
+            for s in ShareLink.objects.filter(sharer=user).select_related('work').order_by('created_at')
+        ],
     }
 
 

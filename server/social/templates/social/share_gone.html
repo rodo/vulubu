@@ -1,0 +1,10 @@
+{% extends "social/share_base.html" %}{% load i18n %}
+{% block content %}
+<main>
+{% if expired %}
+  <p>{% translate "This share link has expired." %}</p>
+{% else %}
+  <p>{% translate "This share link does not exist." %}</p>
+{% endif %}
+</main>
+{% endblock %}

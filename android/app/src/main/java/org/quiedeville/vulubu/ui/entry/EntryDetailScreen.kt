@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
@@ -25,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,6 +78,7 @@ fun EntryDetailScreen(
     onBack: () -> Unit,
     onWork: ((String) -> Unit)? = null,
     onRecommend: ((id: String, title: String) -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     onCompleteBook: ((workId: String) -> Unit)? = null,
     performances: List<PerformanceWithVenue> = emptyList(),
     onCompleteShow: ((workId: String) -> Unit)? = null,
@@ -140,9 +143,22 @@ fun EntryDetailScreen(
                             onClick = { onRecommend?.invoke(item.work.id, item.work.title) },
                             modifier = Modifier.fillMaxWidth().testTag("recommend")
                         ) {
-                            Icon(Icons.Filled.Share, null)
+                            Icon(Icons.AutoMirrored.Filled.Send, null)
                             Text(
                                 stringResource(R.string.action_recommend),
+                                Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+                    // SOC-12: outside vulubu, through the system share sheet; any status.
+                    if (onShare != null) {
+                        OutlinedButton(
+                            onClick = onShare,
+                            modifier = Modifier.fillMaxWidth().testTag("share")
+                        ) {
+                            Icon(Icons.Filled.Share, null)
+                            Text(
+                                stringResource(R.string.action_share_work),
                                 Modifier.padding(start = 8.dp)
                             )
                         }

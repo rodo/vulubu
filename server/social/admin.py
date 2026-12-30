@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report
+from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report, ShareLink
 
 
 @admin.register(Follow)
@@ -74,3 +74,13 @@ class RecommendationAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ShareLink)
+class ShareLinkAdmin(admin.ModelAdmin):
+    """Issue #126: public links; a moderator deletes one to take its page down."""
+
+    list_display = ['token', 'sharer', 'work', 'created_at', 'expires_at']
+    search_fields = ['token', 'sharer__profile__pseudo', 'work__title']
+    raw_id_fields = ['sharer', 'work']
+    readonly_fields = ['token', 'created_at']

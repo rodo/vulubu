@@ -156,6 +156,10 @@ interface VulubuApi {
     @POST("recommendations/")
     suspend fun recommend(@Body body: RecommendRequest): RecommendResult
 
+    /** SOC-12: a new public link to the work of one of my entries (issue #126). */
+    @POST("entries/{id}/share/")
+    suspend fun shareEntry(@Path("id") id: String): ShareLinkDto
+
     @GET("recommendations/")
     suspend fun recommendations(): List<RecommendationDto>
 

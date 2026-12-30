@@ -1,6 +1,8 @@
 import uuid
 
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.utils import translation
 from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
@@ -13,7 +15,10 @@ from catalog.models import Work, WorkType
 from vulubu import pagination
 from vulubu.client import knows, known_types
 
-from . import rankings, services
+from entries.models import Entry
+from vulubu.images import site_url
+
+from . import rankings, services, sharing
 from .models import Block, Follow
 from .serializers import (
     FriendRequestSerializer, FriendSerializer, PublicProfileSerializer, RankingRowSerializer, RecommendationSerializer, RecommendSerializer,
@@ -387,3 +392,43 @@ class RecommendationAnswerView(APIView):
         if not services.answer(request.user, pk, self.accept):
             raise NotFound()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ShareThrottle(ReportThrottle):
+    """60 share links per hour and per user, even when the settings predate this rate."""
+
+    DEFAULT_RATE = '60/hour'
+
+
+class ShareView(APIView):
+    """Issue #126: POST entries/{id}/share/ — a public link to the work of one of my entries,
+    to put in a message sent outside vulubu. A new link at each share, valid SHARE_LINK_DAYS days."""
+
+    throttle_classes = [ShareThrottle]
+    throttle_scope = 'shares'
+
+    @extend_schema(request=None, responses={201: inline_serializer('ShareLink', {
+        'url': serializers.URLField(),
+        'expires_at': serializers.DateTimeField(),
+    })})
+    def post(self, request, pk):
+        entry = Entry.objects.filter(pk=pk, user=request.user, deleted_at__isnull=True).first()
+        if entry is None or not knows(request, entry.work_type):
+            raise NotFound()
+        link = services.create_share_link(entry)
+        return Response({'url': site_url(f'/s/{link.token}/'), 'expires_at': link.expires_at},
+                        status=status.HTTP_201_CREATED)
+
+
+def share_page(request, token):
+    """The public page of a share link: no account needed. 404 when unknown, 410 once expired.
+    In French or English (`?lang=fr|en`, otherwise the browser's language)."""
+    language = request.GET.get('lang') or request.LANGUAGE_CODE or 'en'
+    language = 'fr' if language.lower().startswith('fr') else 'en'
+    with translation.override(language):
+        link = services.share_link_for_page(token)
+        if link is None:
+            return render(request, 'social/share_gone.html', {'expired': False, 'language': language, **sharing.footer_context()}, status=404)
+        if link.expires_at <= timezone.now():
+            return render(request, 'social/share_gone.html', {'expired': True, 'language': language, **sharing.footer_context()}, status=410)
+        return render(request, 'social/share.html', {**sharing.page_context(link), 'language': language})
