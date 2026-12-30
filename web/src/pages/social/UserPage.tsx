@@ -9,7 +9,9 @@ import { formatDate } from '../../dates'
 import { useApiClient } from '../../entries/context'
 import { errorMessage } from '../../errors'
 import { fetchProfile, userEntriesPage, type PublicProfile } from '../../social/api'
+import { BlockButton } from '../../social/BlockButton'
 import { FollowButton } from '../../social/FollowButton'
+import { ReportButton } from '../../social/ReportForm'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
 import { usePagedEntries } from '../../social/usePaged'
 
@@ -71,10 +73,17 @@ function UserProfile({ profile }: { profile: PublicProfile }) {
       {profile.bio && <p className="prose">{profile.bio}</p>}
       {profile.is_me ? (
         <p className="hint">{t('social.user.isMe')}</p>
-      ) : profile.is_blocked ? (
-        <p className="hint">{t('social.user.blocked')}</p>
       ) : (
-        <FollowButton pseudo={profile.pseudo} following={profile.is_following} />
+        <div className="user-actions">
+          {profile.is_blocked ? (
+            <p className="hint">{t('social.user.blocked')}</p>
+          ) : (
+            <FollowButton pseudo={profile.pseudo} following={profile.is_following} />
+          )}
+          {/* SOC-8: block and report the account, from its page. */}
+          <BlockButton pseudo={profile.pseudo} blocked={profile.is_blocked} />
+          <ReportButton target={{ pseudo: profile.pseudo }} label={t('social.report.user')} />
+        </div>
       )}
 
       <div className="tabs" role="group" aria-label={t('entries.typeFilter')}>

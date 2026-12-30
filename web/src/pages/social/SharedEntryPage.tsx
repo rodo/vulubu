@@ -5,6 +5,8 @@ import { ApiError } from '../../api/client'
 import { useApiClient } from '../../entries/context'
 import { errorMessage } from '../../errors'
 import { fetchSharedEntry } from '../../social/api'
+import { useMe } from '../../auth/useMe'
+import { ReportButton } from '../../social/ReportForm'
 import { ShareButton } from '../../social/ShareButton'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
 
@@ -16,6 +18,7 @@ export function SharedEntryPage() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
   const client = useApiClient()
+  const me = useMe()
   const entry = useQuery({
     queryKey: ['shared-entry', id],
     queryFn: () => fetchSharedEntry(client, id),
@@ -40,6 +43,10 @@ export function SharedEntryPage() {
         <Link to={`/works/${work.id}`}>{t('social.work.open')}</Link>
         <ShareButton path={`/shared/${entry.data.id}`} title={work.title} />
       </p>
+      {/* SOC-8, decision 25: an entry is reported from this screen, never from the lists. */}
+      {me.data?.pseudo && me.data.pseudo.toLowerCase() !== author.pseudo.toLowerCase() && (
+        <ReportButton target={{ entry_id: entry.data.id }} label={t('social.report.entry')} />
+      )}
     </section>
   )
 }

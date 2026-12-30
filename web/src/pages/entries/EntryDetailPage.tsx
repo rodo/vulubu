@@ -183,6 +183,12 @@ function EntryDetail({ entry }: { entry: Entry }) {
         </section>
       )}
 
+      <p>
+        <Link to={`/works/${entry.work.id}/recommend`} className="button outline">
+          {t('social.recommend.button')}
+        </Link>
+      </p>
+
       <div className="actions">
         {!online && <p className="hint">{t('common.offlineWrites')}</p>}
         {online ? (

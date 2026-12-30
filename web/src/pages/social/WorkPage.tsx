@@ -17,6 +17,7 @@ import {
 import { errorMessage } from '../../errors'
 import { fetchWorkDetail, workEntriesPage, type WorkDetail } from '../../social/api'
 import { QuickAdd } from '../../social/QuickAdd'
+import { ReportButton } from '../../social/ReportForm'
 import { ShareButton } from '../../social/ShareButton'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
 import { usePagedEntries } from '../../social/usePaged'
@@ -136,7 +137,11 @@ function WorkView({ work }: { work: WorkDetail }) {
           )}
           {/* SOC-9: on the work page the quick add is in the header only (decision 24). */}
           <QuickAdd work={work} variant="buttons" />
-          <ShareButton path={path} title={work.title} />
+          <p className="inline">
+            {/* SOC-10: recommend it to mutual follows (screen 12). */}
+            <Link to={`/works/${work.id}/recommend`}>{t('social.recommend.button')}</Link>
+            <ShareButton path={path} title={work.title} />
+          </p>
         </div>
       </div>
 
@@ -169,6 +174,14 @@ function WorkView({ work }: { work: WorkDetail }) {
         </dl>
       )}
       {work.synopsis && <p className="prose">{work.synopsis}</p>}
+      {/* OEU-10: the publisher or collection of a book may be wrong. */}
+      {book && (
+        <ReportButton
+          target={{ work_id: work.id }}
+          label={t('social.report.wrongInfo')}
+          wrongInfo
+        />
+      )}
 
       {shops.length > 0 && (
         <section className="entry-text-block">
