@@ -134,16 +134,39 @@ class SharePageTests(SharingTestCase):
             self.assertIn(expected, html)
         self.assertNotIn('Mon avis privé', html)
 
-    def test_the_preview_image_is_the_thumbnail(self):
+    def test_the_preview_image_is_the_thumbnail_of_a_portrait_cover(self):
         # Issue #127: WhatsApp and the others show a light image more readily than the full cover.
         from catalog.models import Artwork
 
         Artwork.objects.create(work=self.work, kind='cover', status='ok', provider='openlibrary',
-                               image='artwork/dune.webp', thumbnail='artwork/dune-200.webp')
+                               image='artwork/dune.webp', thumbnail='artwork/dune-200.webp', width=600, height=900)
         html = self.page(self.token_of(self.share()))
         self.assertIn('<meta property="og:image" content="https://vulubu.test/media/artwork/dune-200.webp">', html)
+        self.assertIn('<meta property="og:image:width" content="200">', html)
+        self.assertIn('<meta property="og:image:height" content="300">', html)
         self.assertIn('<img src="https://vulubu.test/media/artwork/dune.webp"', html)
         self.assertIn('<meta name="twitter:card" content="summary">', html)
+
+    def test_a_landscape_image_keeps_the_full_image_in_preview(self):
+        # Its 200 px thumbnail would be about 200 × 133: under Facebook's 200 × 200.
+        from catalog.models import Artwork
+
+        Artwork.objects.create(work=self.work, kind='poster', status='ok', provider='openlibrary',
+                               image='artwork/show.webp', thumbnail='artwork/show-200.webp', width=1200, height=800)
+        html = self.page(self.token_of(self.share()))
+        self.assertIn('<meta property="og:image" content="https://vulubu.test/media/artwork/show.webp">', html)
+        self.assertIn('<meta property="og:image:width" content="1200">', html)
+        self.assertNotIn('show-200.webp', html)
+
+    def test_preview_image_rules(self):
+        ok = {'status': 'ok', 'url': 'full', 'thumbnail_url': 'thumb'}
+        self.assertEqual(sharing.preview_image({**ok, 'width': 400, 'height': 400}),
+                         {'url': 'thumb', 'width': 200, 'height': 200})
+        self.assertEqual(sharing.preview_image({**ok, 'width': 180, 'height': 400}),  # never enlarged
+                         {'url': 'full', 'width': 180, 'height': 400})
+        self.assertEqual(sharing.preview_image({'status': 'ok', 'url': 'video', 'thumbnail_url': 'video'}),
+                         {'url': 'video', 'width': None, 'height': None})
+        self.assertIsNone(sharing.preview_image({'status': 'none', 'url': None}))
 
     def test_in_french(self):
         html = self.page(self.token_of(self.share()), lang='fr')
