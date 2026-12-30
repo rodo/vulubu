@@ -1,4 +1,6 @@
 """Issue #126: what the public page of a share link shows (`/s/<token>/`)."""
+from django.conf import settings
+
 from catalog.models import WorkType
 from catalog.serializers import ArtworkField
 from vulubu.images import site_url
@@ -38,6 +40,29 @@ def creators_of(work) -> list[str]:
     return list(getattr(details, field, None) or []) if field and details else []
 
 
+# Smallest og:image that Facebook shows (X's "summary" card needs 144 × 144).
+PREVIEW_MIN_SIDE = 200
+
+
+def preview_image(artwork: dict) -> dict | None:
+    """Issue #127: the image of the page's preview in messaging apps and networks (og:image).
+
+    The light thumbnail (ARTWORK_THUMBNAIL_WIDTH wide, never enlarged) when both its sides reach
+    PREVIEW_MIN_SIDE, so a portrait cover; otherwise (a landscape poster gives about 200 × 133)
+    the full image. Its size is given when known (not for a video's platform image).
+    """
+    if artwork.get('status') != 'ok' or not artwork.get('url'):
+        return None
+    width, height = artwork.get('width'), artwork.get('height')
+    if not width or not height:
+        return {'url': artwork['url'], 'width': None, 'height': None}
+    thumb_width = min(width, settings.ARTWORK_THUMBNAIL_WIDTH)
+    thumb_height = round(height * thumb_width / width)
+    if artwork.get('thumbnail_url') and min(thumb_width, thumb_height) >= PREVIEW_MIN_SIDE:
+        return {'url': artwork['thumbnail_url'], 'width': thumb_width, 'height': thumb_height}
+    return {'url': artwork['url'], 'width': width, 'height': height}
+
+
 def footer_context() -> dict:
     return {'android_url': site_url('/android'), 'web_url': site_url('/')}
 
@@ -54,9 +79,7 @@ def page_context(link) -> dict:
         'creators': ', '.join(creators_of(work)),
         'publisher': getattr(details, 'publisher', None) if work.type == WorkType.BOOK else None,
         'cover_url': artwork.get('url') if artwork.get('status') == 'ok' else None,
-        # Issue #127: the preview of messaging apps (WhatsApp…) takes the light thumbnail
-        # (ARTWORK_THUMBNAIL_WIDTH, 200 px), more likely to be shown than the full cover.
-        'preview_url': (artwork.get('thumbnail_url') or artwork.get('url')) if artwork.get('status') == 'ok' else None,
+        'preview': preview_image(artwork),
         'rating': rating,
         'stars': None if rating is None else '★' * rating + '☆' * (STARS - rating),
         'video_url': getattr(details, 'url', None) if work.type == WorkType.VIDEO else None,
