@@ -439,4 +439,22 @@
     <!-- BnF (issue #88) -->
     <string name="source_attribution">Source: %1$s</string>
     <string name="about_bnf">Book records from the catalogue of the Bibliothèque nationale de France (BnF), under the Licence Ouverte (Etalab).</string>
+
+    <!-- Issue #146: kinds of works of my vulubu (carousel, screen 17; settings) -->
+    <string name="onboarding_types_book">Do you want to see books in your vulubu?</string>
+    <string name="onboarding_types_film">Do you want to see films in your vulubu?</string>
+    <string name="onboarding_types_series">Do you want to see series in your vulubu?</string>
+    <string name="onboarding_types_video">Do you want to see videos in your vulubu?</string>
+    <string name="onboarding_types_show">Do you want to see shows in your vulubu?</string>
+    <string name="onboarding_broccoli">Do you like broccoli?</string>
+    <string name="onboarding_broccoli_yes">Excellent taste! It changes nothing here, but we approve.</string>
+    <string name="onboarding_broccoli_no">Fair enough: there will be none in your vulubu.</string>
+    <string name="onboarding_types_yes">Yes</string>
+    <string name="onboarding_types_no">No</string>
+    <string name="onboarding_types_next">Continue</string>
+    <string name="onboarding_types_skip">Skip</string>
+    <string name="onboarding_types_step">%1$d of %2$d</string>
+    <string name="onboarding_types_none">Keep at least one kind of work: let\'s start again.</string>
+    <string name="settings_work_types">Kinds of works</string>
+    <string name="settings_work_types_hint">Turning a kind off hides its entries, it never deletes them: turning it back on brings them back.</string>
 </resources>

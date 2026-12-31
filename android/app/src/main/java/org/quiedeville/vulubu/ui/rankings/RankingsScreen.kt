@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -55,6 +56,7 @@ import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.EntryRepository
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.RatingDisplay
 import org.quiedeville.vulubu.ui.common.RatingKind
 import org.quiedeville.vulubu.ui.common.TopLevel
@@ -158,6 +160,11 @@ fun RankingsScreen(
     onWork: (String) -> Unit,
     onNavigate: (TopLevel) -> Unit
 ) {
+    // Issue #146: a kind of work I turned off is not selected any more.
+    val myTypes = LocalMyTypes.current
+    LaunchedEffect(myTypes, options.type) {
+        if (options.type !in myTypes) onOptions { it.copy(type = myTypes.first()) }
+    }
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.rankings_title)) }) },
         bottomBar = { VulubuBottomBar(TopLevel.RANKINGS, onNavigate) }
@@ -190,7 +197,8 @@ fun RankingsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 // Never a book against a film: one type at a time.
-                WorkType.entries.forEach { t ->
+                // Issue #146: the kinds of works of my vulubu.
+                myTypes.forEach { t ->
                     FilterChip(
                         options.type == t,
                         { onOptions { it.copy(type = t) } },

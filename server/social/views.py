@@ -15,7 +15,7 @@ from accounts.services import ensure_profile
 from catalog.models import Work, WorkType
 from entries.models import Entry
 from vulubu import pagination
-from vulubu.client import knows, known_types
+from vulubu.client import knows, known_types, shown_types
 from vulubu.images import site_url
 
 from . import rankings, services, sharing
@@ -41,9 +41,10 @@ def work_type_param(request):
     return value
 
 
-def entry_page(request, queryset):
-    # Issue #17: an older app never receives a type it does not know.
-    queryset = queryset.filter(work_type__in=known_types(request))
+def entry_page(request, queryset, types=None):
+    # Issue #17: an older app never receives a type it does not know; my own lists also leave out
+    # the kinds of works I turned off (issue #146, `shown_types`).
+    queryset = queryset.filter(work_type__in=known_types(request) if types is None else types)
     rows, next_cursor = pagination.page(queryset, request.query_params.get('cursor'))
     return Response({'results': SharedEntrySerializer(rows, many=True).data, 'next': next_cursor})
 
@@ -61,7 +62,7 @@ class FeedView(APIView):
 
     @extend_schema(parameters=[TYPE_PARAM, CURSOR_PARAM], responses=ENTRY_PAGE)
     def get(self, request):
-        return entry_page(request, services.feed(request.user, work_type_param(request)))
+        return entry_page(request, services.feed(request.user, work_type_param(request)), shown_types(request))
 
 
 def choice_param(request, name, choices, default=None):
@@ -136,8 +137,9 @@ class UserView(APIView):
         profile = profile_or_404(pseudo, request.user)
         for key, value in services.profile_figures(request.user, profile).items():
             setattr(profile, key, value)
-        types = known_types(request)
-        profile.entry_counts = {t: n for t, n in profile.entry_counts.items() if t in types}
+        known, shown = known_types(request), shown_types(request)
+        # A kind of work I turned off counts 0 (issue #146): its key stays for the apps.
+        profile.entry_counts = {t: n if t in shown else 0 for t, n in profile.entry_counts.items() if t in known}
         context = {
             'request': request,
             'following_ids': services.following_ids(request.user, [profile.user_id]),
@@ -154,7 +156,8 @@ class UserEntriesView(APIView):
     @extend_schema(parameters=[TYPE_PARAM, CURSOR_PARAM], responses=ENTRY_PAGE)
     def get(self, request, pseudo):
         profile = profile_or_404(pseudo, request.user)
-        return entry_page(request, services.user_entries(request.user, profile.user, work_type_param(request)))
+        return entry_page(request, services.user_entries(request.user, profile.user, work_type_param(request)),
+                          shown_types(request))
 
 
 class FollowView(APIView):
@@ -362,7 +365,8 @@ class RecommendationListView(APIView):
 
     @extend_schema(responses=RecommendationSerializer(many=True))
     def get(self, request):
-        rows = services.inbox(request.user).filter(work__type__in=known_types(request))[:INBOX_LIMIT]
+        # Issue #146: a recommendation of a kind of work I turned off waits, hidden, until I turn it on.
+        rows = services.inbox(request.user).filter(work__type__in=shown_types(request))[:INBOX_LIMIT]
         return Response(RecommendationSerializer(rows, many=True).data)
 
     @extend_schema(request=RecommendSerializer,
@@ -391,7 +395,7 @@ class RecommendationCountView(APIView):
 
     @extend_schema(responses=inline_serializer('RecommendationCount', {'pending': serializers.IntegerField()}))
     def get(self, request):
-        return Response({'pending': services.inbox(request.user).filter(work__type__in=known_types(request)).count()})
+        return Response({'pending': services.inbox(request.user).filter(work__type__in=shown_types(request)).count()})
 
 
 class RecommendationAnswerView(APIView):

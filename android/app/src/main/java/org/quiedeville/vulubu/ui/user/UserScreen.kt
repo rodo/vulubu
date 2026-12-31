@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.Avatar
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
 import org.quiedeville.vulubu.ui.common.QuickAdd
@@ -178,6 +180,9 @@ fun UserScreen(
     onOpenEntry: ((SharedEntryDto) -> Unit)? = null,
     quickAdd: QuickAdd? = null
 ) {
+    // Issue #146: a kind of work I turned off is not selected any more.
+    val mine = LocalMyTypes.current
+    LaunchedEffect(mine, type) { if (type != null && type !in mine) onType(null) }
     Scaffold(
         snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
         topBar = {
@@ -316,7 +321,8 @@ fun ProfileHeader(
         // Four types (issue #17): the chips wrap on a narrow screen.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val counts = profile.entryCounts
-            WorkType.entries.forEach { t ->
+            // Issue #146: the kinds of works of my vulubu.
+            LocalMyTypes.current.forEach { t ->
                 val n = when (t) {
                     WorkType.BOOK -> counts.book
                     WorkType.FILM -> counts.film

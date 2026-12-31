@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -54,15 +56,18 @@ import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.PublicProfile
 import org.quiedeville.vulubu.core.model.Visibility
+import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.LocalPendingFriendRequests
 import org.quiedeville.vulubu.ui.common.PendingBadge
 import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.common.UiError
 import org.quiedeville.vulubu.ui.common.VulubuBottomBar
 import org.quiedeville.vulubu.ui.common.label
+import org.quiedeville.vulubu.ui.common.pluralLabel
 import org.quiedeville.vulubu.ui.user.ProfileHeader
 
 data class ProfileState(
@@ -174,7 +179,8 @@ fun ProfileScreen(
     onNavigate: (TopLevel) -> Unit,
     onBlocked: () -> Unit = {},
     onFriends: () -> Unit = {},
-    onFriendRequests: () -> Unit = {}
+    onFriendRequests: () -> Unit = {},
+    onWorkTypes: (List<WorkType>) -> Unit = {}
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -264,6 +270,30 @@ fun ProfileScreen(
                 ) {
                     Text(stringResource(R.string.profile_blocked))
                 }
+            }
+            // Issue #146: the kinds of works of my vulubu; the last one cannot be turned off.
+            Section(R.string.settings_work_types) {
+                val mine = LocalMyTypes.current
+                WorkType.entries.forEach { type ->
+                    val on = type in mine
+                    val locked = on && mine.size == 1
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .toggleable(on, enabled = !locked, role = Role.Switch) { checked ->
+                                onWorkTypes(if (checked) mine + type else mine - type)
+                            }
+                            .padding(vertical = 4.dp)
+                            .testTag("work-type-${type.apiValue}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(stringResource(type.pluralLabel()), Modifier.weight(1f))
+                        Switch(checked = on, onCheckedChange = null, enabled = !locked)
+                    }
+                }
+                Text(
+                    stringResource(R.string.settings_work_types_hint),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Section(R.string.settings_default_visibility) {
                 Visibility.entries.forEach { v ->

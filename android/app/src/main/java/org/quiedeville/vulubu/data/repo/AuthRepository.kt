@@ -52,6 +52,7 @@ class AuthRepository(
     private fun remember(me: Me) {
         tokens.pseudo = me.pseudo
         tokens.defaultVisibility = me.defaultVisibility
+        tokens.rememberWorkTypes(me.workTypes)
     }
 
     suspend fun register(email: String, password: String, pseudo: String, language: String) {

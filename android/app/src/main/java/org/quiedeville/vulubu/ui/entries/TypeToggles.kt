@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.pluralLabel
 
 fun WorkType.icon(): ImageVector = when (this) {
@@ -54,13 +55,16 @@ fun WorkType.icon(): ImageVector = when (this) {
  */
 @Composable
 fun TypeToggles(query: EntryQuery, onQuery: ((EntryQuery) -> EntryQuery) -> Unit) {
+    // Issue #146: the kinds of works of my vulubu; nothing to choose with a single one.
+    val mine = LocalMyTypes.current
+    if (mine.size < 2) return
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("type-toggles"),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        WorkType.entries.forEach { type ->
+        mine.forEach { type ->
             TypeToggle(
                 type,
                 pressed = type in query.types,

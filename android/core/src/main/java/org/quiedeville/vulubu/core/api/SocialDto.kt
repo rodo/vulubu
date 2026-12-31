@@ -177,7 +177,11 @@ data class MePatch(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("default_visibility")
     val defaultVisibility: String? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null,
+    /** Issue #146: at least one type, as API values. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("work_types")
+    val workTypes: List<String>? = null
 )
 
 /** DELETE me/: the password, or the pseudo for an account without password. */

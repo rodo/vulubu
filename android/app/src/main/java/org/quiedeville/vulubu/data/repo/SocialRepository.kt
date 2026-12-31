@@ -16,6 +16,7 @@ import org.quiedeville.vulubu.core.api.ReportRequest
 import org.quiedeville.vulubu.core.api.SharedEntryPage
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.auth.SecureTokenStore
+import org.quiedeville.vulubu.core.model.WorkType
 import retrofit2.HttpException
 
 /** SOC-1 to SOC-4 and the profile settings: network only, nothing kept in Room. */
@@ -212,6 +213,43 @@ class SocialRepository(
 
     suspend fun updateMe(patch: MePatch): Me = api.updateMe(patch).also(::remember)
 
+    /**
+     * Issue #146: my choice of kinds of works, shown at once (offline too); sent to the server,
+     * or kept pending and sent again by [refreshWorkTypes].
+     */
+    suspend fun chooseWorkTypes(types: Collection<WorkType>) {
+        val values = WorkType.entries.filter { it in types }.map { it.apiValue }
+        require(values.isNotEmpty()) { "at least one kind of work" }
+        tokens.chooseWorkTypes(values, pending = true)
+        val me = try {
+            api.updateMe(MePatch(workTypes = values))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return // offline: sent again later
+        }
+        tokens.chooseWorkTypes(me.workTypes ?: values, pending = false)
+    }
+
+    /**
+     * At app open: sends a choice made offline, else reads the account's (the carousel waits for
+     * it).
+     */
+    suspend fun refreshWorkTypes() {
+        try {
+            val pending = tokens.workTypes.value
+            if (tokens.workTypesPending && pending != null) {
+                chooseWorkTypes(WorkType.entries.filter { it.apiValue in pending })
+            } else {
+                me()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // offline: the last known choice stays
+        }
+    }
+
     /** CPT-6: writes the JSON export into the document the user picked. */
     suspend fun exportTo(resolver: ContentResolver, uri: Uri) {
         val body = api.export()
@@ -239,5 +277,6 @@ class SocialRepository(
     private fun remember(me: Me) {
         tokens.pseudo = me.pseudo
         tokens.defaultVisibility = me.defaultVisibility
+        tokens.rememberWorkTypes(me.workTypes)
     }
 }

@@ -1144,3 +1144,44 @@ fieldset.settings-block legend {
 .offline-banner {
   background: color-mix(in srgb, #e8a33d 18%, transparent);
 }
+
+/* Issue #146: the carousel of the kinds of works (screen 17), in place of the page. */
+.carousel {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  margin: 0 auto;
+  min-height: 60vh;
+  grid-template-rows: auto auto 1fr auto auto;
+}
+
+.carousel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.carousel-card {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.carousel-card h1:focus {
+  outline: none;
+}
+
+.carousel-glyph {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.carousel-answers {
+  justify-content: center;
+}
+
+.carousel-answers button {
+  min-width: 7rem;
+}

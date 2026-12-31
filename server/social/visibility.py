@@ -3,7 +3,8 @@
 Every query that returns someone else's entries goes through `visible_entries`:
 the rule is applied by the server, never only by the app.
 """
-from django.db.models import Exists, OuterRef, Q
+from django.contrib.postgres.fields import ArrayField
+from django.db.models import Exists, F, Func, OuterRef, Q, TextField
 
 from accounts.models import Visibility
 from entries.models import Entry
@@ -29,13 +30,20 @@ def blocks_between(viewer, user_ref):
     return Block.objects.filter(Q(blocker=viewer, blocked=user_ref) | Q(blocker=user_ref, blocked=viewer))
 
 
+def shown_by_author():
+    """The author shows this kind of work in their vulubu (issue #146): an entry of a type they
+    turned off is hidden everywhere they appear, never deleted."""
+    as_array = Func(F('work_type'), template='ARRAY[%(expressions)s]', output_field=ArrayField(TextField()))
+    return Q(user__profile__work_types__isnull=True) | Q(user__profile__work_types__contains=as_array)
+
+
 def visible_entries(viewer):
     """Entries `viewer` may read: theirs, public ones, and 'friends' ones of their friends (SOC-11,
     decision 34; following someone is not enough); never those of someone blocked, in either
-    direction (SOC-8)."""
+    direction (SOC-8); never a kind of work its author turned off (issue #146)."""
     friend_of_author = Exists(friendships_of(viewer, OuterRef('user_id')))
     blocked = Exists(blocks_between(viewer, OuterRef('user_id')))
-    return Entry.objects.filter(deleted_at__isnull=True, user__is_active=True).filter(
+    return Entry.objects.filter(deleted_at__isnull=True, user__is_active=True).filter(shown_by_author()).filter(
         Q(user=viewer)
         | (~blocked & (Q(visibility=Visibility.PUBLIC) | (Q(visibility=Visibility.FRIENDS) & friend_of_author)))
     )

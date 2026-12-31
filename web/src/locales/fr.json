@@ -547,6 +547,10 @@
         "title": "Comptes bloqués",
         "empty": "Vous n'avez bloqué personne."
       }
+    },
+    "workTypes": {
+      "title": "Types d'œuvres",
+      "hint": "Retirer un type masque ses fiches, sans jamais les supprimer : le remettre les fait revenir."
     }
   },
   "pwa": {
@@ -566,5 +570,24 @@
       "playStore": "Ou prenez l’app Android",
       "dismiss": "Plus tard"
     }
+  },
+  "onboarding": {
+    "types": {
+      "book": "Voulez-vous voir des livres dans votre vulubu ?",
+      "film": "Voulez-vous voir des films dans votre vulubu ?",
+      "series": "Voulez-vous voir des séries dans votre vulubu ?",
+      "video": "Voulez-vous voir des vidéos dans votre vulubu ?"
+    },
+    "broccoli": {
+      "question": "Aimez-vous les brocolis ?",
+      "yes": "Excellent goût ! Ça ne change rien ici, mais on approuve.",
+      "no": "Entendu : il n'y en aura pas dans votre vulubu."
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "next": "Continuer",
+    "skip": "Passer",
+    "step": "{{index}} sur {{count}}",
+    "none": "Gardez au moins un type d'œuvre : on recommence."
   }
 }

@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.15**, 2026-12-30 (liens de partage publics, `social_share_link`, § 4.7 ; issue #126). v0.14 : (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.16**, 2026-12-31 (types d'œuvres de mon vulubu, `work_types`, § 3.2 ; issue #146). v0.15 : (liens de partage publics, `social_share_link`, § 4.7 ; issue #126). v0.14 : (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -112,6 +112,9 @@ CREATE TABLE accounts_profile (
     default_visibility  text NOT NULL DEFAULT 'private'
                         CHECK (default_visibility IN ('private', 'friends', 'public')),
     language            text NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
+    work_types          text[]               -- types d'œuvres de mon vulubu (issue #146), NULL = pas encore choisi
+                        CHECK (work_types IS NULL OR (cardinality(work_types) >= 1
+                               AND work_types <@ ARRAY['book', 'film', 'series', 'video', 'show'])),
     last_seen_at        timestamptz,         -- « actifs sur la période » (ADM-1), mis à jour au plus une fois par heure
     created_at          timestamptz NOT NULL DEFAULT now(),
     updated_at          timestamptz NOT NULL DEFAULT now()
@@ -122,6 +125,7 @@ CREATE INDEX accounts_profile_last_seen_idx ON accounts_profile (last_seen_at);
 
 - Le pseudo est unique **sans tenir compte de la casse** (`Lea` et `lea` sont le même pseudo). Il apparaît dans les URL (`users/{pseudo}/`).
 - `language` sert aux e-mails et à la langue demandée à TMDB.
+- `work_types` (issue #146) : les types d'œuvres que je montre dans mon vulubu, dans l'ordre du catalogue, au moins un. `NULL` tant que je n'ai pas choisi : tous les types sont montrés et les apps proposent le carrousel du premier lancement. Un type retiré **masque** mes fiches de ce type, partout où j'apparais (`visible_entries`), sans jamais les supprimer : la synchronisation de mes fiches les renvoie toujours.
 
 ### 3.3 `accounts_social_account`
 

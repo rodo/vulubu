@@ -38,6 +38,7 @@ class RgpdTests(VulubuTestCase):
         self.assertIn('attachment', response['Content-Disposition'])
         data = response.json()
         self.assertEqual(data['account']['email'], 'lea@example.org')
+        self.assertIsNone(data['account']['work_types'])  # issue #146: not chosen yet
         self.assertEqual(data['entries'][0]['review'], 'Superbe')
         self.assertEqual(data['entries'][0]['tags'], ['SF'])
         self.assertEqual(data['entries'][0]['work']['title'], 'Dune')

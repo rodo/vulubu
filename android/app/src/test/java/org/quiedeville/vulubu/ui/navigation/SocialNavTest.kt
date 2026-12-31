@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -237,7 +238,8 @@ class SocialNavTest {
         assertEquals("finished", entry.status)
         assertEquals("film", entry.workType)
         assertNull(entry.finishedOn)
-        assertEquals("private", entry.visibility)
+        // The account's default, read again at launch (issue #146 reads `me` then).
+        assertEquals("friends", entry.visibility)
         // The work is copied into Room so that my entry can show it offline.
         assertEquals("Alien", runBlocking { env.db.works().get(alien) }?.title)
         waitForTag("my-entry-s1")
@@ -311,7 +313,7 @@ class SocialNavTest {
         waitForText("not endorsed or certified by TMDB")
         waitForText("CC BY-SA")
         waitForText("Version 0.3.0+3")
-        composeRule.onNodeWithTag("my-followers").performClick()
+        composeRule.onNodeWithTag("my-followers").performScrollTo().performClick()
         waitForRoute(Routes.PEOPLE)
         waitForText("bob")
     }

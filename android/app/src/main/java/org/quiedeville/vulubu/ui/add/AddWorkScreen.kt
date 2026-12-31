@@ -49,6 +49,7 @@ import org.quiedeville.vulubu.core.api.CandidateDto
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.ui.auth.ErrorText
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.WorkArtwork
 import org.quiedeville.vulubu.ui.common.label
 
@@ -129,7 +130,8 @@ fun AddWorkScreen(
 private fun TypeChoice(onType: (WorkType) -> Unit) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.add_choose_type), style = MaterialTheme.typography.titleMedium)
-        WorkType.entries.forEach { type ->
+        // Issue #146: only the kinds of works of my vulubu can be added.
+        LocalMyTypes.current.forEach { type ->
             Card(
                 Modifier.fillMaxWidth().clickable {
                     onType(type)

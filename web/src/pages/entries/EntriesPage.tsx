@@ -18,7 +18,9 @@ import {
   yearsOf,
   type EntryQuery,
   type EntrySort,
+  withinMine,
 } from '../../entries/query'
+import { useMyTypes } from '../../entries/myTypes'
 import { STATUSES, type BookKind, type EntryStatus, type WorkType } from '../../entries/types'
 import { TypeToggles } from './TypeToggles'
 import { errorMessage } from '../../errors'
@@ -66,7 +68,9 @@ export function EntriesPage() {
   const [types, setTypes] = useState<readonly WorkType[]>(() =>
     params.get('types') === 'all' ? ALL_TYPES : loadTypes(),
   )
-  const query = readQuery(params, types)
+  // Issue #146: my kinds of works only; my other entries are hidden, never deleted.
+  const mine = useMyTypes()
+  const query = readQuery(params, withinMine(types, mine))
   const [layout, setLayout] = useState<Layout>(() =>
     localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list',
   )
@@ -81,9 +85,15 @@ export function EntriesPage() {
     setParams(writeQuery(query), { replace: true })
   }, [params, types, query, setParams])
 
-  const all = useMemo(() => entries ?? [], [entries])
+  const all = useMemo(
+    () => (entries ?? []).filter((entry) => (mine as readonly string[]).includes(entry.work_type)),
+    [entries, mine],
+  )
   const shown = useMemo(() => applyQuery(all, query, i18n.language), [all, query, i18n.language])
-  const ofType = useMemo(() => all.filter((entry) => types.includes(entry.work_type)), [all, types])
+  const ofType = useMemo(
+    () => all.filter((entry) => query.types.includes(entry.work_type)),
+    [all, query.types],
+  )
   const years = useMemo(() => yearsOf(ofType), [ofType])
   const tags = useMemo(() => tagsOf(ofType, i18n.language), [ofType, i18n.language])
   const kinds = useMemo(() => bookKindsOf(ofType), [ofType])
@@ -125,7 +135,7 @@ export function EntriesPage() {
         </div>
       </div>
 
-      <TypeToggles query={query} onChange={update} />
+      <TypeToggles query={query} types={mine} onChange={update} />
 
       <div className="chips" role="group" aria-label={t('entries.statusFilter')}>
         {quick.map((status) => (

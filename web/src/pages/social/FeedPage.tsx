@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { SUPPORTED_WORK_TYPES, type SupportedWorkType } from '../../api/types'
+import { type SupportedWorkType } from '../../api/types'
+import { useMyTypes } from '../../entries/myTypes'
 import { PagedList } from '../../components/PagedList'
 import { useApiClient } from '../../entries/context'
 import { feedPage } from '../../social/api'
@@ -15,9 +16,9 @@ export function FeedPage() {
   const client = useApiClient()
   const [params, setParams] = useSearchParams()
   const raw = params.get('type')
-  const type = SUPPORTED_WORK_TYPES.includes(raw as SupportedWorkType)
-    ? (raw as SupportedWorkType)
-    : null
+  // Issue #146: the kinds of works of my vulubu (the server leaves the others out).
+  const mine = useMyTypes()
+  const type = mine.includes(raw as SupportedWorkType) ? (raw as SupportedWorkType) : null
   const pending = useRecommendationCount()
   const query = usePagedEntries(['feed', type], (cursor) => feedPage(client, type, cursor))
 
@@ -35,7 +36,7 @@ export function FeedPage() {
         </span>
       </div>
       <div className="tabs" role="group" aria-label={t('entries.typeFilter')}>
-        {[null, ...SUPPORTED_WORK_TYPES].map((value) => (
+        {[null, ...mine].map((value) => (
           <button
             key={value ?? 'all'}
             type="button"

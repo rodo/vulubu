@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client'
 import { Artwork } from '../../components/Artwork'
 import { Field } from '../../components/Field'
 import { useApiClient, useMyEntries } from '../../entries/context'
+import { useMyTypes } from '../../entries/myTypes'
 import type { Work } from '../../entries/types'
 import { errorMessage } from '../../errors'
 import { useOnline } from '../../useOnline'
@@ -28,9 +29,12 @@ import { toIsbn13 } from '../../works/isbn'
 export const SEARCH_DEBOUNCE_MS = 700
 
 /** The search lives in the URL: coming back from the manual form keeps the results. */
-function readSearch(params: URLSearchParams): { type: AddableType; search: LookupParams | null } {
+function readSearch(
+  params: URLSearchParams,
+  addable: readonly AddableType[],
+): { type: AddableType; search: LookupParams | null } {
   const raw = params.get('type')
-  const type = ADDABLE_TYPES.includes(raw as AddableType) ? (raw as AddableType) : 'book'
+  const type = addable.includes(raw as AddableType) ? (raw as AddableType) : (addable[0] ?? 'book')
   const isbn = params.get('isbn')
   const url = params.get('url')
   const q = params.get('q')?.trim()
@@ -49,7 +53,10 @@ export function AddWorkPage() {
   const navigate = useNavigate()
   const { entries } = useMyEntries()
   const [params, setParams] = useSearchParams()
-  const { type, search } = readSearch(params)
+  // Issue #146: only the kinds of works of my vulubu can be added.
+  const myTypes = useMyTypes()
+  const addable = ADDABLE_TYPES.filter((value) => myTypes.includes(value))
+  const { type, search } = readSearch(params, addable)
   const [picking, setPicking] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [notABook, setNotABook] = useState(false)
@@ -112,7 +119,7 @@ export function AddWorkPage() {
     <section className="add-work">
       <h1>{t('add.title')}</h1>
       <div className="tabs" role="group" aria-label={t('add.typeLabel')}>
-        {ADDABLE_TYPES.map((value) => (
+        {addable.map((value) => (
           <button
             key={value}
             type="button"

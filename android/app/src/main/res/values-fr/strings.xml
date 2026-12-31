@@ -451,4 +451,22 @@
     <!-- BnF (issue #88) -->
     <string name="source_attribution">Source : %1$s</string>
     <string name="about_bnf">Notices de livres issues du catalogue de la Bibliothèque nationale de France (BnF), sous Licence Ouverte (Etalab).</string>
+
+    <!-- Issue #146: kinds of works of my vulubu (carousel, screen 17; settings) -->
+    <string name="onboarding_types_book">Voulez-vous voir des livres dans votre vulubu ?</string>
+    <string name="onboarding_types_film">Voulez-vous voir des films dans votre vulubu ?</string>
+    <string name="onboarding_types_series">Voulez-vous voir des séries dans votre vulubu ?</string>
+    <string name="onboarding_types_video">Voulez-vous voir des vidéos dans votre vulubu ?</string>
+    <string name="onboarding_types_show">Voulez-vous voir des spectacles dans votre vulubu ?</string>
+    <string name="onboarding_broccoli">Aimez-vous les brocolis ?</string>
+    <string name="onboarding_broccoli_yes">Excellent goût ! Ça ne change rien ici, mais on approuve.</string>
+    <string name="onboarding_broccoli_no">Entendu : il n\'y en aura pas dans votre vulubu.</string>
+    <string name="onboarding_types_yes">Oui</string>
+    <string name="onboarding_types_no">Non</string>
+    <string name="onboarding_types_next">Continuer</string>
+    <string name="onboarding_types_skip">Passer</string>
+    <string name="onboarding_types_step">%1$d sur %2$d</string>
+    <string name="onboarding_types_none">Gardez au moins un type d\'œuvre : on recommence.</string>
+    <string name="settings_work_types">Types d\'œuvres</string>
+    <string name="settings_work_types_hint">Retirer un type masque ses fiches, sans jamais les supprimer : le remettre les fait revenir.</string>
 </resources>

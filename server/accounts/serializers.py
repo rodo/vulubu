@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from catalog.models import WorkType
 from vulubu.images import media_url
 
 from .fields import VisibilityField
@@ -84,12 +85,15 @@ class MeSerializer(serializers.ModelSerializer):
     has_password = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
     default_visibility = VisibilityField(required=False)
+    # Issue #146: null until chosen (every type shown, the apps ask); at least one type once chosen.
+    work_types = serializers.ListField(child=serializers.ChoiceField(choices=WorkType.choices), allow_null=True,
+                                       allow_empty=False, required=False)
 
     class Meta:
         model = Profile
         fields = [
             'email', 'email_verified', 'pseudo', 'bio', 'avatar_url', 'default_visibility', 'language',
-            'date_joined', 'is_staff', 'has_password',
+            'work_types', 'date_joined', 'is_staff', 'has_password',
         ]
         validators = []
 
@@ -102,6 +106,12 @@ class MeSerializer(serializers.ModelSerializer):
 
     def get_avatar_url(self, profile) -> str | None:
         return media_url(profile.avatar)
+
+    def validate_work_types(self, value):
+        """In the catalog's order, each once; null is not a choice once one was saved."""
+        if value is None:
+            raise serializers.ValidationError(_('Choose at least one kind of work.'), code='required')
+        return [t for t in WorkType.values if t in value]
 
     def validate_pseudo(self, value):
         import re

@@ -25,6 +25,8 @@ import {
 import { fetchProfile } from '../../social/api'
 import { Badge } from '../../social/Badge'
 import { useFriendRequestCount } from '../../social/useFriendRequestCount'
+import { SUPPORTED_WORK_TYPES } from '../../api/types'
+import { myTypesOf, withShows } from '../../entries/myTypes'
 import { useOnline } from '../../useOnline'
 
 const VISIBILITIES: Visibility[] = ['private', 'friends', 'public']
@@ -67,6 +69,7 @@ function Profile({ me }: { me: Me }) {
       <AvatarEditor me={me} />
       <FollowLinks pseudo={me.pseudo} />
       <ProfileForm me={me} />
+      <WorkTypesSetting me={me} />
       <VisibilitySetting me={me} />
       <LanguageSetting me={me} />
       <section className="settings-block">
@@ -319,6 +322,47 @@ function SettingStatus({ error, saved }: { error: unknown; saved: boolean }) {
       {t('profile.saved')}
     </p>
   ) : null
+}
+
+/**
+ * Issue #146: the kinds of works of my vulubu that this app knows; the last one stays on.
+ * Shows keep their choice made on Android.
+ */
+function WorkTypesSetting({ me }: { me: Me }) {
+  const { t } = useTranslation()
+  const online = useOnline()
+  const setting = useInstantSetting()
+  const mine = myTypesOf(me.work_types)
+  return (
+    <fieldset className="settings-block">
+      <legend>{t('profile.workTypes.title')}</legend>
+      <p className="hint">{t('profile.workTypes.hint')}</p>
+      {SUPPORTED_WORK_TYPES.map((type) => {
+        const on = mine.includes(type)
+        const next = on ? mine.filter((value) => value !== type) : [...mine, type]
+        return (
+          <label key={type} className="choice">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={on}
+              disabled={setting.busy || !online || (on && mine.length === 1)}
+              onChange={() =>
+                void setting.apply({
+                  work_types: withShows(
+                    SUPPORTED_WORK_TYPES.filter((value) => next.includes(value)),
+                    me.work_types,
+                  ),
+                })
+              }
+            />
+            <span>{t(`entries.types.${type}`)}</span>
+          </label>
+        )
+      })}
+      <SettingStatus error={setting.error} saved={setting.saved} />
+    </fieldset>
+  )
 }
 
 function VisibilitySetting({ me }: { me: Me }) {

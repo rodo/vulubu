@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.3**, 2026-12-31. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.4**, 2026-12-31. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -163,6 +163,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 9 | Spectacles (W4) | #107 |
 | 10 | Bibliographies (W6) | #108 |
 | 11 | Amis et demandes d'ami (W5, SOC-11) | #123 |
+| 12 | Types d'œuvres de mon vulubu : carrousel du premier lancement, réglage du profil, listes filtrées ; sans les spectacles, gardés tels que choisis sur Android (CPT-7, décision 37 de la spec) | #146 |
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 
