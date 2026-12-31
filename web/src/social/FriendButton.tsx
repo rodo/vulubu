@@ -5,7 +5,7 @@ import { useApiClient } from '../entries/context'
 import { errorMessage } from '../errors'
 import { useOnline } from '../useOnline'
 import type { PublicProfile } from './api'
-import { askFriend, removeFriend } from './friends'
+import { askFriend, cancelFriendRequest, removeFriend } from './friends'
 
 type Friendship = 'none' | 'sent' | 'received' | 'friends'
 
@@ -56,6 +56,8 @@ export function FriendButton({ profile }: { profile: PublicProfile }) {
   }
 
   const ask = () => run(() => askFriend(client, pseudo))
+  // Never ends a friendship: if they accepted meanwhile, the button turns to "Friends".
+  const cancel = () => run(() => cancelFriendRequest(client, pseudo))
   const remove = () =>
     run(async () => {
       await removeFriend(client, pseudo)
@@ -96,7 +98,7 @@ export function FriendButton({ profile }: { profile: PublicProfile }) {
         type="button"
         className="outline"
         aria-pressed
-        onClick={() => void remove()}
+        onClick={() => void cancel()}
         disabled={disabled}
       >
         {t('social.friend.sent')}

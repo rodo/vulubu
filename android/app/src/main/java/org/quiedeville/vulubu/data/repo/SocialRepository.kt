@@ -113,7 +113,10 @@ class SocialRepository(
         }
     }
 
-    /** SOC-11: cancels my pending request, or ends the friendship; the follows stay. */
+    /** SOC-11: cancels my pending request only: `none`, or `friends` if they accepted meanwhile. */
+    suspend fun cancelFriendRequest(pseudo: String): String = api.cancelFriendRequest(pseudo).state
+
+    /** SOC-11: ends the friendship (after a confirmation); the follows stay. */
     suspend fun unfriend(pseudo: String) {
         val response = api.unfriend(pseudo)
         if (!response.isSuccessful) throw HttpException(response)

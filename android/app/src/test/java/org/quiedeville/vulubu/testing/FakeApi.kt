@@ -666,8 +666,8 @@ class FakeApi : VulubuApi {
     fun friendRequest(id: Long, sender: String) =
         FriendRequestDto(id, AuthorDto(sender), tick()).also { friendRequests += it }
 
-    /** Friends follow each other (SOC-11). */
-    private fun becomeFriends(pseudo: String) {
+    /** As the server does when a request is accepted: friends, following each other (SOC-11). */
+    fun becomeFriends(pseudo: String) {
         myFriends += pseudo
         following += pseudo
         followers += pseudo
@@ -697,6 +697,13 @@ class FakeApi : VulubuApi {
         sentFriendRequests.remove(pseudo)
         myFriends.remove(pseudo)
         return Response.success(204, Unit)
+    }
+
+    override suspend fun cancelFriendRequest(pseudo: String, cancel: String): FriendState {
+        calls += "cancel-friend:$pseudo"
+        sentFriendRequests.remove(pseudo)
+        // Cancel only: a friendship accepted meanwhile stays.
+        return FriendState(if (pseudo in myFriends) "friends" else "none")
     }
 
     override suspend fun friendRequests(): List<FriendRequestDto> {

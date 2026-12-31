@@ -12,7 +12,23 @@ export async function askFriend(client: ApiClient, pseudo: string): Promise<'sen
   return body.state === 'friends' ? 'friends' : 'sent'
 }
 
-/** SOC-11: cancels my pending request, or ends the friendship; the follows stay. */
+/**
+ * SOC-11: cancels my pending request only; a friendship accepted meanwhile stays, and the state
+ * says so (`friends`).
+ */
+export async function cancelFriendRequest(
+  client: ApiClient,
+  pseudo: string,
+): Promise<'none' | 'friends'> {
+  const body = unwrap(
+    await client.DELETE('/users/{pseudo}/friend/', {
+      params: { path: { pseudo }, query: { cancel: 'request' } },
+    }),
+  ) as { state: 'none' | 'friends' }
+  return body.state
+}
+
+/** SOC-11: ends the friendship (after a confirmation); the follows stay. */
 export async function removeFriend(client: ApiClient, pseudo: string): Promise<void> {
   unwrap(await client.DELETE('/users/{pseudo}/friend/', { params: { path: { pseudo } } }))
 }

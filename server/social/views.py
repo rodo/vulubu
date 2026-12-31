@@ -180,7 +180,8 @@ class FollowView(APIView):
 
 class FriendView(APIView):
     """SOC-11: POST users/{pseudo}/friend/ sends a friend request (or accepts theirs); DELETE cancels
-    my request or ends the friendship."""
+    my request or ends the friendship; DELETE ?cancel=request only cancels my request (a "Request
+    sent" tap must not end a friendship accepted meanwhile) and answers the resulting state."""
 
     @extend_schema(request=None, responses={
         201: inline_serializer('FriendState', {'state': serializers.ChoiceField(choices=['sent', 'friends'])}),
@@ -200,9 +201,20 @@ class FriendView(APIView):
                                   code='too_soon') from None
         return Response({'state': state}, status=status.HTTP_201_CREATED)
 
-    @extend_schema(responses={204: None})
+    @extend_schema(
+        parameters=[OpenApiParameter('cancel', str, enum=['request'], required=False,
+                                     description='only cancel my pending request, never a friendship')],
+        responses={
+            200: inline_serializer('FriendCancelState',
+                                   {'state': serializers.ChoiceField(choices=['none', 'friends'])}),
+            204: None,
+        },
+    )
     def delete(self, request, pseudo):
         profile = services.active_profile(pseudo)
+        if request.query_params.get('cancel') == 'request':
+            state = services.cancel_friend_request(request.user, profile.user) if profile else 'none'
+            return Response({'state': state})
         if profile is not None:
             services.unfriend(request.user, profile.user)
         return Response(status=status.HTTP_204_NO_CONTENT)

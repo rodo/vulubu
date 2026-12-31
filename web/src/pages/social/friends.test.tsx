@@ -27,7 +27,8 @@ function serve({
       pseudo,
       bio: '',
       avatar_url: null,
-      is_following: false,
+      // Friends follow each other (decision 34).
+      is_following: state.friends.has(pseudo),
       date_joined: '2026-03-01T10:00:00Z',
       is_me: isMe,
       followers_count: 0,
@@ -83,10 +84,15 @@ function serve({
       state.sent.add(pseudo)
       return HttpResponse.json({ state: 'sent' }, { status: 201 })
     }),
-    http.delete(`${API}/users/:pseudo/friend/`, ({ params }) => {
+    http.delete(`${API}/users/:pseudo/friend/`, ({ params, request }) => {
       const pseudo = params.pseudo as string
-      state.calls.push(`remove:${pseudo}`)
       state.sent.delete(pseudo)
+      if (new URL(request.url).searchParams.get('cancel') === 'request') {
+        // Cancel only: a friendship accepted meanwhile stays.
+        state.calls.push(`cancel:${pseudo}`)
+        return HttpResponse.json({ state: state.friends.has(pseudo) ? 'friends' : 'none' })
+      }
+      state.calls.push(`remove:${pseudo}`)
       state.friends.delete(pseudo)
       return new HttpResponse(null, { status: 204 })
     }),
@@ -139,7 +145,20 @@ describe('Friends (SOC-11)', () => {
 
     await user.click(sent)
     expect(await screen.findByRole('button', { name: 'Add as friend' })).toBeInTheDocument()
-    expect(state.calls).toEqual(['ask:marie', 'remove:marie'])
+    expect(state.calls).toEqual(['ask:marie', 'cancel:marie'])
+  })
+
+  it('never ends a friendship accepted meanwhile when I cancel my request', async () => {
+    const state = serve({ sent: ['marie'] })
+    const user = userEvent.setup()
+    renderApp('/users/marie')
+
+    const sent = await screen.findByRole('button', { name: 'Request sent, cancel the request' })
+    state.friends.add('marie') // she accepted after my page was read
+    await user.click(sent)
+    expect(await screen.findByRole('button', { name: 'Friends' })).toBeInTheDocument()
+    expect(state.calls).toEqual(['cancel:marie'])
+    expect(state.friends.has('marie')).toBe(true)
   })
 
   it('says why a new request is refused too soon after a decline', async () => {
@@ -162,9 +181,12 @@ describe('Friends (SOC-11)', () => {
     expect(
       await screen.findByRole('link', { name: 'Profile, 1 friend request waiting' }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Accept as friend' }))
     expect(await screen.findByRole('button', { name: 'Friends' })).toBeInTheDocument()
     expect(state.friends.has('marie')).toBe(true)
+    // We now follow each other: the Follow button reads the profile again.
+    expect(await screen.findByRole('button', { name: 'Following' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Profile' })).toBeInTheDocument()
   })
 

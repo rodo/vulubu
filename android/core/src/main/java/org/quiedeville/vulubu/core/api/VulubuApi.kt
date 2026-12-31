@@ -211,9 +211,19 @@ interface VulubuApi {
     @POST("users/{pseudo}/friend/")
     suspend fun askFriend(@Path("pseudo") pseudo: String): FriendState
 
-    /** SOC-11: cancel my pending request, or end the friendship (the follows stay). */
+    /** SOC-11: end the friendship, or cancel my pending request (the follows stay). */
     @DELETE("users/{pseudo}/friend/")
     suspend fun unfriend(@Path("pseudo") pseudo: String): Response<Unit>
+
+    /**
+     * SOC-11: cancel my pending request only, never a friendship accepted meanwhile; the state is
+     * `none`, or `friends` when they accepted before the cancel.
+     */
+    @DELETE("users/{pseudo}/friend/")
+    suspend fun cancelFriendRequest(
+        @Path("pseudo") pseudo: String,
+        @Query("cancel") cancel: String = "request"
+    ): FriendState
 
     @GET("me/friend-requests/")
     suspend fun friendRequests(): List<FriendRequestDto>
