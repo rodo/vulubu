@@ -6,6 +6,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.quiedeville.vulubu.core.api.DeleteAccountRequest
 import org.quiedeville.vulubu.core.api.Me
@@ -25,6 +27,8 @@ class SocialRepository(
     private val tokens: SecureTokenStore,
     private val onAccountDeleted: suspend () -> Unit
 ) {
+    private val workTypesSending = Mutex()
+
     suspend fun feed(type: String?, cursor: String?): SharedEntryPage = api.feed(type, cursor)
 
     private val _pendingRecommendations = MutableStateFlow(0)
@@ -215,12 +219,20 @@ class SocialRepository(
 
     /**
      * Issue #146: my choice of kinds of works, shown at once (offline too); sent to the server,
-     * or kept pending and sent again by [refreshWorkTypes].
+     * or kept pending and sent again by [refreshWorkTypes]. [first]: the carousel's answer.
+     *
+     * One send at a time, and only the latest choice is sent or settled: quick taps on the
+     * switches never bring back an older choice nor drop a pending one.
      */
-    suspend fun chooseWorkTypes(types: Collection<WorkType>) {
+    suspend fun chooseWorkTypes(types: Collection<WorkType>, first: Boolean = false) {
         val values = WorkType.entries.filter { it in types }.map { it.apiValue }
         require(values.isNotEmpty()) { "at least one kind of work" }
-        tokens.chooseWorkTypes(values, pending = true)
+        tokens.chooseWorkTypes(values, pending = true, first = first)
+        workTypesSending.withLock { sendWorkTypes(values) }
+    }
+
+    private suspend fun sendWorkTypes(values: List<String>) {
+        if (tokens.workTypes.value != values) return // a newer choice is sent after this one
         val me = try {
             api.updateMe(MePatch(workTypes = values))
         } catch (e: CancellationException) {
@@ -228,7 +240,9 @@ class SocialRepository(
         } catch (_: Exception) {
             return // offline: sent again later
         }
-        tokens.chooseWorkTypes(me.workTypes ?: values, pending = false)
+        if (tokens.workTypes.value == values) {
+            tokens.chooseWorkTypes(me.workTypes ?: values, pending = false)
+        }
     }
 
     /**
@@ -239,7 +253,15 @@ class SocialRepository(
         try {
             val pending = tokens.workTypes.value
             if (tokens.workTypesPending && pending != null) {
-                chooseWorkTypes(WorkType.entries.filter { it.apiValue in pending })
+                // The carousel's answer gives way to a choice made meanwhile elsewhere.
+                val server = if (tokens.workTypesFirst) api.me() else null
+                val chosen = server?.workTypes
+                if (chosen != null) {
+                    tokens.chooseWorkTypes(chosen, pending = false)
+                    remember(server)
+                } else {
+                    workTypesSending.withLock { sendWorkTypes(pending) }
+                }
             } else {
                 me()
             }

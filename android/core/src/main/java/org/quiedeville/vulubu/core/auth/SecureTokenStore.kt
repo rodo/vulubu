@@ -17,7 +17,9 @@ import org.quiedeville.vulubu.core.api.TokenStore
 class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
     private val loggedIn = MutableStateFlow(prefs.getString(KEY_REFRESH, null) != null)
     private val workTypesFlow = MutableStateFlow(readWorkTypes())
-    private val workTypesKnownFlow = MutableStateFlow(prefs.getBoolean(KEY_WORK_TYPES_KNOWN, false))
+
+    // In memory only: a "not chosen" kept from an earlier launch may be stale (chosen elsewhere).
+    private val workTypesKnownFlow = MutableStateFlow(false)
 
     /** True while a refresh token is stored. */
     val isLoggedIn: StateFlow<Boolean> = loggedIn
@@ -45,29 +47,31 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
      */
     val workTypes: StateFlow<List<String>?> = workTypesFlow
 
-    /** The server told me at least once (since this login) whether I chose: the carousel waits. */
+    /** The server told me since the app started whether I chose: the carousel waits for it. */
     val workTypesKnown: StateFlow<Boolean> = workTypesKnownFlow
 
     /** My choice is not on the server yet (offline): it is sent again, and wins over the server. */
     val workTypesPending: Boolean get() = prefs.getBoolean(KEY_WORK_TYPES_PENDING, false)
+
+    /** The pending choice is the carousel's: a choice made meanwhile elsewhere wins over it. */
+    val workTypesFirst: Boolean get() = prefs.getBoolean(KEY_WORK_TYPES_FIRST, false)
 
     /** What the server says, unless a choice made here is still to be sent. */
     fun rememberWorkTypes(fromServer: List<String>?) {
         if (workTypesPending) return
         prefs.edit {
             putString(KEY_WORK_TYPES, fromServer?.joinToString(","))
-            putBoolean(KEY_WORK_TYPES_KNOWN, true)
         }
         workTypesFlow.value = fromServer
         workTypesKnownFlow.value = true
     }
 
-    /** My choice, shown at once; [pending] until the server has it. */
-    fun chooseWorkTypes(types: List<String>, pending: Boolean) {
+    /** My choice, shown at once; [pending] until the server has it; [first] from the carousel. */
+    fun chooseWorkTypes(types: List<String>, pending: Boolean, first: Boolean = false) {
         prefs.edit {
             putString(KEY_WORK_TYPES, types.joinToString(","))
-            putBoolean(KEY_WORK_TYPES_KNOWN, true)
             putBoolean(KEY_WORK_TYPES_PENDING, pending)
+            putBoolean(KEY_WORK_TYPES_FIRST, pending && first)
         }
         workTypesFlow.value = types
         workTypesKnownFlow.value = true
@@ -100,7 +104,7 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
         private const val KEY_PSEUDO = "pseudo"
         private const val KEY_VISIBILITY = "default_visibility"
         private const val KEY_WORK_TYPES = "work_types"
-        private const val KEY_WORK_TYPES_KNOWN = "work_types_known"
+        private const val KEY_WORK_TYPES_FIRST = "work_types_first"
         private const val KEY_WORK_TYPES_PENDING = "work_types_pending"
 
         fun create(context: Context): SecureTokenStore {

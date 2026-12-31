@@ -102,7 +102,8 @@ fun FeedScreen(
         Column(Modifier.padding(padding)) {
             // Issue #146: the kinds of works of my vulubu (the server leaves the others out).
             val tabs = listOf<WorkType?>(null) + LocalMyTypes.current
-            PrimaryTabRow(selectedTabIndex = tabs.indexOf(type)) {
+            // A type turned off meanwhile: "all" until the effect below resets it.
+            PrimaryTabRow(selectedTabIndex = tabs.indexOf(type).coerceAtLeast(0)) {
                 tabs.forEach { t ->
                     Tab(selected = type == t, onClick = { onType(t) }, text = {
                         Text(

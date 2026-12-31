@@ -332,7 +332,11 @@ function WorkTypesSetting({ me }: { me: Me }) {
   const { t } = useTranslation()
   const online = useOnline()
   const setting = useInstantSetting()
-  const mine = myTypesOf(me.work_types)
+  // My choice as it is: none of these when I chose only shows (on Android), though the lists
+  // then show every type.
+  const mine = me.work_types
+    ? SUPPORTED_WORK_TYPES.filter((type) => me.work_types?.includes(type))
+    : myTypesOf(null)
   return (
     <fieldset className="settings-block">
       <legend>{t('profile.workTypes.title')}</legend>
