@@ -13,6 +13,12 @@ export function FollowButton({ pseudo, following }: { pseudo: string; following:
   const queries = useQueryClient()
   const online = useOnline()
   const [state, setState] = useState(following)
+  // A new reading (accepting a friend makes us follow each other) wins over the last tap here.
+  const [lastRead, setLastRead] = useState(following)
+  if (following !== lastRead) {
+    setLastRead(following)
+    setState(following)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
 

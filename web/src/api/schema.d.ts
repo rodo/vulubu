@@ -784,12 +784,14 @@ export interface paths {
         put?: never;
         /**
          * @description SOC-11: POST users/{pseudo}/friend/ sends a friend request (or accepts theirs); DELETE cancels
-         *     my request or ends the friendship.
+         *     my request or ends the friendship; DELETE ?cancel=request only cancels my request (a "Request
+         *     sent" tap must not end a friendship accepted meanwhile) and answers the resulting state.
          */
         post: operations["users_friend_create"];
         /**
          * @description SOC-11: POST users/{pseudo}/friend/ sends a friend request (or accepts theirs); DELETE cancels
-         *     my request or ends the friendship.
+         *     my request or ends the friendship; DELETE ?cancel=request only cancels my request (a "Request
+         *     sent" tap must not end a friendship accepted meanwhile) and answers the resulting state.
          */
         delete: operations["users_friend_destroy"];
         options?: never;
@@ -1180,6 +1182,15 @@ export interface components {
             /** @description a recommendation of this work from me is still pending for them */
             readonly already_recommended: boolean;
         };
+        FriendCancelState: {
+            state: components["schemas"]["FriendCancelStateStateEnum"];
+        };
+        /**
+         * @description * `none` - none
+         *     * `friends` - friends
+         * @enum {string}
+         */
+        FriendCancelStateStateEnum: "none" | "friends";
         /** @description SOC-11: a friend request I received. */
         FriendRequest: {
             readonly id: number;
@@ -1193,8 +1204,14 @@ export interface components {
         /** @enum {string} */
         FriendRequestEnum: "none" | "sent" | "received";
         FriendState: {
-            state: components["schemas"]["StateEnum"];
+            state: components["schemas"]["FriendStateStateEnum"];
         };
+        /**
+         * @description * `sent` - sent
+         *     * `friends` - friends
+         * @enum {string}
+         */
+        FriendStateStateEnum: "sent" | "friends";
         GoogleSignIn: {
             id_token: string;
             pseudo?: string;
@@ -1561,12 +1578,6 @@ export interface components {
          * @enum {string}
          */
         SourceEnum: "openlibrary" | "googlebooks" | "tmdb" | "omdb" | "tvmaze" | "youtube" | "vimeo" | "dailymotion" | "datatourisme" | "bnf" | "manual";
-        /**
-         * @description * `sent` - sent
-         *     * `friends` - friends
-         * @enum {string}
-         */
-        StateEnum: "sent" | "friends";
         /** @description Answer of a password login: the token pair (documentation of the schema only). */
         TokenPair: {
             access: string;
@@ -2971,7 +2982,10 @@ export interface operations {
     };
     users_friend_destroy: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description only cancel my pending request, never a friendship */
+                cancel?: "request";
+            };
             header?: never;
             path: {
                 pseudo: string;
@@ -2980,6 +2994,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendCancelState"];
+                };
+            };
             /** @description No response body */
             204: {
                 headers: {

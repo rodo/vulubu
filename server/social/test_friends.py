@@ -131,6 +131,20 @@ class RequestTests(SocialTestCase):
         self.assertTrue(Follow.objects.filter(follower=self.me, followed=self.alice).exists())
         self.assertEqual(self.client.delete(friend_url('nobody')).status_code, 204)
 
+    def test_cancel_only_never_ends_a_friendship_accepted_meanwhile(self):
+        self.client.post(friend_url('alice'))
+        response = self.client.delete(friend_url('alice') + '?cancel=request')
+        self.assertEqual((response.status_code, response.json()), (200, {'state': 'none'}))
+        self.assertFalse(FriendRequest.objects.exists())
+
+        # They accepted after my page was read: my "Request sent" tap keeps the friendship.
+        befriend(self.me, self.alice)
+        response = self.client.delete(friend_url('alice') + '?cancel=request')
+        self.assertEqual(response.json(), {'state': 'friends'})
+        self.assertTrue(Friendship.objects.exists())
+        self.assertEqual(self.client.delete(friend_url('nobody') + '?cancel=request').json(),
+                         {'state': 'none'})
+
     def test_cancelling_does_not_touch_their_request(self):
         FriendRequest.objects.create(sender=self.alice, recipient=self.me)
         self.client.delete(friend_url('alice'))

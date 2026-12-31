@@ -104,7 +104,10 @@ class UserViewModel(private val social: SocialRepository, private val pseudo: St
     /** SOC-11: ask to be friends, or accept their request (my request accepts theirs). */
     fun askFriend() = friendship { social.askFriend(it) }
 
-    /** SOC-11: cancel my pending request, or end the friendship (the follows stay). */
+    /** SOC-11: cancel my pending request; a friendship accepted meanwhile stays. */
+    fun cancelFriendRequest() = friendship { social.cancelFriendRequest(it) }
+
+    /** SOC-11: end the friendship, after a confirmation (the follows stay). */
     fun unfriend() = friendship { social.unfriend(it) }
 
     /** The entries for friends appear or go with the friendship: the list is read again. */
@@ -167,6 +170,7 @@ fun UserScreen(
     onReportUser: () -> Unit,
     onAskFriend: () -> Unit,
     onUnfriend: () -> Unit,
+    onCancelFriendRequest: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onWork: (String) -> Unit,
@@ -232,7 +236,7 @@ fun UserScreen(
                             onType,
                             onToggleFollow,
                             onToggleBlock,
-                            friendship = Friendship(onAskFriend, onUnfriend)
+                            friendship = Friendship(onAskFriend, onCancelFriendRequest, onUnfriend)
                         )
                     }
                 }
@@ -242,7 +246,7 @@ fun UserScreen(
 }
 
 /** SOC-11: the friend button's actions; a cancel and an end are the same call. */
-class Friendship(val onAsk: () -> Unit, val onUnfriend: () -> Unit)
+class Friendship(val onAsk: () -> Unit, val onCancel: () -> Unit, val onUnfriend: () -> Unit)
 
 @Composable
 fun ProfileHeader(
@@ -292,7 +296,7 @@ fun ProfileHeader(
             FriendButton(
                 profile,
                 onAsk = friendship.onAsk,
-                onCancel = friendship.onUnfriend,
+                onCancel = friendship.onCancel,
                 onEnd = friendship.onUnfriend
             )
         }

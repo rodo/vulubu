@@ -251,6 +251,14 @@ def ask_friend(viewer, target) -> str:
     return 'sent'
 
 
+def cancel_friend_request(viewer, target) -> str:
+    """Cancel my pending request only, never a friendship: if they accepted meanwhile, we stay
+    friends. Returns `friends` or `none`."""
+    with transaction.atomic():
+        FriendRequest.objects.filter(sender=viewer, recipient=target, status=FriendRequest.State.PENDING).delete()
+        return 'friends' if friendships_of(viewer, target).exists() else 'none'
+
+
 def unfriend(viewer, target) -> None:
     """Cancel my pending request, or end the friendship (follows stay). Silent for the other."""
     with transaction.atomic():

@@ -543,6 +543,7 @@ private fun AppNavHost(
                 onReportUser = { navController.navigate(Routes.reportUser(pseudo)) },
                 onAskFriend = vm::askFriend,
                 onUnfriend = vm::unfriend,
+                onCancelFriendRequest = vm::cancelFriendRequest,
                 onLoadMore = vm.pager::loadMore,
                 onRetry = vm::refresh,
                 onWork = { navController.navigate(Routes.work(it)) },

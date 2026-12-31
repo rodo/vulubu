@@ -86,7 +86,21 @@ class FriendsNavTest {
         // A tap on "Request sent" cancels it.
         composeRule.onNodeWithTag("friend-button").performClick()
         friendButtonSays("Add as friend")
-        assertTrue("unfriend:alice" in env.api.calls)
+        assertTrue("cancel-friend:alice" in env.api.calls)
+        assertTrue("unfriend:alice" !in env.api.calls)
+    }
+
+    /** Review of #154: cancelling my request never ends a friendship accepted meanwhile. */
+    @Test
+    fun cancellingARequestAcceptedMeanwhileKeepsTheFriendship() {
+        start { api.sentFriendRequests += "alice" }
+        openUser("alice")
+        friendButtonSays("Request sent")
+        env.api.becomeFriends("alice") // she accepted after my page was read
+        composeRule.onNodeWithTag("friend-button").performClick()
+        friendButtonSays("Friends")
+        assertTrue("alice" in env.api.myFriends)
+        assertTrue("unfriend:alice" !in env.api.calls)
     }
 
     @Test
