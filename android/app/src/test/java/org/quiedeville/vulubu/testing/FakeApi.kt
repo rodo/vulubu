@@ -417,7 +417,15 @@ class FakeApi : VulubuApi {
 
     // ── Social (SOC-1 to SOC-4) and account ──────────────────────────
 
-    var me = Me("reader@example.org", true, "reader", defaultVisibility = "friends")
+    // Issue #146: an account that already chose every kind of work (no carousel); a test of the
+    // carousel sets `workTypes = null`.
+    var me = Me(
+        "reader@example.org",
+        true,
+        "reader",
+        defaultVisibility = "friends",
+        workTypes = listOf("book", "film", "series", "video", "show")
+    )
     val people = linkedMapOf<String, String>() // pseudo -> bio
     val following = mutableSetOf<String>()
     val followers = mutableSetOf<String>()
@@ -480,7 +488,10 @@ class FakeApi : VulubuApi {
 
     override suspend fun updateMe(body: MePatch): Me {
         calls += "patch-me"
-        me = me.copy(defaultVisibility = body.defaultVisibility ?: me.defaultVisibility)
+        me = me.copy(
+            defaultVisibility = body.defaultVisibility ?: me.defaultVisibility,
+            workTypes = body.workTypes ?: me.workTypes
+        )
         return me
     }
 

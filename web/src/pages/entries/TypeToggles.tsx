@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ALL_TYPES, onlyType, toggleType, type EntryQuery } from '../../entries/query'
+import { onlyType, toggleType, type EntryQuery } from '../../entries/query'
+import type { SupportedWorkType } from '../../api/types'
 import type { WorkType } from '../../entries/types'
 
 const LONG_PRESS_MS = 500
@@ -21,9 +22,12 @@ const ICONS: Partial<Record<WorkType, string>> = {
  */
 export function TypeToggles({
   query,
+  types,
   onChange,
 }: {
   query: EntryQuery
+  /** Issue #146: the kinds of works of my vulubu. */
+  types: readonly SupportedWorkType[]
   onChange: (patch: Partial<EntryQuery>) => void
 }) {
   const { t } = useTranslation()
@@ -56,9 +60,11 @@ export function TypeToggles({
     if (next !== query) onChange({ types: next.types, bookKind: next.bookKind })
   }
 
+  // Nothing to choose with a single kind of work.
+  if (types.length < 2) return null
   return (
     <div className="type-toggles" role="group" aria-label={t('entries.typeFilter')}>
-      {ALL_TYPES.map((type) => {
+      {types.map((type) => {
         const pressed = query.types.includes(type)
         return (
           <button

@@ -47,6 +47,15 @@ data class EntryQuery(
         else -> withTypes(types - type)
     }
 
+    /**
+     * Issue #146: the pressed types among the kinds of works of my vulubu; all of those when none
+     * of the pressed ones is left.
+     */
+    fun within(mine: Collection<WorkType>): EntryQuery {
+        val kept = types.filter { it in mine }.toSet()
+        return if (kept == types) this else withTypes(kept.ifEmpty { mine.toSet() })
+    }
+
     /** A long press: this type alone, or all of them again when it is already alone. */
     fun only(type: WorkType): EntryQuery =
         withTypes(if (types == setOf(type)) ALL_TYPES else setOf(type))

@@ -190,7 +190,8 @@ class VulubuNavHostTest {
         assertEquals(5, saved.ratingPersonal)
         assertEquals("planned", saved.status)
         assertNull(saved.finishedOn)
-        assertEquals("private", saved.visibility) // the profile's default
+        // The account's default, read again at launch (issue #146 reads `me` then).
+        assertEquals("friends", saved.visibility)
         assertEquals(listOf("Classique", "SF"), runBlocking { env.db.tags().labelsOf(saved.id) })
         assertTrue(env.scheduler.now >= 1)
         composeRule.onNodeWithContentDescription("Back").performClick()

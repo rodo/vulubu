@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
-import { SUPPORTED_WORK_TYPES, type SupportedWorkType } from '../../api/types'
+import { type SupportedWorkType } from '../../api/types'
 import { Avatar } from '../../components/Avatar'
 import { PagedList } from '../../components/PagedList'
 import { formatDate } from '../../dates'
 import { useApiClient } from '../../entries/context'
+import { useMyTypes } from '../../entries/myTypes'
 import { errorMessage } from '../../errors'
 import { fetchProfile, userEntriesPage, type PublicProfile } from '../../social/api'
 import { BlockButton } from '../../social/BlockButton'
@@ -45,14 +46,14 @@ function UserProfile({ profile }: { profile: PublicProfile }) {
   const client = useApiClient()
   const [params, setParams] = useSearchParams()
   const raw = params.get('type')
-  const type = SUPPORTED_WORK_TYPES.includes(raw as SupportedWorkType)
-    ? (raw as SupportedWorkType)
-    : null
+  // Issue #146: the kinds of works of my vulubu (the server counts the others 0).
+  const mine = useMyTypes()
+  const type = mine.includes(raw as SupportedWorkType) ? (raw as SupportedWorkType) : null
   const entries = usePagedEntries(['user-entries', profile.pseudo.toLowerCase(), type], (cursor) =>
     userEntriesPage(client, profile.pseudo, type, cursor),
   )
   const counts = profile.entry_counts as Record<SupportedWorkType, number | undefined>
-  const total = SUPPORTED_WORK_TYPES.reduce((sum, value) => sum + (counts[value] ?? 0), 0)
+  const total = mine.reduce((sum, value) => sum + (counts[value] ?? 0), 0)
 
   return (
     <section className="user-page">
@@ -93,7 +94,7 @@ function UserProfile({ profile }: { profile: PublicProfile }) {
       )}
 
       <div className="tabs" role="group" aria-label={t('entries.typeFilter')}>
-        {[null, ...SUPPORTED_WORK_TYPES].map((value) => (
+        {[null, ...mine].map((value) => (
           <button
             key={value ?? 'all'}
             type="button"

@@ -175,3 +175,15 @@ export function bookKindsOf(entries: readonly Entry[]): BookKind[] {
   const found = new Set(entries.map(bookKindOf))
   return BOOK_KINDS.filter((kind) => found.has(kind))
 }
+
+/**
+ * Issue #146: the pressed types among the kinds of works of my vulubu; all of those when none of
+ * the pressed ones is left.
+ */
+export function withinMine(
+  types: readonly WorkType[],
+  mine: readonly WorkType[],
+): readonly WorkType[] {
+  const kept = types.filter((type) => mine.includes(type))
+  return kept.length === types.length ? types : kept.length > 0 ? kept : mine
+}

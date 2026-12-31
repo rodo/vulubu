@@ -15,6 +15,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -26,6 +27,7 @@ import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.SharedEntryDto
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.SocialRepository
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.LocalPendingRecommendations
 import org.quiedeville.vulubu.ui.common.Paged
 import org.quiedeville.vulubu.ui.common.Pager
@@ -70,6 +72,9 @@ fun FeedScreen(
     quickAdd: QuickAdd? = null,
     onInbox: (() -> Unit)? = null
 ) {
+    // Issue #146: a kind of work I turned off is not selected any more.
+    val mine = LocalMyTypes.current
+    LaunchedEffect(mine, type) { if (type != null && type !in mine) onType(null) }
     Scaffold(
         snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
         topBar = {
@@ -95,7 +100,8 @@ fun FeedScreen(
         bottomBar = { VulubuBottomBar(TopLevel.FEED, onNavigate) }
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            val tabs = listOf<WorkType?>(null) + WorkType.entries
+            // Issue #146: the kinds of works of my vulubu (the server leaves the others out).
+            val tabs = listOf<WorkType?>(null) + LocalMyTypes.current
             PrimaryTabRow(selectedTabIndex = tabs.indexOf(type)) {
                 tabs.forEach { t ->
                     Tab(selected = type == t, onClick = { onType(t) }, text = {

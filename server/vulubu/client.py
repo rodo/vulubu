@@ -23,3 +23,11 @@ def known_types(request) -> list[str]:
 
 def knows(request, work_type: str) -> bool:
     return work_type in known_types(request)
+
+
+def shown_types(request) -> list[str]:
+    """What the caller's own lists show (issue #146): the types the app knows, among the kinds of
+    works the user chose (every type until they choose)."""
+    types = known_types(request)
+    chosen = getattr(getattr(request.user, 'profile', None), 'work_types', None)
+    return types if chosen is None else [t for t in types if t in chosen]

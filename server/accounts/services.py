@@ -210,6 +210,7 @@ def export_data(user: User) -> dict:
             'avatar_url': images.media_url(profile.avatar),
             'default_visibility': profile.default_visibility,
             'language': profile.language,
+            'work_types': profile.work_types,  # issue #146; null until chosen
         },
         'entries': [
             {

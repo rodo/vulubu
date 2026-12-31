@@ -8,7 +8,7 @@ from .models import Profile, SocialAccount, User
 class ProfileInline(admin.StackedInline):
     model = Profile
     can_delete = False
-    fields = ['pseudo', 'bio', 'avatar', 'default_visibility', 'language', 'last_seen_at']
+    fields = ['pseudo', 'bio', 'avatar', 'default_visibility', 'language', 'work_types', 'last_seen_at']
     readonly_fields = ['last_seen_at']
 
 

@@ -16,6 +16,8 @@ import org.quiedeville.vulubu.core.api.TokenStore
  */
 class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
     private val loggedIn = MutableStateFlow(prefs.getString(KEY_REFRESH, null) != null)
+    private val workTypesFlow = MutableStateFlow(readWorkTypes())
+    private val workTypesKnownFlow = MutableStateFlow(prefs.getBoolean(KEY_WORK_TYPES_KNOWN, false))
 
     /** True while a refresh token is stored. */
     val isLoggedIn: StateFlow<Boolean> = loggedIn
@@ -37,6 +39,45 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
         }
         set(value) = prefs.edit { putString(KEY_VISIBILITY, value) }
 
+    /**
+     * Issue #146: the kinds of works of my vulubu (API values), as the server last said or as I
+     * chose here and could not send yet ([workTypesPending]); null until chosen.
+     */
+    val workTypes: StateFlow<List<String>?> = workTypesFlow
+
+    /** The server told me at least once (since this login) whether I chose: the carousel waits. */
+    val workTypesKnown: StateFlow<Boolean> = workTypesKnownFlow
+
+    /** My choice is not on the server yet (offline): it is sent again, and wins over the server. */
+    val workTypesPending: Boolean get() = prefs.getBoolean(KEY_WORK_TYPES_PENDING, false)
+
+    /** What the server says, unless a choice made here is still to be sent. */
+    fun rememberWorkTypes(fromServer: List<String>?) {
+        if (workTypesPending) return
+        prefs.edit {
+            putString(KEY_WORK_TYPES, fromServer?.joinToString(","))
+            putBoolean(KEY_WORK_TYPES_KNOWN, true)
+        }
+        workTypesFlow.value = fromServer
+        workTypesKnownFlow.value = true
+    }
+
+    /** My choice, shown at once; [pending] until the server has it. */
+    fun chooseWorkTypes(types: List<String>, pending: Boolean) {
+        prefs.edit {
+            putString(KEY_WORK_TYPES, types.joinToString(","))
+            putBoolean(KEY_WORK_TYPES_KNOWN, true)
+            putBoolean(KEY_WORK_TYPES_PENDING, pending)
+        }
+        workTypesFlow.value = types
+        workTypesKnownFlow.value = true
+    }
+
+    private fun readWorkTypes(): List<String>? {
+        val stored = prefs.getString(KEY_WORK_TYPES, null) ?: return null
+        return stored.split(',').filter { it.isNotBlank() }.ifEmpty { null }
+    }
+
     override fun save(tokens: TokenPair) {
         prefs.edit {
             putString(KEY_ACCESS, tokens.access)
@@ -48,6 +89,8 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
     override fun clear() {
         prefs.edit { clear() }
         loggedIn.value = false
+        workTypesFlow.value = null
+        workTypesKnownFlow.value = false
     }
 
     companion object {
@@ -56,6 +99,9 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
         private const val KEY_REFRESH = "refresh"
         private const val KEY_PSEUDO = "pseudo"
         private const val KEY_VISIBILITY = "default_visibility"
+        private const val KEY_WORK_TYPES = "work_types"
+        private const val KEY_WORK_TYPES_KNOWN = "work_types_known"
+        private const val KEY_WORK_TYPES_PENDING = "work_types_pending"
 
         fun create(context: Context): SecureTokenStore {
             val key = MasterKey.Builder(

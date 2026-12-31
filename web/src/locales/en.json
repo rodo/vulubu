@@ -547,6 +547,10 @@
         "title": "Blocked accounts",
         "empty": "You blocked nobody."
       }
+    },
+    "workTypes": {
+      "title": "Kinds of works",
+      "hint": "Turning a kind off hides its entries, it never deletes them: turning it back on brings them back."
     }
   },
   "pwa": {
@@ -566,5 +570,24 @@
       "playStore": "Or get the Android app",
       "dismiss": "Not now"
     }
+  },
+  "onboarding": {
+    "types": {
+      "book": "Do you want to see books in your vulubu?",
+      "film": "Do you want to see films in your vulubu?",
+      "series": "Do you want to see series in your vulubu?",
+      "video": "Do you want to see videos in your vulubu?"
+    },
+    "broccoli": {
+      "question": "Do you like broccoli?",
+      "yes": "Excellent taste! It changes nothing here, but we approve.",
+      "no": "Fair enough: there will be none in your vulubu."
+    },
+    "yes": "Yes",
+    "no": "No",
+    "next": "Continue",
+    "skip": "Skip",
+    "step": "{{index}} of {{count}}",
+    "none": "Keep at least one kind of work: let's start again."
   }
 }

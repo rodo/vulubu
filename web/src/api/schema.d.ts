@@ -1295,6 +1295,7 @@ export interface components {
             readonly avatar_url: string | null;
             default_visibility?: components["schemas"]["VisibilityEnum"];
             language?: components["schemas"]["LanguageEnum"];
+            work_types?: components["schemas"]["WorkTypeEnum"][] | null;
             /** Format: date-time */
             readonly date_joined: string;
             readonly is_staff: boolean;
@@ -1361,6 +1362,7 @@ export interface components {
             readonly avatar_url?: string | null;
             default_visibility?: components["schemas"]["VisibilityEnum"];
             language?: components["schemas"]["LanguageEnum"];
+            work_types?: components["schemas"]["WorkTypeEnum"][] | null;
             /** Format: date-time */
             readonly date_joined?: string;
             readonly is_staff?: boolean;

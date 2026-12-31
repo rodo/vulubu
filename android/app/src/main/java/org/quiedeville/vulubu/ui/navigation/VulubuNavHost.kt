@@ -3,6 +3,8 @@ package org.quiedeville.vulubu.ui.navigation
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
@@ -27,6 +30,7 @@ import androidx.navigation.navArgument
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.AppContainer
 import org.quiedeville.vulubu.BuildConfig
@@ -47,12 +51,14 @@ import org.quiedeville.vulubu.ui.auth.LoginScreen
 import org.quiedeville.vulubu.ui.auth.RegisterScreen
 import org.quiedeville.vulubu.ui.book.BookDetailsScreen
 import org.quiedeville.vulubu.ui.book.BookDetailsViewModel
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.LocalPendingFriendRequests
 import org.quiedeville.vulubu.ui.common.LocalPendingRecommendations
 import org.quiedeville.vulubu.ui.common.ReportScreen
 import org.quiedeville.vulubu.ui.common.ReportTarget
 import org.quiedeville.vulubu.ui.common.ReportViewModel
 import org.quiedeville.vulubu.ui.common.TopLevel
+import org.quiedeville.vulubu.ui.common.myTypes
 import org.quiedeville.vulubu.ui.common.rememberQuickAdd
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
@@ -62,6 +68,7 @@ import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
 import org.quiedeville.vulubu.ui.entry.ShareWork
 import org.quiedeville.vulubu.ui.feed.FeedScreen
 import org.quiedeville.vulubu.ui.feed.FeedViewModel
+import org.quiedeville.vulubu.ui.onboarding.WorkTypesCarousel
 import org.quiedeville.vulubu.ui.people.FriendRequestsScreen
 import org.quiedeville.vulubu.ui.people.FriendRequestsViewModel
 import org.quiedeville.vulubu.ui.people.PeopleMode
@@ -127,11 +134,30 @@ fun VulubuNavHost(
         onPauseOrDispose { }
     }
 
+    // Issue #146: the kinds of works of my vulubu, read again (or a choice made offline sent) at
+    // each launch; until I choose, the carousel (screen 17) covers the app.
+    val workTypes by container.tokens.workTypes.collectAsState()
+    val workTypesKnown by container.tokens.workTypesKnown.collectAsState()
+    val workTypesScope = rememberCoroutineScope()
+    LaunchedEffect(loggedIn) {
+        if (loggedIn) container.social.refreshWorkTypes()
+    }
+
     CompositionLocalProvider(
         LocalPendingRecommendations provides pending,
-        LocalPendingFriendRequests provides friendRequests
+        LocalPendingFriendRequests provides friendRequests,
+        LocalMyTypes provides myTypes(workTypes)
     ) {
-        AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
+        Box(Modifier.fillMaxSize()) {
+            AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
+            if (loggedIn && workTypesKnown && workTypes == null) {
+                WorkTypesCarousel(onDone = { chosen ->
+                    workTypesScope.launch { container.social.chooseWorkTypes(chosen) }
+                    // Then my lists.
+                    navController.navigate(Routes.ENTRIES) { popUpTo(0) }
+                })
+            }
+        }
     }
 }
 
@@ -213,7 +239,8 @@ private fun AppNavHost(
                     EntryListViewModel(
                         container.entries,
                         container::requestSync,
-                        container.entryTypes
+                        container.entryTypes,
+                        container.tokens.workTypes.map(::myTypes)
                     )
                 }
             val state by vm.state.collectAsState()
@@ -363,6 +390,7 @@ private fun AppNavHost(
                     navController.navigate(Routes.FRIEND_REQUESTS)
                 },
                 onStats = { navController.navigate(Routes.STATS) },
+                onWorkTypes = { scope.launch { container.social.chooseWorkTypes(it) } },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }
             )

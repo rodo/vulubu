@@ -52,6 +52,8 @@ data class Me(
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("default_visibility") val defaultVisibility: String = "private",
     val language: String = "fr",
+    /** Issue #146: the kinds of works of my vulubu (API values); null until I choose. */
+    @SerialName("work_types") val workTypes: List<String>? = null,
     @SerialName("is_staff") val isStaff: Boolean = false,
     /** False for an account created with Google: deleting it asks the pseudo (CPT-6). */
     @SerialName("has_password") val hasPassword: Boolean = true

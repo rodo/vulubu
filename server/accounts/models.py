@@ -1,7 +1,10 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models.functions import Lower, Now
 from django.utils.translation import gettext_lazy as _
+
+from catalog.models import WorkType
 
 import vulubu.db  # noqa: F401  (registers the `length` lookup)
 
@@ -100,6 +103,10 @@ class Profile(models.Model):
         default=Visibility.PRIVATE, db_default=Visibility.PRIVATE,
     )
     language = models.TextField(_('language'), choices=Language.choices, default=Language.FR, db_default=Language.FR)
+    # Issue #146: the kinds of works shown in my vulubu; null until I choose (the apps then ask,
+    # first-launch carousel), which shows every type. Hiding a type never deletes an entry.
+    work_types = ArrayField(models.TextField(choices=WorkType.choices), verbose_name=_('kinds of works'),
+                            null=True, blank=True)
     last_seen_at = models.DateTimeField(_('last seen at'), null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -116,6 +123,11 @@ class Profile(models.Model):
                 name='accounts_profile_default_visibility_valid',
             ),
             models.CheckConstraint(condition=models.Q(language__in=Language.values), name='accounts_profile_language_valid'),
+            models.CheckConstraint(
+                condition=models.Q(work_types__isnull=True)
+                | (models.Q(work_types__len__gte=1) & models.Q(work_types__contained_by=WorkType.values)),
+                name='accounts_profile_work_types_valid',
+            ),
         ]
         indexes = [
             models.Index(fields=['last_seen_at'], name='accounts_profile_last_seen_idx'),

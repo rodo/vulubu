@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
 import { useAuthStatus } from './auth/context'
+import { useMe } from './auth/useMe'
+import { WorkTypesCarousel } from './onboarding/WorkTypesCarousel'
 import { useAccountLanguage } from './profile/useAccountLanguage'
 import { InstallBanner } from './pwa/InstallBanner'
 import { OfflineBanner } from './pwa/OfflineBanner'
@@ -14,6 +16,9 @@ export function Layout() {
   const status = useAuthStatus()
   const pending = useRecommendationCount()
   const friendRequests = useFriendRequestCount()
+  const me = useMe(status === 'authenticated')
+  // Issue #146: until I choose my kinds of works, the carousel takes the place of the page.
+  const choosing = status === 'authenticated' && me.data?.work_types === null
   useAccountLanguage()
 
   return (
@@ -46,9 +51,7 @@ export function Layout() {
       <OfflineBanner />
       <UpdateBanner />
       <InstallBanner />
-      <main className="content">
-        <Outlet />
-      </main>
+      <main className="content">{choosing ? <WorkTypesCarousel /> : <Outlet />}</main>
     </div>
   )
 }

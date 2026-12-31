@@ -26,6 +26,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.stateIn
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.repo.EntryRepository
+import org.quiedeville.vulubu.ui.common.LocalMyTypes
 import org.quiedeville.vulubu.ui.common.pluralLabel
 import org.quiedeville.vulubu.ui.work.average
 
@@ -72,6 +74,9 @@ fun StatsScreen(
     onType: (WorkType) -> Unit,
     onBack: () -> Unit
 ) {
+    // Issue #146: a kind of work I turned off is not selected any more.
+    val myTypes = LocalMyTypes.current
+    LaunchedEffect(myTypes, type) { if (type !in myTypes) onType(myTypes.first()) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -88,8 +93,10 @@ fun StatsScreen(
         }
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            PrimaryTabRow(selectedTabIndex = type.ordinal) {
-                WorkType.entries.forEach { t ->
+            // Issue #146: the kinds of works of my vulubu.
+            val mine = LocalMyTypes.current
+            PrimaryTabRow(selectedTabIndex = mine.indexOf(type).coerceAtLeast(0)) {
+                mine.forEach { t ->
                     Tab(
                         selected = type == t,
                         onClick = { onType(t) },
