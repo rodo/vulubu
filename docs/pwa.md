@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.4**, 2026-12-31. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.5**, 2026-12-31. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -160,7 +160,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 6 | Social : fil, œuvre, profils, recommandations (W5) | #104 |
 | 7 | Profil, réglages, RGPD, À propos (W7) | #105 |
 | 8 | Installation, service worker, lecture hors ligne (W8) | #106 |
-| 9 | Spectacles (W4) | #107 |
+| 9 | Spectacles (W4), en deux temps : (1) recherche titre + ville et formulaire du spectacle (lieux créés sur place, saisie prédictive, pré-remplissage DATAtourisme), masqués tant que la PWA n'annonce pas `show` ; (2) page de l'œuvre avec ses représentations, choix de la représentation dans la fiche, `show` annoncé dans `X-Vulubu-Types`, carrousel et réglage à 5 types | #107 |
 | 10 | Bibliographies (W6) | #108 |
 | 11 | Amis et demandes d'ami (W5, SOC-11) | #123 |
 | 12 | Types d'œuvres de mon vulubu : carrousel du premier lancement, réglage du profil, listes filtrées ; sans les spectacles, gardés tels que choisis sur Android (CPT-7, décision 37 de la spec) | #146 |

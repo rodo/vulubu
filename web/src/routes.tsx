@@ -12,6 +12,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { AddWorkPage } from './pages/add/AddWorkPage'
 import { ManualWorkPage } from './pages/add/ManualWorkPage'
 import { NewEntryPage } from './pages/add/NewEntryPage'
+import { ShowFormPage } from './pages/add/ShowFormPage'
 import { BookFillPage } from './pages/entries/BookFillPage'
 import { FeedPage } from './pages/social/FeedPage'
 import { PeopleListPage } from './pages/profile/PeopleListPage'
@@ -42,6 +43,7 @@ export const routes: RouteObject[] = [
           { path: 'entries/new', Component: NewEntryPage },
           { path: 'add', Component: AddWorkPage },
           { path: 'add/manual', Component: ManualWorkPage },
+          { path: 'add/show', Component: ShowFormPage },
           { path: 'feed', Component: FeedPage },
           { path: 'people', Component: PeoplePage },
           { path: 'users/:pseudo', Component: UserPage },
