@@ -8,7 +8,10 @@ import { fetchPeople, type PeopleList } from '../../profile/api'
 import { BlockButton } from '../../social/BlockButton'
 import { FollowButton } from '../../social/FollowButton'
 
-/** My following, my followers (with Follow), or the accounts I blocked (with Unblock). */
+/**
+ * My friends (each opens their page, where the friendship ends), my following, my followers
+ * (with Follow), or the accounts I blocked (with Unblock).
+ */
 export function PeopleListPage({ list }: { list: PeopleList }) {
   const { t } = useTranslation()
   const client = useApiClient()
@@ -51,7 +54,9 @@ export function PeopleListPage({ list }: { list: PeopleList }) {
                 {list === 'blocked' ? (
                   <BlockButton pseudo={user.pseudo} blocked onDone={() => void people.refetch()} />
                 ) : (
-                  <FollowButton pseudo={user.pseudo} following={user.is_following} />
+                  list !== 'friends' && (
+                    <FollowButton pseudo={user.pseudo} following={user.is_following} />
+                  )
                 )}
               </li>
             ))}

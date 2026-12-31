@@ -6,12 +6,14 @@ import { InstallBanner } from './pwa/InstallBanner'
 import { OfflineBanner } from './pwa/OfflineBanner'
 import { UpdateBanner } from './pwa/UpdateBanner'
 import { Badge } from './social/Badge'
+import { useFriendRequestCount } from './social/useFriendRequestCount'
 import { useRecommendationCount } from './social/useRecommendationCount'
 
 export function Layout() {
   const { t } = useTranslation()
   const status = useAuthStatus()
   const pending = useRecommendationCount()
+  const friendRequests = useFriendRequestCount()
   useAccountLanguage()
 
   return (
@@ -30,7 +32,11 @@ export function Layout() {
                 <Badge count={pending} />
               </NavLink>
               {/* Log out and About are at the bottom of the profile, as on Android. */}
-              <NavLink to="/profile">{t('nav.profile')}</NavLink>
+              <NavLink to="/profile">
+                {t('nav.profile')}
+                {/* SOC-11: friend requests waiting, answered from my profile (screen 16). */}
+                <Badge count={friendRequests} label="friendRequests" />
+              </NavLink>
             </>
           ) : (
             <NavLink to="/about">{t('nav.about')}</NavLink>

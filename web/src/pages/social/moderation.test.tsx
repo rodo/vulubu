@@ -288,9 +288,7 @@ describe('Recommendations, block and report', () => {
       serveWork()
       server.use(http.get(`${API}/me/friends/`, () => HttpResponse.json([])))
       renderApp('/works/w-9/recommend')
-      expect(
-        await screen.findByText(/only recommend a work to people you follow who follow you back/),
-      ).toBeInTheDocument()
+      expect(await screen.findByText(/only recommend a work to your friends/)).toBeInTheDocument()
     })
 
     it('is linked from the work page and from my entry', async () => {

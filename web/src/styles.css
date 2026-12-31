@@ -906,6 +906,15 @@ button.result .artwork {
   gap: 0.75rem;
 }
 
+/* SOC-11: a friend request wraps its answers under the sender on a narrow screen. */
+.friend-request {
+  flex-wrap: wrap;
+}
+
+.friend-request .form-error {
+  flex-basis: 100%;
+}
+
 .person-link > span {
   display: grid;
   min-width: 0;
@@ -933,6 +942,7 @@ button.result .artwork {
 }
 
 .follow,
+.friend,
 .share {
   display: inline-flex;
   flex-direction: column;

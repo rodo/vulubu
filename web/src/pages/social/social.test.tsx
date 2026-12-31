@@ -266,7 +266,7 @@ describe('Social pages', () => {
       renderApp('/users/marie')
 
       expect(await screen.findByRole('heading', { name: 'marie' })).toBeInTheDocument()
-      expect(screen.getByText('1 follower · 2 following')).toBeInTheDocument()
+      expect(screen.getByText('0 friends · 1 follower · 2 following')).toBeInTheDocument()
       expect(screen.getByText('Lectrice')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'All (4)' })).toBeInTheDocument()
       expect(await screen.findByRole('list', { name: 'Entries of marie' })).toBeInTheDocument()
