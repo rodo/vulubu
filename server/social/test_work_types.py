@@ -44,6 +44,23 @@ class WorkTypesSettingTests(SocialTestCase):
                 Profile.objects.filter(user=self.me).update(work_types=wrong)
 
 
+class AdminFormTests(SocialTestCase):
+    def test_an_empty_field_keeps_not_chosen_and_the_profile_saves(self):
+        from accounts.admin import ProfileForm
+
+        profile = self.me.profile
+        data = {'pseudo': profile.pseudo, 'bio': 'New bio', 'default_visibility': profile.default_visibility,
+                'language': profile.language, 'work_types': ''}
+        form = ProfileForm(data=data, instance=profile)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        profile.refresh_from_db()
+        self.assertEqual((profile.bio, profile.work_types), ('New bio', None))
+        form = ProfileForm(data={**data, 'work_types': 'book,film'}, instance=profile)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().work_types, ['book', 'film'])
+
+
 class AuthorChoiceTests(SocialTestCase):
     """Alice turned films off: her films are hidden wherever she appears, never deleted."""
 
@@ -99,6 +116,13 @@ class ReaderChoiceTests(SocialTestCase):
         self.assertEqual(self.client.get(INBOX_COUNT).json(), {'pending': 1})
         choose(self.me, 'book', 'film')
         self.assertEqual(self.client.get(INBOX_COUNT).json(), {'pending': 2})
+
+    def test_an_app_that_knows_none_of_my_kinds_shows_all_it_knows(self):
+        # Only shows, chosen on Android, read from the web app: like the app, every type it knows.
+        choose(self.me, 'show')
+        self.client.credentials(HTTP_X_VULUBU_TYPES='book,film,series,video')
+        self.assertEqual(self.ids(self.client.get(FEED)), {str(self.book.id), str(self.alien.id)})
+        self.assertEqual(self.client.get(INBOX_COUNT).json(), {'pending': 0})
 
     def test_my_sync_still_returns_every_entry(self):
         make_entry(self.me, self.film, visibility='private')

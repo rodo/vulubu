@@ -154,4 +154,17 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
     await user.click(within(settings).getByRole('switch', { name: 'Videos' }))
     await waitFor(() => expect(state.workTypes).toEqual(['book', 'video']))
   })
+
+  it('shows my choice as it is when I chose only shows on Android', async () => {
+    const state = serve(['show'])
+    const user = userEvent.setup()
+    renderApp('/profile')
+
+    const settings = await screen.findByRole('group', { name: 'Kinds of works' })
+    for (const name of ['Books', 'Films', 'Series', 'Videos']) {
+      expect(within(settings).getByRole('switch', { name })).not.toBeChecked()
+    }
+    await user.click(within(settings).getByRole('switch', { name: 'Films' }))
+    await waitFor(() => expect(state.workTypes).toEqual(['film', 'show']))
+  })
 })

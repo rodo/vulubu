@@ -152,7 +152,9 @@ fun VulubuNavHost(
             AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
             if (loggedIn && workTypesKnown && workTypes == null) {
                 WorkTypesCarousel(onDone = { chosen ->
-                    workTypesScope.launch { container.social.chooseWorkTypes(chosen) }
+                    workTypesScope.launch {
+                        container.social.chooseWorkTypes(chosen, first = true)
+                    }
                     // Then my lists.
                     navController.navigate(Routes.ENTRIES) { popUpTo(0) }
                 })

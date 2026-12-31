@@ -1,12 +1,17 @@
 package org.quiedeville.vulubu.ui.navigation
 
+import android.content.Context
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.ComposeNavigator
@@ -19,10 +24,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.repo.toEntity
 import org.quiedeville.vulubu.testing.TestEnv
 import org.quiedeville.vulubu.ui.add.BarcodeScanner
+import org.quiedeville.vulubu.ui.entries.EntryTypesStore
 import org.robolectric.annotation.Config
 
 /** Issue #146: the kinds of works of my vulubu, chosen in a carousel or in my settings. */
@@ -39,11 +46,20 @@ class WorkTypesNavTest {
     @After
     fun tearDown() = env.close()
 
-    private fun start(chosen: List<String>?) {
+    private fun start(chosen: List<String>?, pressed: Set<WorkType>? = null) {
         env = TestEnv(loggedIn = true)
         env.api.me = env.api.me.copy(workTypes = chosen)
+        pressed?.let {
+            EntryTypesStore(
+                env.context.getSharedPreferences(EntryTypesStore.FILE, Context.MODE_PRIVATE)
+            ).save(it)
+        }
         runBlocking {
-            listOf(Triple("w1", "book", "Dune"), Triple("w2", "film", "Alien"))
+            listOf(
+                Triple("w1", "book", "Dune"),
+                Triple("w2", "film", "Alien"),
+                Triple("w3", "series", "Twin Peaks")
+            )
                 .forEachIndexed { i, (id, type, title) ->
                     env.api.addWork(id, type = type, title = title)
                     env.db.works().upsert(env.api.works.getValue(id).toEntity())
@@ -163,4 +179,42 @@ class WorkTypesNavTest {
         shown("Alien", true)
         assertTrue("patch-me" in env.api.calls)
     }
+
+    @Test
+    fun theFeedSurvivesItsTypeTurnedOff() {
+        start(chosen = listOf("book", "film"))
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        composeRule.waitUntilAtLeastOneExists(hasText("Films"), 5_000)
+        composeRule.onNodeWithText("Films").performClick()
+        composeRule.onNodeWithTag("nav-profile").performClick()
+        waitForTag("work-type-film")
+        composeRule.onNodeWithTag("work-type-film").performScrollTo().performClick()
+        composeRule.waitUntil(5_000) { env.api.me.workTypes == listOf("book") }
+        // Back on the feed: its films tab is gone, "all" is selected, and nothing breaks.
+        composeRule.onNodeWithTag("nav-feed").performClick()
+        composeRule.waitUntilAtLeastOneExists(hasText("Books"), 5_000)
+        composeRule.onNodeWithText("Films").assertDoesNotExist()
+    }
+
+    @Test
+    fun theTypeButtonsActOnWhatIsShown() {
+        // Kept on the phone: books and films pressed; my kinds: books and series.
+        start(chosen = listOf("book", "series"), pressed = setOf(WorkType.BOOK, WorkType.FILM))
+        shown("Dune", true)
+        shown("Twin Peaks", false)
+        pressed("book", true)
+        pressed("series", false)
+        // Books is the only one pressed: tapping it changes nothing.
+        composeRule.onNodeWithTag("toggle-book").performClick()
+        shown("Twin Peaks", false)
+        pressed("book", true)
+        pressed("series", false)
+        // Then series pressed too, and both shown.
+        composeRule.onNodeWithTag("toggle-series").performClick()
+        shown("Twin Peaks", true)
+        pressed("book", true)
+    }
+
+    private fun pressed(type: String, value: Boolean) = composeRule.onNodeWithTag("toggle-$type")
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, value))
 }

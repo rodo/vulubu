@@ -31,22 +31,24 @@ class EntryListViewModel(
     myTypes: Flow<List<WorkType>> = flowOf(WorkType.entries.toList())
 ) : ViewModel() {
     private val query = MutableStateFlow(EntryQuery(types = types?.load() ?: ALL_TYPES))
+    private val mine = myTypes.stateIn(viewModelScope, SharingStarted.Eagerly, WorkType.entries)
 
     val state: StateFlow<EntryListState> = combine(
         entries.observeAll(),
         query,
         entries.observeTags(),
         entries.observeUnsynced(),
-        myTypes
+        mine
     ) { all, q, tags, unsynced, mine ->
         val visible = all.filter { item -> mine.any { it.apiValue == item.entry.workType } }
         val shown = q.within(mine)
         EntryListState(true, visible, shown.apply(visible), shown, tags, unsynced)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EntryListState())
 
+    /** Acts on the query as shown, among my kinds of works (issue #146). */
     fun update(transform: (EntryQuery) -> EntryQuery) {
         val before = query.value
-        val after = transform(before)
+        val after = transform(before.within(mine.value))
         query.value = after
         if (after.types != before.types) types?.save(after.types)
     }

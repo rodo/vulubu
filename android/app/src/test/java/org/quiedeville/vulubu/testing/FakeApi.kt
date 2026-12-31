@@ -214,7 +214,10 @@ class FakeApi : VulubuApi {
         return Response.success(Unit)
     }
 
-    override suspend fun me() = me
+    override suspend fun me(): Me {
+        if (meDown) throw IOException("offline")
+        return me
+    }
 
     override suspend fun lookup(
         type: String,
@@ -486,8 +489,14 @@ class FakeApi : VulubuApi {
         pseudo in following
     )
 
+    /** Issue #146: `me/` unreachable (offline), or held until [meGate] completes. */
+    var meDown = false
+    var meGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override suspend fun updateMe(body: MePatch): Me {
         calls += "patch-me"
+        meGate?.await()
+        if (meDown) throw IOException("offline")
         me = me.copy(
             defaultVisibility = body.defaultVisibility ?: me.defaultVisibility,
             workTypes = body.workTypes ?: me.workTypes

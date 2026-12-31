@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
@@ -5,8 +6,19 @@ from django.utils.translation import gettext_lazy as _
 from .models import Profile, SocialAccount, User
 
 
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ['pseudo', 'bio', 'avatar', 'default_visibility', 'language', 'work_types']
+
+    def clean_work_types(self):
+        # Issue #146: an empty field means "not chosen yet" (null), never an empty choice.
+        return self.cleaned_data.get('work_types') or None
+
+
 class ProfileInline(admin.StackedInline):
     model = Profile
+    form = ProfileForm
     can_delete = False
     fields = ['pseudo', 'bio', 'avatar', 'default_visibility', 'language', 'work_types', 'last_seen_at']
     readonly_fields = ['last_seen_at']
