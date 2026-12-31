@@ -377,7 +377,9 @@
       "isMe": "This is your profile, as others see it.",
       "blocked": "You blocked this account.",
       "entries": "Entries of {{pseudo}}",
-      "noEntries": "No entry to show."
+      "noEntries": "No entry to show.",
+      "friends_one": "{{count}} friend",
+      "friends_other": "{{count}} friends"
     },
     "work": {
       "open": "Work page",
@@ -422,7 +424,7 @@
       "title": "Recommendations",
       "pending_one": "{{count}} recommendation waiting",
       "pending_other": "{{count}} recommendations waiting",
-      "empty": "No recommendation waiting. When people you follow, who follow you back, recommend a work, it shows up here.",
+      "empty": "No recommendation waiting. When your friends recommend a work, it shows up here.",
       "accept": "Accept",
       "ok": "OK",
       "decline": "Decline",
@@ -440,7 +442,7 @@
       "send": "Send",
       "sent_one": "Recommendation sent to {{count}} person.",
       "sent_other": "Recommendation sent to {{count}} people.",
-      "noFriends": "You can only recommend a work to people you follow who follow you back."
+      "noFriends": "You can only recommend a work to your friends. Add friends from their page."
     },
     "block": {
       "title": "Block {{pseudo}}",
@@ -465,6 +467,26 @@
       "whatIsWrong": "What is wrong? (publisher, collection…)",
       "send": "Send the report",
       "sent": "Thank you, the report was sent."
+    },
+    "friend": {
+      "add": "Add as friend",
+      "accept": "Accept as friend",
+      "sent": "Request sent",
+      "cancelHint": "cancel the request",
+      "friends": "Friends",
+      "endTitle": "End the friendship?",
+      "endText": "You and {{pseudo}} will no longer see the entries shared with friends, nor be able to recommend works to each other. You keep following each other.",
+      "end": "End the friendship"
+    },
+    "friendRequests": {
+      "title": "Friend requests",
+      "pending_one": "{{count}} friend request waiting",
+      "pending_other": "{{count}} friend requests waiting",
+      "empty": "No friend request.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "acceptFrom": "Accept {{pseudo}}'s request",
+      "declineFrom": "Decline {{pseudo}}'s request"
     }
   },
   "profile": {
@@ -509,6 +531,10 @@
       "confirm": "Delete my account for good"
     },
     "lists": {
+      "friends": {
+        "title": "Friends",
+        "empty": "No friend yet. Add friends from their page."
+      },
       "following": {
         "title": "Following",
         "empty": "You follow nobody yet."

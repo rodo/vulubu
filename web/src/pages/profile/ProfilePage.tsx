@@ -23,6 +23,8 @@ import {
   type MePatch,
 } from '../../profile/api'
 import { fetchProfile } from '../../social/api'
+import { Badge } from '../../social/Badge'
+import { useFriendRequestCount } from '../../social/useFriendRequestCount'
 import { useOnline } from '../../useOnline'
 
 const VISIBILITIES: Visibility[] = ['private', 'friends', 'public']
@@ -158,16 +160,30 @@ function AvatarEditor({ me }: { me: Me }) {
   )
 }
 
-/** My following and followers (counts from my public profile), my blocked accounts. */
+/**
+ * The friend requests I received (with their badge), my friends, following and followers
+ * (counts from my public profile), my blocked accounts.
+ */
 function FollowLinks({ pseudo }: { pseudo: string }) {
   const { t } = useTranslation()
   const client = useApiClient()
+  const friendRequests = useFriendRequestCount()
   const profile = useQuery({
     queryKey: ['profile', pseudo.toLowerCase()],
     queryFn: () => fetchProfile(client, pseudo),
   })
   return (
     <nav className="profile-links" aria-label={t('profile.links')}>
+      {/* SOC-11, screen 16. */}
+      <Link to="/profile/friend-requests">
+        {t('social.friendRequests.title')}
+        <Badge count={friendRequests} label="friendRequests" />
+      </Link>
+      <Link to="/profile/friends">
+        {profile.data
+          ? t('social.user.friends', { count: profile.data.friends_count })
+          : t('profile.lists.friends.title')}
+      </Link>
       <Link to="/profile/following">
         {profile.data
           ? t('social.user.following', { count: profile.data.following_count })

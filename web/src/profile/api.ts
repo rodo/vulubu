@@ -1,6 +1,7 @@
 import { unwrap, type ApiClient } from '../api/client'
 import type { components } from '../api/schema'
 import type { UserSummary } from '../social/api'
+import { fetchMyFriends } from '../social/friends'
 
 export type Me = components['schemas']['Me']
 export type MePatch = Pick<
@@ -48,11 +49,13 @@ export async function deleteAccount(
   unwrap(await client.DELETE('/me/', options))
 }
 
-export type PeopleList = 'following' | 'followers' | 'blocked'
+export type PeopleList = 'friends' | 'following' | 'followers' | 'blocked'
 
-/** My following, my followers, or the accounts I blocked. */
+/** My friends (SOC-11), my following, my followers, or the accounts I blocked. */
 export async function fetchPeople(client: ApiClient, list: PeopleList): Promise<UserSummary[]> {
   switch (list) {
+    case 'friends':
+      return fetchMyFriends(client)
     case 'following':
       return unwrap(await client.GET('/me/following/'))
     case 'followers':

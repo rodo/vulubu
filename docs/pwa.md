@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.2**, 2026-12-29. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.3**, 2026-12-31. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -83,7 +83,7 @@ Les écrans reprennent ceux de l'app Android (specifications.md § 6.2), adapté
 | W2 | « Mes fiches » : liste ou grille, filtres par type et statut, tris et filtres ; détail d'une fiche ; création, modification, suppression ; champs spécifiques par type ; visibilité | CLA-1, CLA-2, FIC-1 à 7 | M |
 | W3 | Ajouter une œuvre : livre (titre, ISBN, **scan**), film, série, vidéo (par lien), saisie manuelle ; éditeur, collection et forme d'un livre | OEU-1 à 6, OEU-9 à 13 | M |
 | W4 | Spectacles : recherche titre + ville, écran de saisie, représentations et lieux, saisie prédictive des noms | OEU-14 à 18 | S |
-| W5 | Social : fil, page d'une œuvre, page d'un utilisateur, fiche partagée, suivre, ajout rapide, recommandations (envoi et boîte de réception), bloquer, signaler | SOC-1 à 4, SOC-8 à 10 | M (fil, œuvre, profil, suivre) / S (le reste) |
+| W5 | Social : fil, page d'une œuvre, page d'un utilisateur, fiche partagée, suivre, ajout rapide, recommandations (envoi et boîte de réception), bloquer, signaler, amis (demandes reçues avec badge sur « Profil », liste de mes amis) | SOC-1 à 4, SOC-8 à 11 | M (fil, œuvre, profil, suivre) / S (le reste) |
 | W6 | Bibliographies : liste, recherche, détail, édition, œuvres | BIB-1 à 5 | S |
 | W7 | Profil et réglages : pseudo, avatar, bio, visibilité par défaut, langue, export, suppression du compte, « À propos » avec les attributions | CPT-4, CPT-6, § 7 des spécifications | M |
 | W8 | Installation et hors ligne : manifeste, icônes, service worker, invitation à installer, cache de lecture, mise à jour | § 7, § 8 | M |
@@ -162,6 +162,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 8 | Installation, service worker, lecture hors ligne (W8) | #106 |
 | 9 | Spectacles (W4) | #107 |
 | 10 | Bibliographies (W6) | #108 |
+| 11 | Amis et demandes d'ami (W5, SOC-11) | #123 |
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 

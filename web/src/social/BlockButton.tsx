@@ -37,6 +37,9 @@ export function BlockButton({
         queries.invalidateQueries({ queryKey: ['profile', pseudo.toLowerCase()] }),
         queries.invalidateQueries({ queryKey: ['feed'] }),
         queries.invalidateQueries({ queryKey: ['recommendations'] }),
+        // SOC-11: it also ends the friendship and the friend requests between us.
+        queries.invalidateQueries({ queryKey: ['friend-requests'] }),
+        queries.invalidateQueries({ queryKey: ['people-list'] }),
       ])
       onDone?.()
     } catch (caught) {

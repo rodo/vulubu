@@ -11,11 +11,12 @@ import { errorMessage } from '../../errors'
 import { fetchProfile, userEntriesPage, type PublicProfile } from '../../social/api'
 import { BlockButton } from '../../social/BlockButton'
 import { FollowButton } from '../../social/FollowButton'
+import { FriendButton } from '../../social/FriendButton'
 import { ReportButton } from '../../social/ReportForm'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
 import { usePagedEntries } from '../../social/usePaged'
 
-/** SOC-4: a user's profile and visible entries, by type; follow (SOC-1). */
+/** SOC-4: a user's profile and visible entries, by type; follow (SOC-1), friends (SOC-11). */
 export function UserPage() {
   const { pseudo = '' } = useParams()
   const { t } = useTranslation()
@@ -65,6 +66,7 @@ function UserProfile({ profile }: { profile: PublicProfile }) {
             })}
           </p>
           <p className="hint">
+            {t('social.user.friends', { count: profile.friends_count })} ·{' '}
             {t('social.user.followers', { count: profile.followers_count })} ·{' '}
             {t('social.user.following', { count: profile.following_count })}
           </p>
@@ -78,7 +80,11 @@ function UserProfile({ profile }: { profile: PublicProfile }) {
           {profile.is_blocked ? (
             <p className="hint">{t('social.user.blocked')}</p>
           ) : (
-            <FollowButton pseudo={profile.pseudo} following={profile.is_following} />
+            <>
+              <FollowButton pseudo={profile.pseudo} following={profile.is_following} />
+              {/* SOC-11 */}
+              <FriendButton profile={profile} />
+            </>
           )}
           {/* SOC-8: block and report the account, from its page. */}
           <BlockButton pseudo={profile.pseudo} blocked={profile.is_blocked} />
