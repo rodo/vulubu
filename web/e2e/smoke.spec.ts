@@ -42,6 +42,7 @@ const entry = {
   performance_id: null,
   top_rank: null,
   tags: [],
+  loans: [],
   created_at: '2026-11-02T10:00:00Z',
   updated_at: '2026-11-02T10:00:00Z',
   deleted: false,
