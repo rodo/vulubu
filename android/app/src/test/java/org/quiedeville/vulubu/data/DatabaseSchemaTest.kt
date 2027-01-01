@@ -218,4 +218,28 @@ class DatabaseSchemaTest {
             }
         }
     }
+
+    /** 7 → 8: loans of my books (FIC-8, issue #160); the entries are kept, with no loan. */
+    @Test
+    fun version7MigratesTo8WithoutLoans() {
+        helper.createDatabase("migration-8", 7).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state, synopsis) VALUES ('w', 'book', 'Dune', '[]', '{}', 'none', " +
+                    "'synced', '')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, status, review, shared_note, quote, " +
+                    "visibility, sync_state) VALUES ('e', 'w', 'book', 'planned', '', '', '', " +
+                    "'private', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-8", 8, true).use { db ->
+            db.query("SELECT COUNT(*) FROM loan").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT id FROM entry").use { c -> assertTrue(c.moveToFirst()) }
+        }
+    }
 }

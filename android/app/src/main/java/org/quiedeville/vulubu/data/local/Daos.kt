@@ -168,3 +168,36 @@ interface SyncMetaDao {
     @Upsert
     suspend fun put(meta: SyncMetaEntity)
 }
+
+@Dao
+interface LoanDao {
+    @Upsert
+    suspend fun upsert(loan: LoanEntity)
+
+    @Query("DELETE FROM loan WHERE entry_id = :entryId")
+    suspend fun clear(entryId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(loans: List<LoanEntity>)
+
+    /** The server's loans of an entry, in place of the local ones. */
+    @Transaction
+    suspend fun replace(entryId: String, loans: List<LoanEntity>) {
+        clear(entryId)
+        insertAll(loans)
+    }
+
+    @Query("SELECT * FROM loan WHERE entry_id = :entryId ORDER BY lent_on DESC, id DESC")
+    suspend fun ofEntry(entryId: String): List<LoanEntity>
+
+    @Query("SELECT * FROM loan WHERE entry_id = :entryId ORDER BY lent_on DESC, id DESC")
+    fun observeOfEntry(entryId: String): Flow<List<LoanEntity>>
+
+    @Query(
+        "SELECT loan.*, work.id AS work_id, work.title, work.people, work.thumbnail_url, " +
+            "work.local_artwork FROM loan JOIN entry ON entry.id = loan.entry_id " +
+            "JOIN work ON work.id = entry.work_id WHERE entry.sync_state != 'deleting' " +
+            "ORDER BY loan.returned_on IS NOT NULL, loan.returned_on DESC, loan.lent_on DESC"
+    )
+    fun observeLentBooks(): Flow<List<LentBook>>
+}

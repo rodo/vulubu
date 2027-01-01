@@ -360,14 +360,14 @@ class SocialNavTest {
         }
         composeRule.onNodeWithTag("nav-profile").performClick()
         waitForTag("delete-account")
-        composeRule.onNodeWithTag("delete-account").performClick()
+        composeRule.onNodeWithTag("delete-account").performScrollTo().performClick()
         composeRule.onNodeWithTag("delete-password").performTextInput("wrong")
-        composeRule.onNodeWithTag("delete-confirm").performClick()
+        composeRule.onNodeWithTag("delete-confirm").performScrollTo().performClick()
         waitForText("Wrong password.")
         assertEquals(Routes.PROFILE, route())
         composeRule.onNodeWithTag("delete-password").performTextClearance()
         composeRule.onNodeWithTag("delete-password").performTextInput("good")
-        composeRule.onNodeWithTag("delete-confirm").performClick()
+        composeRule.onNodeWithTag("delete-confirm").performScrollTo().performClick()
         waitForRoute(Routes.LOGIN)
         assertNull(env.tokens.refresh)
         composeRule.waitUntil(5_000) { runBlocking { env.db.entries().get("e1") } == null }
