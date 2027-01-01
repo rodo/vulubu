@@ -22,6 +22,7 @@ import {
 } from '../../works/api'
 import { isbnFromBarcode } from '../../scan/barcode'
 import { Scanner } from '../../scan/Scanner'
+import { ShowSearch } from './ShowSearch'
 import { canScan } from '../../scan/support'
 import { toIsbn13 } from '../../works/isbn'
 
@@ -41,6 +42,8 @@ function readSearch(
   const author = params.get('author')?.trim()
   if (type === 'book' && isbn) return { type, search: { type, isbn } }
   if (type === 'video') return { type, search: url ? { type, url } : null }
+  // A show has its own search (title and town), see ShowSearch.
+  if (type === 'show') return { type, search: null }
   if (q && q.length >= 2) return { type, search: { type, q, ...(author ? { author } : {}) } }
   return { type, search: null }
 }
@@ -55,7 +58,7 @@ export function AddWorkPage() {
   const [params, setParams] = useSearchParams()
   // Issue #146: only the kinds of works of my vulubu can be added.
   const myTypes = useMyTypes()
-  const addable = ADDABLE_TYPES.filter((value) => myTypes.includes(value))
+  const addable = ADDABLE_TYPES.filter((value) => (myTypes as readonly string[]).includes(value))
   const { type, search } = readSearch(params, addable)
   const [picking, setPicking] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -135,7 +138,15 @@ export function AddWorkPage() {
         ))}
       </div>
 
-      {type === 'video' ? (
+      {type === 'show' ? (
+        <ShowSearch
+          initialTitle={params.get('q') ?? ''}
+          initialCity={params.get('city') ?? ''}
+          mine={mine}
+          onSearch={setSearch}
+          onOpen={(workId, work) => open(workId, 'show', work)}
+        />
+      ) : type === 'video' ? (
         <VideoSearch key="video" initial={params.get('url') ?? ''} onSearch={setSearch} />
       ) : (
         <>
@@ -171,7 +182,7 @@ export function AddWorkPage() {
         </>
       )}
 
-      {!online && <p className="hint">{t('add.offline')}</p>}
+      {!online && type !== 'show' && <p className="hint">{t('add.offline')}</p>}
       {result.isFetching && <p role="status">{t('add.searching')}</p>}
       {result.isError && (
         <p className="form-error" role="alert">
@@ -195,7 +206,7 @@ export function AddWorkPage() {
         </p>
       )}
 
-      {type !== 'video' && (
+      {type !== 'video' && type !== 'show' && (
         <p className="manual-link">
           <Link to={`/add/manual?${manualParams}`}>{t('add.manual')}</Link>
         </p>

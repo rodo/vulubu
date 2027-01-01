@@ -5,8 +5,9 @@ import type { BookKind, Work } from '../entries/types'
 export type LookupResult = components['schemas']['LookupResult']
 export type Candidate = components['schemas']['Candidate']
 
-/** The types the web app adds (a show has its own form, #107). */
-export const ADDABLE_TYPES = ['book', 'film', 'series', 'video'] as const
+/** The types the web app adds; a show has its own search and form (#107). Shows are only
+ *  offered once the app announces them (SUPPORTED_WORK_TYPES, my kinds of works). */
+export const ADDABLE_TYPES = ['book', 'film', 'series', 'video', 'show'] as const
 export type AddableType = (typeof ADDABLE_TYPES)[number]
 
 export interface LookupParams {
@@ -44,7 +45,7 @@ export async function createFromCandidate(
 
 /** The body of a work typed by hand (OEU-4), see manual.ts. */
 export interface ManualWorkBody {
-  type: Exclude<AddableType, 'video'>
+  type: Exclude<AddableType, 'video' | 'show'>
   title: string
   original_title?: string
   year?: number

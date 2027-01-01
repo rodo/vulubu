@@ -1185,3 +1185,51 @@ fieldset.settings-block legend {
 .carousel-answers button {
   min-width: 7rem;
 }
+
+/* Issue #107: the show form (screen 15). */
+.suggestions {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+}
+
+.suggestions li + li {
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+
+.suggestions button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.performances {
+  display: grid;
+  gap: 1rem;
+}
+
+.performance,
+.venue-fields {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.performance {
+  padding: 0.75rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+}
+
+.venue .inline {
+  justify-content: space-between;
+}
+
+.names .chips {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.25rem;
+}

@@ -2,7 +2,7 @@ import type { BookKind } from '../entries/types'
 import type { AddableType, ManualWorkBody } from './api'
 import { toIsbn13 } from './isbn'
 
-export type ManualType = Exclude<AddableType, 'video'>
+export type ManualType = Exclude<AddableType, 'video' | 'show'>
 
 /** OEU-4: a work typed by hand, with the fields of its type (as ManualWorkScreen.kt). */
 export interface ManualValues {
