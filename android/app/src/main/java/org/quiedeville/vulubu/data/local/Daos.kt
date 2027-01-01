@@ -201,3 +201,41 @@ interface LoanDao {
     )
     fun observeLentBooks(): Flow<List<LentBook>>
 }
+
+/** Issue #170: the books my friends lent me, as the last sync found them. */
+@Dao
+interface BorrowedLoanDao {
+    @Query("DELETE FROM borrowed_loan")
+    suspend fun clear()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(loans: List<BorrowedLoanEntity>)
+
+    /** The server's list, in place of the one stored. */
+    @Transaction
+    suspend fun replaceAll(loans: List<BorrowedLoanEntity>) {
+        clear()
+        insertAll(loans)
+    }
+
+    @Query("SELECT * FROM borrowed_loan ORDER BY id")
+    suspend fun all(): List<BorrowedLoanEntity>
+
+    /** The book lent to me now, for the detail of my entry of it. */
+    @Query(
+        "SELECT * FROM borrowed_loan WHERE work_id = :workId AND returned_on IS NULL " +
+            "ORDER BY lent_on DESC LIMIT 1"
+    )
+    fun observeOpenOfWork(workId: String): Flow<BorrowedLoanEntity?>
+
+    @Query(
+        "SELECT borrowed_loan.*, work.title, work.people, work.thumbnail_url, " +
+            "work.local_artwork, (SELECT entry.id FROM entry WHERE entry.work_id = " +
+            "borrowed_loan.work_id AND entry.sync_state != 'deleting' ORDER BY entry.id DESC " +
+            "LIMIT 1) AS my_entry_id FROM borrowed_loan " +
+            "JOIN work ON work.id = borrowed_loan.work_id " +
+            "ORDER BY borrowed_loan.returned_on IS NOT NULL, borrowed_loan.returned_on DESC, " +
+            "borrowed_loan.lent_on DESC"
+    )
+    fun observeBorrowedBooks(): Flow<List<BorrowedBook>>
+}

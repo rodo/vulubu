@@ -673,5 +673,13 @@
     "empty": "Vous n'avez encore prêté aucun livre. Prêtez-en un depuis sa fiche.",
     "since": "À {{pseudo}} depuis le {{date}}",
     "fromTo": "À {{pseudo}}, du {{from}} au {{to}}"
+  },
+  "borrowed": {
+    "title": "Livres empruntés",
+    "current": "Empruntés en ce moment",
+    "empty": "Aucun ami ne vous a encore prêté de livre.",
+    "lentBy": "Prêté par {{pseudo}} depuis le {{date}}",
+    "since": "De {{pseudo}} depuis le {{date}}",
+    "fromTo": "De {{pseudo}}, du {{from}} au {{to}}"
   }
 }

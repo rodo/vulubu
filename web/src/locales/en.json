@@ -673,5 +673,13 @@
     "empty": "You have not lent any book yet. Lend one from its entry.",
     "since": "To {{pseudo}} since {{date}}",
     "fromTo": "To {{pseudo}}, from {{from}} to {{to}}"
+  },
+  "borrowed": {
+    "title": "Borrowed books",
+    "current": "Borrowed now",
+    "empty": "No friend has lent you a book yet.",
+    "lentBy": "Lent by {{pseudo}} since {{date}}",
+    "since": "From {{pseudo}} since {{date}}",
+    "fromTo": "From {{pseudo}}, from {{from}} to {{to}}"
   }
 }

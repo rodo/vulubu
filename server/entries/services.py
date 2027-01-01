@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import F, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import Now, Lower
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -32,6 +32,21 @@ class NotYours(Exception):
 def loan_prefetch():
     """The loans of the entries, with their borrower's profile (FIC-8)."""
     return Prefetch('loans', queryset=Loan.objects.select_related('borrower__profile'))
+
+
+def borrowed_loans(user):
+    """Issue #170: the books lent to me, the current ones first, then the returned ones, latest first.
+
+    A loan of an entry its lender deleted is gone; one whose lender deleted their account stays,
+    without its entry (`delete_account`).
+    """
+    mine = Entry.objects.filter(user=user, work=OuterRef('work_id'), deleted_at__isnull=True)
+    return (Loan.objects.filter(borrower=user)
+            .filter(Q(entry__isnull=True) | Q(entry__deleted_at__isnull=True))
+            .select_related('entry__user__profile', *work_related('work__'))
+            .prefetch_related(work_prefetch('work__'))
+            .annotate(my_entry_id=Subquery(mine.order_by('created_at').values('pk')[:1]))
+            .order_by(F('returned_on').desc(nulls_first=True), '-lent_on', '-created_at'))
 
 
 def _loan_refused(message, code):
@@ -69,8 +84,8 @@ def _set_loans(user, entry, loans):
             open_loan.returned_on = max(data['lent_on'], open_loan.lent_on)
             open_loan.updated_at = Now()
             open_loan.save(update_fields=['returned_on', 'updated_at'])
-        Loan.objects.create(id=data['id'], entry=entry, borrower=borrower, lent_on=data['lent_on'],
-                            returned_on=data['returned_on'])
+        Loan.objects.create(id=data['id'], entry=entry, work_id=entry.work_id, borrower=borrower,
+                            lent_on=data['lent_on'], returned_on=data['returned_on'])
 
 
 def _set_tags(user, entry, labels):

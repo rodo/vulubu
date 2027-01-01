@@ -151,9 +151,7 @@ class SyncerTest {
         syncer.sync()
         assertEquals(
             listOf("createManual:$id", "put:e1"),
-            api.calls.filter {
-                !it.startsWith("sync")
-            }
+            api.calls.filter { !it.startsWith("sync") && it != "borrowed" }
         )
         assertEquals("synced", db.works().get(id)!!.syncState)
         assertEquals(listOf(1, 2), api.entries.getValue("e1").seasonsWatched)
@@ -223,7 +221,7 @@ class SyncerTest {
         syncer.sync()
         assertEquals(
             listOf("createVenue:v1", "createManual:$showId", "put:e1"),
-            api.calls.filter { !it.startsWith("sync") }
+            api.calls.filter { !it.startsWith("sync") && it != "borrowed" }
         )
         // The show went with its performance: nothing more to send.
         assertEquals("p1", api.works.getValue(showId).performances.single().id)
@@ -234,7 +232,7 @@ class SyncerTest {
         // Sent again, nothing happens twice.
         api.calls.clear()
         syncer.sync()
-        assertTrue(api.calls.all { it.startsWith("sync") })
+        assertTrue(api.calls.all { it.startsWith("sync") || it == "borrowed" })
     }
 
     @Test
@@ -270,9 +268,7 @@ class SyncerTest {
         syncer.sync()
         assertEquals(
             listOf("addPerformance:p2", "put:e1"),
-            api.calls.filter {
-                !it.startsWith("sync")
-            }
+            api.calls.filter { !it.startsWith("sync") && it != "borrowed" }
         )
         assertEquals("synced", db.performances().get("p2")!!.syncState)
         assertEquals("p2", api.entries.getValue("e1").performanceId)

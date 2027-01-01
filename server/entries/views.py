@@ -14,7 +14,7 @@ from vulubu.client import knows, known_types
 
 from . import services
 from .models import Entry
-from .serializers import EntrySerializer, EntryWriteSerializer
+from .serializers import BorrowedLoanSerializer, EntrySerializer, EntryWriteSerializer
 
 
 def encode_after(entry) -> str:
@@ -96,3 +96,11 @@ class EntryDetailView(APIView):
         if not services.delete_entry(request.user, pk):
             raise NotFound()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BorrowedBooksView(APIView):
+    """GET me/borrowed/: the books my friends lent me (issue #170), current ones first."""
+
+    @extend_schema(responses=BorrowedLoanSerializer(many=True))
+    def get(self, request):
+        return Response(BorrowedLoanSerializer(services.borrowed_loans(request.user), many=True).data)

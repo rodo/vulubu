@@ -181,7 +181,8 @@ fun ProfileScreen(
     onFriends: () -> Unit = {},
     onFriendRequests: () -> Unit = {},
     onWorkTypes: (List<WorkType>) -> Unit = {},
-    onLentBooks: () -> Unit = {}
+    onLentBooks: () -> Unit = {},
+    onBorrowedBooks: () -> Unit = {}
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -272,6 +273,13 @@ fun ProfileScreen(
                         modifier = Modifier.padding(horizontal = 16.dp).testTag("my-lent-books")
                     ) {
                         Text(stringResource(R.string.loans_title))
+                    }
+                    // Issue #170: the books my friends lent me.
+                    OutlinedButton(
+                        onClick = onBorrowedBooks,
+                        modifier = Modifier.padding(horizontal = 16.dp).testTag("my-borrowed-books")
+                    ) {
+                        Text(stringResource(R.string.borrowed_title))
                     }
                 }
                 TextButton(

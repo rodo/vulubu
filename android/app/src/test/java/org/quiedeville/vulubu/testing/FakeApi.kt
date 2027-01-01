@@ -10,6 +10,7 @@ import org.quiedeville.vulubu.core.api.AdminStats
 import org.quiedeville.vulubu.core.api.AppVersion
 import org.quiedeville.vulubu.core.api.AuthorDto
 import org.quiedeville.vulubu.core.api.BookDetailsFill
+import org.quiedeville.vulubu.core.api.BorrowedLoanDto
 import org.quiedeville.vulubu.core.api.CandidateDto
 import org.quiedeville.vulubu.core.api.DeleteAccountRequest
 import org.quiedeville.vulubu.core.api.EmailRequest
@@ -698,6 +699,14 @@ class FakeApi : VulubuApi {
         calls += "friends:${work.orEmpty()}"
         return myFriends.filter { it !in blocked }.sorted()
             .map { FriendDto(it, alreadyRecommended = (it to work.orEmpty()) in pendingFromMe) }
+    }
+
+    /** Issue #170: the books my friends lent me, as `me/borrowed/` answers. */
+    val borrowedLoans = mutableListOf<BorrowedLoanDto>()
+
+    override suspend fun borrowed(): List<BorrowedLoanDto> {
+        calls += "borrowed"
+        return borrowedLoans.toList()
     }
 
     // ── Friends (SOC-11) ─────────────────────────────────────────────

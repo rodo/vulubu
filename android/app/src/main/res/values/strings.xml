@@ -472,4 +472,11 @@
     <string name="loans_empty">You have not lent any book yet. Lend one from its entry.</string>
     <string name="loans_since">To %1$s since %2$s</string>
     <string name="loans_from_to">To %1$s, from %2$s to %3$s</string>
+    <!-- Issue #170: books my friends lent me -->
+    <string name="borrowed_title">Borrowed books</string>
+    <string name="borrowed_current">Borrowed now</string>
+    <string name="borrowed_empty">No friend has lent you a book yet.</string>
+    <string name="borrowed_lent_by">Lent by %1$s since %2$s</string>
+    <string name="borrowed_since">From %1$s since %2$s</string>
+    <string name="borrowed_from_to">From %1$s, from %2$s to %3$s</string>
 </resources>

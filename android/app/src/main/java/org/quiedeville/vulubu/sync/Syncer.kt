@@ -40,6 +40,7 @@ class Syncer(
         pushEntries()
         pushDeletions()
         pull()
+        pullBorrowed()
         db.syncMeta().put(SyncMetaEntity(LAST_SYNC, Instant.now().toString()))
         artwork?.copyMissing()
     }
@@ -121,6 +122,23 @@ class Syncer(
                 // entries that cite it lose it (ON DELETE SET NULL).
                 db.performances().delete(performance.id)
             }
+        }
+    }
+
+    /**
+     * Issue #170: the books my friends lent me, the whole list each time (it is short and read
+     * only), with their works, so that the entry detail and the list work offline.
+     */
+    private suspend fun pullBorrowed() {
+        val borrowed = api.borrowed()
+        db.withTransaction {
+            for (loan in borrowed) {
+                // A work of mine waiting to be sent stays as I typed it.
+                if (db.works().get(loan.work.id)?.syncState != SyncState.PENDING.value) {
+                    db.storeWork(loan.work)
+                }
+            }
+            db.borrowed().replaceAll(borrowed.map { it.toEntity() })
         }
     }
 

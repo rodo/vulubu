@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SyncMetaEntity::class,
         VenueEntity::class,
         PerformanceEntity::class,
-        LoanEntity::class
+        LoanEntity::class,
+        BorrowedLoanEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
     // 3: top_rank, my order in my top (CLA-3).
@@ -29,13 +30,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // 6: work.synopsis, for a show typed offline (issue #79).
     // 7: visibility "followers" renamed "friends" (decision 34), see MIGRATION_6_7.
     // 8: loans of my books (FIC-8, issue #160).
+    // 9: books my friends lent me (issue #170).
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
-        AutoMigration(from = 7, to = 8)
+        AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9)
     ]
 )
 @TypeConverters(Converters::class)
@@ -53,6 +56,8 @@ abstract class VulubuDatabase : RoomDatabase() {
     abstract fun performances(): PerformanceDao
 
     abstract fun loans(): LoanDao
+
+    abstract fun borrowed(): BorrowedLoanDao
 
     companion object {
         const val NAME = "vulubu.db"

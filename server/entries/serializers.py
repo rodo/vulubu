@@ -35,6 +35,24 @@ class LoanSerializer(serializers.ModelSerializer):
         fields = ['id', 'borrower', 'lent_on', 'returned_on']
 
 
+class BorrowedLoanSerializer(serializers.ModelSerializer):
+    """Issue #170: a book a friend lent me. `lender` is null once their account is deleted;
+    `entry_id` is my entry of the book, null if I have none (annotated by `borrowed_loans`)."""
+
+    lender = serializers.SerializerMethodField()
+    work = WorkSerializer(read_only=True)
+    entry_id = serializers.UUIDField(source='my_entry_id', read_only=True, allow_null=True)
+
+    class Meta:
+        model = Loan
+        fields = ['id', 'lender', 'work', 'entry_id', 'lent_on', 'returned_on']
+        read_only_fields = fields
+
+    @extend_schema_field(BorrowerSerializer(allow_null=True))
+    def get_lender(self, loan):
+        return BorrowerSerializer().to_representation(loan.entry.user) if loan.entry_id else None
+
+
 class LoanWriteSerializer(StrictSerializerMixin, serializers.Serializer):
     """A loan sent with its entry (FIC-8): created, or returned, by its id."""
 

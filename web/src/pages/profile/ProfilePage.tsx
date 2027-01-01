@@ -200,6 +200,8 @@ function FollowLinks({ pseudo }: { pseudo: string }) {
       <Link to="/profile/blocked">{t('profile.blocked')}</Link>
       {/* FIC-8, screen 18. */}
       <Link to="/profile/lent-books">{t('loans.title')}</Link>
+      {/* Issue #170. */}
+      <Link to="/profile/borrowed-books">{t('borrowed.title')}</Link>
       <Link to={`/users/${encodeURIComponent(pseudo)}`}>{t('profile.publicPage')}</Link>
     </nav>
   )

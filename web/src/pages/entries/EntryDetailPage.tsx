@@ -6,6 +6,7 @@ import { RatingDisplay } from '../../components/Ratings'
 import { formatDate } from '../../dates'
 import { bookshopLinks, isbn13Of } from '../../entries/bookshops'
 import { useEntriesRepository } from '../../entries/context'
+import { BorrowedNote } from '../../entries/BorrowedNote'
 import { LoanSection } from '../../entries/LoanSection'
 import { statusLabel } from '../../entries/labels'
 import { bookDetails, seriesDetails, videoDetails, type Entry } from '../../entries/types'
@@ -171,6 +172,7 @@ function EntryDetail({ entry }: { entry: Entry }) {
       {entry.quote && <blockquote className="prose">{entry.quote}</blockquote>}
 
       {/* FIC-8: only a book is lent. */}
+      {work.type === 'book' && <BorrowedNote workId={work.id} />}
       {work.type === 'book' && <LoanSection entry={entry} />}
 
       {shops.length > 0 && (

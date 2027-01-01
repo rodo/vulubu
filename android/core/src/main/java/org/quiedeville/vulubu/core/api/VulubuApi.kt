@@ -153,6 +153,10 @@ interface VulubuApi {
     @GET("me/friends/")
     suspend fun friends(@Query("work") work: String? = null): List<FriendDto>
 
+    /** Issue #170: the books my friends lent me, the current ones first. */
+    @GET("me/borrowed/")
+    suspend fun borrowed(): List<BorrowedLoanDto>
+
     @POST("recommendations/")
     suspend fun recommend(@Body body: RecommendRequest): RecommendResult
 
