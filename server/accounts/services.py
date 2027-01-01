@@ -188,7 +188,7 @@ def set_avatar(profile: Profile, data: bytes) -> Profile:
 def export_data(user: User) -> dict:
     """Everything the user wrote, as JSON (deleted entries excluded)."""
     from bibliographies.models import Bibliography, BibliographyAuthor, BibliographyItem
-    from entries.models import Entry
+    from entries.models import Entry, Loan
     from social.models import Follow, FriendRequest, Friendship, ShareLink
 
     profile = ensure_profile(user)
@@ -198,7 +198,9 @@ def export_data(user: User) -> dict:
                           Prefetch('bibliographyauthor_set', BibliographyAuthor.objects.select_related(
                               'user__profile').order_by('added_at'))))
     entries = (Entry.objects.filter(user=user, deleted_at__isnull=True)
-               .select_related('work', 'work__video_details', 'performance__venue').prefetch_related('tags')
+               .select_related('work', 'work__video_details', 'performance__venue')
+               .prefetch_related('tags', Prefetch('loans', Loan.objects.select_related('borrower__profile')
+                                                  .order_by('lent_on', 'created_at')))
                .order_by(F('finished_on').asc(nulls_last=True), 'created_at'))
     return {
         'exported_at': timezone.now().isoformat(),
@@ -236,6 +238,12 @@ def export_data(user: User) -> dict:
                                 if e.performance_id else None),
                 'top_rank': e.top_rank,
                 'tags': sorted((t.label for t in e.tags.all()), key=str.lower),
+                # FIC-8: my loans of this book; the borrower's pseudo, null once their account is deleted.
+                'loans': [{
+                    'borrower': loan.borrower.profile.pseudo if loan.borrower else None,
+                    'lent_on': loan.lent_on.isoformat(),
+                    'returned_on': loan.returned_on.isoformat() if loan.returned_on else None,
+                } for loan in e.loans.all()],
                 'created_at': e.created_at.isoformat(),
                 'updated_at': e.updated_at.isoformat(),
             }

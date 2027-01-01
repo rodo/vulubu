@@ -1,6 +1,6 @@
 # vulubu — Modèle de données
 
-> Statut : **v0.16**, 2026-12-31 (types d'œuvres de mon vulubu, `work_types`, § 3.2 ; issue #146). v0.15 : (liens de partage publics, `social_share_link`, § 4.7 ; issue #126). v0.14 : (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
+> Statut : **v0.17**, 2027-01-01 (prêt d'un livre à un ami, `entries_loan`, § 6.3 ; issue #160). v0.16 : (types d'œuvres de mon vulubu, `work_types`, § 3.2 ; issue #146). v0.15 : (liens de partage publics, `social_share_link`, § 4.7 ; issue #126). v0.14 : (URL de la page d'un spectacle, `url`, § 5.2 ; DATAtourisme : fiches gardées seules et pause après 429 dans le cache, § 5.4 ; sens de `datatourisme_uuid` d'un lieu, § 5.5 ; issue #77). v0.13 : (masquage d'un nom de la saisie prédictive, `hidden`, et recalcul de nuit, § 5.7 ; issue #76). v0.12 : (noms courts des index des représentations, `catalog_perf_*`, § 5.6 ; qui modifie une représentation ; issue #75). v0.11 : (spectacles : type `show`, `catalog_show_details`, `catalog_venue`, `catalog_show_performance`, `catalog_name_suggestion`, § 5.2 et § 5.5 à 5.7 ; représentation d'une fiche, § 6.1 ; décision 33 de la spec, issue #74). v0.10 : (bibliographies : app `bibliographies`, § 12 ; extension `unaccent` ; issue #60). v0.9 : (type `video` : `catalog_video_details`, § 5.2, et vérification de nuit, § 7 ; issue #17). v0.8 : (signalement d'une œuvre, `target_work_id` et motif `wrong_info`, § 4.3 ; complément de l'éditeur et de la collection d'un livre, § 5.2). v0.7 : (`social_recommendation`, recommandations, § 4.4 ; signalement d'une recommandation, § 4.3). v0.6 : `stats_login_version`, versions à la connexion, § 11. v0.5 : `accounts_social_account` pour la connexion Google. v0.4 : `shared_note`, avis privé. v0.3 : `top_rank` pour le top personnel. v0.2 : notes et date de fin facultatives, statut `planned`. Complète la § 4 de [specifications.md](specifications.md).
 
 Base **PostgreSQL 18** côté serveur. Les blocs SQL sont présentés par app Django, pas dans l'ordre de création : `social_report` référence par exemple `entries_entry`, créée plus loin. Le schéma réel sera produit par les migrations Django. Le DDL de ce document sert de **référence de relecture** : chaque contrainte qu'il décrit doit exister dans les migrations (`Meta.constraints`, ou `RunSQL` quand Django ne sait pas l'exprimer).
 
@@ -760,12 +760,36 @@ CREATE INDEX entries_entry_tags_tag_idx ON entries_entry_tags (tag_id);   -- fil
 - Dans l'API, une fiche porte ses tags sous forme de liste de libellés. Le serveur crée les tags manquants à l'enregistrement.
 - Une table de liaison, plutôt qu'un tableau `text[]` dans la fiche, permet le renommage et le filtre par tag sans réécrire les fiches.
 
+### 6.3 `entries_loan` (FIC-8, issue #160)
+
+```sql
+CREATE TABLE entries_loan (
+    id           uuid PRIMARY KEY,   -- choisi par l'app (UUID v7), pour prêter hors ligne
+    entry_id     uuid NOT NULL REFERENCES entries_entry (id) ON DELETE CASCADE,
+    borrower_id  bigint REFERENCES accounts_user (id) ON DELETE SET NULL,   -- NULL : compte supprimé
+    lent_on      date NOT NULL,
+    returned_on  date,               -- NULL tant que le livre est prêté
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT entries_loan_returned_after_lent CHECK (returned_on IS NULL OR returned_on >= lent_on)
+);
+CREATE UNIQUE INDEX entries_loan_one_open ON entries_loan (entry_id) WHERE returned_on IS NULL;   -- un seul prêt en cours par fiche
+CREATE INDEX entries_loan_entry_idx ON entries_loan (entry_id);          -- les prêts d'une fiche, et la cascade
+CREATE INDEX entries_loan_borrower_idx ON entries_loan (borrower_id);    -- la mise à NULL à la suppression d'un compte
+```
+
+- Un prêt est une ligne : **prêté** le `lent_on`, **rendu** le `returned_on`. Les prêts rendus restent : ils font l'historique de la fiche et la seconde partie de la liste « Livres prêtés » (écran 18).
+- Seul le prêteur voit ses prêts : ils viennent avec **ses** fiches (`entries/`), jamais dans le fil, les fiches partagées, les liens de partage ni les statistiques.
+- Dans l'API, une fiche porte ses prêts (`loans`), comme ses tags. Un `PUT entries/{id}/` qui les envoie les crée ou les met à jour par `id` ; sans `loans` (ancienne app), ils restent tels quels. Aucun prêt ne se supprime, sauf avec la fiche.
+- Règles vérifiées par l'API (elles touchent d'autres tables) : seule une fiche de **livre** se prête ; l'emprunteur d'un nouveau prêt en cours est un **ami** du prêteur (`social_friendship`), désigné par son pseudo (un prêt qui arrive déjà rendu, prêté et récupéré hors ligne, demande seulement un compte existant) ; l'emprunteur et `lent_on` ne changent plus ensuite ; `returned_on`, une fois posé, n'est plus effacé ; `lent_on` et `returned_on` ne sont pas dans le futur (un jour de marge, comme la date de fin).
+- Un prêt reste quand le prêteur et l'emprunteur ne sont plus amis ou que l'un bloque l'autre : le livre est toujours chez l'emprunteur. Si l'emprunteur supprime son compte, `borrower_id` passe à `NULL` (« un compte supprimé ») jusqu'au retour.
+
 ## 7. Cycle de vie et purges
 
 | Événement | Effet |
 |---|---|
-| Suppression d'un compte (CPT-6) | `accounts_user` supprimé : profil, identité Google, abonnements, blocages, fiches et tags supprimés en cascade ; œuvres et visuels conservés avec `created_by_id` / `uploaded_by_id` à `NULL` ; signalements faits conservés avec `reporter_id` à `NULL` ; recommandations envoyées et reçues supprimées en cascade ; lignes d'auteur de bibliographie supprimées, chaque bibliographie restée **sans auteur** supprimée avec ses œuvres et ses tags, les autres gardées avec `created_by_id` / `added_by_id` à `NULL` (§ 12) |
-| Suppression d'une fiche | `deleted_at = now()`, `updated_at = now()` ; purge physique après 90 jours |
+| Suppression d'un compte (CPT-6) | `accounts_user` supprimé : profil, identité Google, abonnements, blocages, fiches, tags et prêts de ses fiches supprimés en cascade ; prêts à ce compte gardés avec `borrower_id` à `NULL` (§ 6.3) ; œuvres et visuels conservés avec `created_by_id` / `uploaded_by_id` à `NULL` ; signalements faits conservés avec `reporter_id` à `NULL` ; recommandations envoyées et reçues supprimées en cascade ; lignes d'auteur de bibliographie supprimées, chaque bibliographie restée **sans auteur** supprimée avec ses œuvres et ses tags, les autres gardées avec `created_by_id` / `added_by_id` à `NULL` (§ 12) |
+| Suppression d'une fiche | `deleted_at = now()`, `updated_at = now()` ; purge physique après 90 jours, avec ses prêts |
 | Fusion de deux œuvres en double | fiches déplacées vers l'œuvre conservée, puis suppression de l'autre (dans une transaction, depuis l'admin Django) |
 | Cache des fournisseurs | purge des entrées de plus de 30 jours (24 heures pour DATAtourisme) |
 | Spectacles (§ 5.5 à 5.7) | lieux et représentations conservés à la suppression d'un compte (`created_by_id` à `NULL`) ; une représentation supprimée laisse les fiches qui la citaient, sans représentation ; fusion de deux spectacles : représentations et fiches déplacées ; fusion de deux lieux : représentations déplacées ; chaque nuit, recalcul de `catalog_name_suggestion.uses` et suppression des noms qui ne sont plus cités |

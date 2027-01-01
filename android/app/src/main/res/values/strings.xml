@@ -457,4 +457,19 @@
     <string name="onboarding_types_none">Keep at least one kind of work: let\'s start again.</string>
     <string name="settings_work_types">Kinds of works</string>
     <string name="settings_work_types_hint">Turning a kind off hides its entries, it never deletes them: turning it back on brings them back.</string>
+    <!-- FIC-8: a book lent to a friend (issue #160) -->
+    <string name="loan_lend">Lend</string>
+    <string name="loan_lent_to">Lent to %1$s since %2$s</string>
+    <string name="loan_got_back">I got it back</string>
+    <string name="loan_past">Lent to %1$s from %2$s to %3$s</string>
+    <string name="loan_deleted_account">a deleted account</string>
+    <string name="loan_pick_friend">Lend to</string>
+    <string name="loan_no_friends">You can only lend a book to your friends. Add one from their page.</string>
+    <string name="loan_friends_offline">Your friends cannot be loaded without a connection.</string>
+    <string name="loans_title">Lent books</string>
+    <string name="loans_current">Lent now</string>
+    <string name="loans_returned">Returned</string>
+    <string name="loans_empty">You have not lent any book yet. Lend one from its entry.</string>
+    <string name="loans_since">To %1$s since %2$s</string>
+    <string name="loans_from_to">To %1$s, from %2$s to %3$s</string>
 </resources>

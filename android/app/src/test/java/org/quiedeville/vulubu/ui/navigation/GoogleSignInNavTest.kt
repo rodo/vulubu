@@ -84,7 +84,7 @@ class GoogleSignInNavTest {
         composeRule.onNodeWithTag("delete-account").performScrollTo().performClick()
         waitForText("Type your pseudo to confirm")
         composeRule.onNodeWithTag("delete-password").performTextInput("LEA")
-        composeRule.onNodeWithTag("delete-confirm").performClick()
+        composeRule.onNodeWithTag("delete-confirm").performScrollTo().performClick()
         waitForRoute(Routes.LOGIN)
         assertNull(env.tokens.refresh)
     }

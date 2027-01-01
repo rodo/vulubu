@@ -469,4 +469,19 @@
     <string name="onboarding_types_none">Gardez au moins un type d\'œuvre : on recommence.</string>
     <string name="settings_work_types">Types d\'œuvres</string>
     <string name="settings_work_types_hint">Retirer un type masque ses fiches, sans jamais les supprimer : le remettre les fait revenir.</string>
+    <!-- FIC-8 : un livre prêté à un ami (issue #160) -->
+    <string name="loan_lend">Prêter</string>
+    <string name="loan_lent_to">Prêté à %1$s depuis le %2$s</string>
+    <string name="loan_got_back">Je l\'ai récupéré</string>
+    <string name="loan_past">Prêté à %1$s du %2$s au %3$s</string>
+    <string name="loan_deleted_account">un compte supprimé</string>
+    <string name="loan_pick_friend">Prêter à</string>
+    <string name="loan_no_friends">Vous ne pouvez prêter un livre qu\'à vos amis. Ajoutez-en un depuis sa page.</string>
+    <string name="loan_friends_offline">Vos amis ne se chargent pas sans connexion.</string>
+    <string name="loans_title">Livres prêtés</string>
+    <string name="loans_current">Prêtés en ce moment</string>
+    <string name="loans_returned">Rendus</string>
+    <string name="loans_empty">Vous n\'avez encore prêté aucun livre. Prêtez-en un depuis sa fiche.</string>
+    <string name="loans_since">À %1$s depuis le %2$s</string>
+    <string name="loans_from_to">À %1$s, du %2$s au %3$s</string>
 </resources>

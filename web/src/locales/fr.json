@@ -657,5 +657,21 @@
       "endNeedsStart": "Une heure de fin demande une heure de début.",
       "summary": "Complétez les champs signalés."
     }
+  },
+  "loans": {
+    "section": "Prêt",
+    "lend": "Prêter",
+    "pick": "Prêter à",
+    "noFriends": "Vous ne pouvez prêter un livre qu'à vos amis. Ajoutez-en un depuis sa page.",
+    "lentTo": "Prêté à {{pseudo}} depuis le {{date}}",
+    "gotBack": "Je l'ai récupéré",
+    "past": "Prêté à {{pseudo}} du {{from}} au {{to}}",
+    "deletedAccount": "un compte supprimé",
+    "title": "Livres prêtés",
+    "current": "Prêtés en ce moment",
+    "returned": "Rendus",
+    "empty": "Vous n'avez encore prêté aucun livre. Prêtez-en un depuis sa fiche.",
+    "since": "À {{pseudo}} depuis le {{date}}",
+    "fromTo": "À {{pseudo}}, du {{from}} au {{to}}"
   }
 }

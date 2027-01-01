@@ -200,3 +200,39 @@ data class EntryWithWork(
     )
     val tags: List<TagEntity>
 )
+
+/**
+ * FIC-8: a loan of one of my books (issue #160), sent and received with its entry: changing it
+ * makes the entry `pending`. [borrowerPseudo] is null once the borrower's account is deleted.
+ */
+@Entity(
+    tableName = "loan",
+    foreignKeys = [
+        ForeignKey(
+            entity = EntryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["entry_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("entry_id")]
+)
+data class LoanEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "entry_id") val entryId: String,
+    @ColumnInfo(name = "borrower_pseudo") val borrowerPseudo: String?,
+    @ColumnInfo(name = "borrower_avatar_url") val borrowerAvatarUrl: String? = null,
+    /** ISO dates. */
+    @ColumnInfo(name = "lent_on") val lentOn: String,
+    @ColumnInfo(name = "returned_on") val returnedOn: String? = null
+)
+
+/** A loan with its book, for the "Lent books" list (screen 18). */
+data class LentBook(
+    @Embedded val loan: LoanEntity,
+    @ColumnInfo(name = "work_id") val workId: String,
+    val title: String,
+    val people: List<String>,
+    @ColumnInfo(name = "thumbnail_url") val thumbnailUrl: String?,
+    @ColumnInfo(name = "local_artwork") val localArtwork: String?
+)

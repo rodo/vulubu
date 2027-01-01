@@ -308,6 +308,8 @@ data class EntryDto(
     /** Issue #78: the performance of the show I saw. */
     @SerialName("performance_id") val performanceId: String? = null,
     val tags: List<String> = emptyList(),
+    /** FIC-8: my loans of this book, the latest first; mine only. */
+    val loans: List<LoanDto> = emptyList(),
     @SerialName("updated_at") val updatedAt: String,
     val deleted: Boolean = false
 )
@@ -332,7 +334,29 @@ data class EntryWrite(
     @SerialName("top_rank") val topRank: Int? = null,
     /** Issue #78: a performance of the entry's show; null for the other types. */
     @SerialName("performance_id") val performanceId: String? = null,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    /** FIC-8: a book's loans, all of them; left out for the other types (kept by the server). */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val loans: List<LoanWrite>? = null
+)
+
+/** FIC-8: one of my books lent to a friend; [borrower] is null once their account is deleted. */
+@Serializable
+data class LoanDto(
+    val id: String,
+    val borrower: AuthorDto? = null,
+    @SerialName("lent_on") val lentOn: String,
+    @SerialName("returned_on") val returnedOn: String? = null
+)
+
+/** A loan sent with its entry: created, or returned, by its id (the borrower by pseudo). */
+@Serializable
+data class LoanWrite(
+    val id: String,
+    val borrower: String?,
+    @SerialName("lent_on") val lentOn: String,
+    @SerialName("returned_on") val returnedOn: String?
 )
 
 @Serializable

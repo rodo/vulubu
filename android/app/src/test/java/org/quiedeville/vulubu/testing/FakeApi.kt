@@ -26,6 +26,8 @@ import org.quiedeville.vulubu.core.api.FriendRequestDto
 import org.quiedeville.vulubu.core.api.FriendState
 import org.quiedeville.vulubu.core.api.GoogleSignInRequest
 import org.quiedeville.vulubu.core.api.GoogleTokens
+import org.quiedeville.vulubu.core.api.LoanDto
+import org.quiedeville.vulubu.core.api.LoanWrite
 import org.quiedeville.vulubu.core.api.LoginRequest
 import org.quiedeville.vulubu.core.api.LookupResult
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
@@ -379,8 +381,12 @@ class FakeApi : VulubuApi {
         return SyncPage(page, cursor, if (more) cursor else null)
     }
 
+    /** The last body of each `PUT entries/{id}/`. */
+    val putBodies = mutableMapOf<String, EntryWrite>()
+
     override suspend fun putEntry(id: String, body: EntryWrite): EntryDto {
         calls += "put:$id"
+        putBodies[id] = body
         if (id in
             refusedEntries
         ) {
@@ -405,8 +411,28 @@ class FakeApi : VulubuApi {
             bookFormat = body.bookFormat, medium = body.medium,
             languageVersion = body.languageVersion, seasonsWatched = body.seasonsWatched,
             performanceId = body.performanceId,
-            tags = body.tags.sortedBy { it.lowercase() }, updatedAt = tick()
+            tags = body.tags.sortedBy { it.lowercase() }, updatedAt = tick(),
+            // FIC-8: left out, the loans stay; sent, they are created or returned by id.
+            loans = mergeLoans(entries[id]?.loans.orEmpty(), body.loans)
         ).also { entries[id] = it }
+    }
+
+    private fun mergeLoans(known: List<LoanDto>, sent: List<LoanWrite>?): List<LoanDto> {
+        if (sent == null) return known
+        val byId = known.associateBy { it.id }.toMutableMap()
+        for (loan in sent) {
+            val old = byId[loan.id]
+            byId[loan.id] = old?.copy(returnedOn = old.returnedOn ?: loan.returnedOn)
+                ?: LoanDto(
+                    loan.id,
+                    loan.borrower?.let {
+                        AuthorDto(it)
+                    },
+                    loan.lentOn,
+                    loan.returnedOn
+                )
+        }
+        return byId.values.sortedByDescending { it.lentOn }
     }
 
     override suspend fun deleteEntry(id: String): Response<Unit> {

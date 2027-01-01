@@ -71,7 +71,7 @@ class EntryDetailView(APIView):
     def _mine(self, request, pk):
         entry = (Entry.objects.filter(pk=pk, user=request.user)
                  .select_related(*work_related('work__'))
-                 .prefetch_related('tags', work_prefetch('work__')).first())
+                 .prefetch_related('tags', services.loan_prefetch(), work_prefetch('work__')).first())
         if entry is None or not knows(request, entry.work_type):
             raise NotFound()
         return entry

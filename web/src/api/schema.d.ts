@@ -1052,6 +1052,10 @@ export interface components {
          * @enum {string}
          */
         BookFormatEnum: "paper" | "ebook" | "audio";
+        Borrower: {
+            pseudo: string;
+            avatar_url: string | null;
+        };
         Candidate: {
             type: string;
             provider: string;
@@ -1121,6 +1125,7 @@ export interface components {
             /** Rank in my top */
             top_rank?: number | null;
             readonly tags: string[];
+            readonly loans: components["schemas"]["Loan"][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -1174,6 +1179,7 @@ export interface components {
             /** Format: uuid */
             performance_id?: string | null;
             tags?: string[];
+            loans?: components["schemas"]["LoanWrite"][];
         };
         /** @description SOC-11: one of my friends; SOC-10: someone I can recommend a work to. */
         Friend: {
@@ -1277,6 +1283,26 @@ export interface components {
          * @enum {string}
          */
         LanguageVersionEnum: "vo" | "vf" | "vost";
+        /** @description FIC-8: a loan of one of my books; `borrower` is null once their account is deleted. */
+        Loan: {
+            /** Format: uuid */
+            id: string;
+            readonly borrower: components["schemas"]["Borrower"] | null;
+            /** Format: date */
+            lent_on: string;
+            /** Format: date */
+            returned_on?: string | null;
+        };
+        /** @description A loan sent with its entry (FIC-8): created, or returned, by its id. */
+        LoanWrite: {
+            /** Format: uuid */
+            id: string;
+            borrower?: string | null;
+            /** Format: date */
+            lent_on: string;
+            /** Format: date */
+            returned_on?: string | null;
+        };
         Logout: {
             refresh: string;
         };

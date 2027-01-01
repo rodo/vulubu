@@ -127,14 +127,19 @@ class Syncer(
     private suspend fun pushEntries() {
         for (entry in db.entries().withState(SyncState.PENDING.value)) {
             val tags = db.tags().labelsOf(entry.id)
+            // FIC-8: a book's loans travel with it.
+            val book = entry.workType == WorkType.BOOK.apiValue
+            val loans = if (book) db.loans().ofEntry(entry.id) else null
             try {
-                val saved = api.putEntry(entry.id, entry.toWrite(tags))
+                val saved = api.putEntry(entry.id, entry.toWrite(tags, loans))
                 db.withTransaction {
                     db.storeWork(saved.work)
                     // Written again meanwhile? Keep the newer local version pending.
-                    if (db.entries().get(entry.id) == entry) {
+                    val loansNow = if (loans == null) null else db.loans().ofEntry(entry.id)
+                    if (db.entries().get(entry.id) == entry && loansNow == loans) {
                         db.entries().upsert(withKnownPerformance(saved.toEntity()))
                         db.tags().setTags(saved.id, saved.tags)
+                        db.loans().replace(saved.id, saved.loans.map { it.toEntity(saved.id) })
                     }
                 }
             } catch (e: HttpException) {
@@ -180,6 +185,7 @@ class Syncer(
                     db.storeWork(remote.work)
                     db.entries().upsert(withKnownPerformance(remote.toEntity()))
                     db.tags().setTags(remote.id, remote.tags)
+                    db.loans().replace(remote.id, remote.loans.map { it.toEntity(remote.id) })
                 }
                 page.cursor?.let {
                     db.syncMeta().put(SyncMetaEntity(CURSOR, it))

@@ -2,15 +2,61 @@ from datetime import timedelta
 
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts.fields import VisibilityField
 from catalog.models import DETAILS_RELATED_NAME, Performance, Work, WorkType
 from catalog.serializers import StrictSerializerMixin, WorkSerializer
+from vulubu.images import media_url
 
-from .models import TYPE_FIELDS, BookFormat, Entry, LanguageVersion, Medium, Status
+from .models import TYPE_FIELDS, BookFormat, Entry, LanguageVersion, Loan, Medium, Status
 
 MAX_TAGS = 20
+MAX_LOANS = 200
+
+
+class BorrowerSerializer(serializers.Serializer):
+    pseudo = serializers.CharField()
+    avatar_url = serializers.CharField(allow_null=True)
+
+    def to_representation(self, user):
+        profile = getattr(user, 'profile', None)
+        return {'pseudo': profile.pseudo if profile else '', 'avatar_url': media_url(profile.avatar) if profile else None}
+
+
+class LoanSerializer(serializers.ModelSerializer):
+    """FIC-8: a loan of one of my books; `borrower` is null once their account is deleted."""
+
+    borrower = BorrowerSerializer(allow_null=True, read_only=True)
+
+    class Meta:
+        model = Loan
+        fields = ['id', 'borrower', 'lent_on', 'returned_on']
+
+
+class LoanWriteSerializer(StrictSerializerMixin, serializers.Serializer):
+    """A loan sent with its entry (FIC-8): created, or returned, by its id."""
+
+    id = serializers.UUIDField()
+    # The borrower's pseudo: only read for a new loan, which must be to a friend.
+    borrower = serializers.CharField(max_length=30, allow_null=True, required=False, default=None)
+    lent_on = serializers.DateField()
+    returned_on = serializers.DateField(allow_null=True, required=False, default=None)
+
+    def validate(self, attrs):
+        latest = timezone.localdate() + timedelta(days=1)  # the phone may be ahead
+        errors = {}
+        if attrs['lent_on'] > latest:
+            errors['lent_on'] = [_('A loan cannot start in the future.')]
+        returned = attrs['returned_on']
+        if returned is not None and returned > latest:
+            errors['returned_on'] = [_('A book cannot come back in the future.')]
+        elif returned is not None and returned < attrs['lent_on']:
+            errors['returned_on'] = [_('A book comes back after it was lent.')]
+        if errors:
+            raise serializers.ValidationError(errors, code='invalid')
+        return attrs
 
 
 class EntrySerializer(serializers.ModelSerializer):
@@ -18,6 +64,7 @@ class EntrySerializer(serializers.ModelSerializer):
 
     work = WorkSerializer(read_only=True)
     tags = serializers.SerializerMethodField()
+    loans = serializers.SerializerMethodField()
     deleted = serializers.SerializerMethodField()
     performance_id = serializers.UUIDField(read_only=True, allow_null=True)
 
@@ -26,11 +73,17 @@ class EntrySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
             'review', 'shared_note', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
-            'performance_id', 'top_rank', 'tags', 'created_at', 'updated_at', 'deleted', 'deleted_at',
+            'performance_id', 'top_rank', 'tags', 'loans', 'created_at', 'updated_at', 'deleted', 'deleted_at',
         ]
 
     def get_tags(self, entry) -> list[str]:
         return sorted((tag.label for tag in entry.tags.all()), key=str.lower)
+
+    @extend_schema_field(LoanSerializer(many=True))
+    def get_loans(self, entry):
+        """FIC-8: my loans of this book, the latest first (prefetched with `loan_prefetch`)."""
+        loans = sorted(entry.loans.all(), key=lambda loan: (loan.lent_on, loan.created_at), reverse=True)
+        return LoanSerializer(loans, many=True).data
 
     def get_deleted(self, entry) -> bool:
         return entry.deleted_at is not None
@@ -64,6 +117,8 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
     tags = serializers.ListField(
         child=serializers.CharField(max_length=50), required=False, default=list, max_length=MAX_TAGS,
     )
+    # FIC-8: left out (older apps), the loans stay as they are.
+    loans = LoanWriteSerializer(many=True, required=False, max_length=MAX_LOANS)
 
     def validate_finished_on(self, value):
         if value is None:
@@ -100,6 +155,8 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
                 attrs['performance'] = Performance.objects.filter(pk=performance_id, work=work).first()
                 if attrs['performance'] is None:
                     errors['performance_id'] = [_('Not a performance of this show.')]
+        if attrs.get('loans') and work.type != WorkType.BOOK:
+            errors['loans'] = [_('Only a book can be lent.')]
         if attrs.get('medium') == Medium.CINEMA and work.type != 'film':
             errors['medium'] = [_('Only films are seen at the cinema.')]
         seasons = attrs.get('seasons_watched')

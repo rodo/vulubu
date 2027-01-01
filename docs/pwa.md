@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.5**, 2026-12-31. Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.6**, 2027-01-01 (prêt d'un livre à un ami, FIC-8, étape 13). Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -80,7 +80,7 @@ Les écrans reprennent ceux de l'app Android (specifications.md § 6.2), adapté
 | Lot | Contenu | Réf. | Prio |
 |---|---|---|---|
 | W1 | Connexion e-mail, inscription, mot de passe oublié, connexion Google, déconnexion | CPT-1 à 3, CPT-5 | M |
-| W2 | « Mes fiches » : liste ou grille, filtres par type et statut, tris et filtres ; détail d'une fiche ; création, modification, suppression ; champs spécifiques par type ; visibilité | CLA-1, CLA-2, FIC-1 à 7 | M |
+| W2 | « Mes fiches » : liste ou grille, filtres par type et statut, tris et filtres ; détail d'une fiche ; création, modification, suppression ; champs spécifiques par type ; visibilité ; prêt d'un livre à un ami (« Prêter », « Je l'ai récupéré », prêts passés, « Livres prêtés » depuis le profil) | CLA-1, CLA-2, FIC-1 à 8 | M |
 | W3 | Ajouter une œuvre : livre (titre, ISBN, **scan**), film, série, vidéo (par lien), saisie manuelle ; éditeur, collection et forme d'un livre | OEU-1 à 6, OEU-9 à 13 | M |
 | W4 | Spectacles : recherche titre + ville, écran de saisie, représentations et lieux, saisie prédictive des noms | OEU-14 à 18 | S |
 | W5 | Social : fil, page d'une œuvre, page d'un utilisateur, fiche partagée, suivre, ajout rapide, recommandations (envoi et boîte de réception), bloquer, signaler, amis (demandes reçues avec badge sur « Profil », liste de mes amis) | SOC-1 à 4, SOC-8 à 11 | M (fil, œuvre, profil, suivre) / S (le reste) |
@@ -164,6 +164,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 10 | Bibliographies (W6) | #108 |
 | 11 | Amis et demandes d'ami (W5, SOC-11) | #123 |
 | 12 | Types d'œuvres de mon vulubu : carrousel du premier lancement, réglage du profil, listes filtrées ; sans les spectacles, gardés tels que choisis sur Android (CPT-7, décision 37 de la spec) | #146 |
+| 13 | Prêt d'un livre à un ami : « Prêter » (liste de mes amis) et « Je l'ai récupéré » sur le détail d'une fiche de livre, prêts passés, page « Livres prêtés » (`/profile/lent-books`, en cours puis rendus) tirée de mes fiches en cache ; en ligne seulement, comme toute écriture de la webapp (FIC-8) | #160 |
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 

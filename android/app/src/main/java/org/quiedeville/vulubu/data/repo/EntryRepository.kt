@@ -1,6 +1,7 @@
 package org.quiedeville.vulubu.data.repo
 
 import androidx.room.withTransaction
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -10,6 +11,8 @@ import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.data.local.LentBook
+import org.quiedeville.vulubu.data.local.LoanEntity
 import org.quiedeville.vulubu.data.local.MyEntry
 import org.quiedeville.vulubu.data.local.PerformanceWithVenue
 import org.quiedeville.vulubu.data.local.VulubuDatabase
@@ -103,5 +106,56 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
             db.entries().upsert(entry.copy(syncState = SyncState.DELETING.value))
             requestSync()
         }
+    }
+
+    /** FIC-8: the loans of one of my books, the latest first. */
+    fun observeLoans(entryId: String): Flow<List<LoanEntity>> = db.loans().observeOfEntry(entryId)
+
+    /** FIC-8, screen 18: my loans with their book, those still lent first. */
+    fun observeLentBooks(): Flow<List<LentBook>> = db.loans().observeLentBooks()
+
+    /**
+     * FIC-8: lends the book of one of my entries to a friend, today. Offline like any change of
+     * the entry: the loan travels with it. Nothing while the book is already lent.
+     */
+    suspend fun lend(
+        entryId: String,
+        borrower: String,
+        avatarUrl: String?,
+        today: LocalDate = LocalDate.now()
+    ) {
+        db.withTransaction {
+            val entry = db.entries().get(entryId) ?: return@withTransaction
+            if (db.loans().ofEntry(entryId).any { it.returnedOn == null }) return@withTransaction
+            db.loans().upsert(
+                LoanEntity(
+                    id = newId(),
+                    entryId = entryId,
+                    borrowerPseudo = borrower,
+                    borrowerAvatarUrl = avatarUrl,
+                    lentOn = today.toString()
+                )
+            )
+            markPending(entry)
+        }
+        requestSync()
+    }
+
+    /** FIC-8: "I got it back": ends the open loan today. */
+    suspend fun getBack(entryId: String, today: LocalDate = LocalDate.now()) {
+        db.withTransaction {
+            val entry = db.entries().get(entryId) ?: return@withTransaction
+            val open = db.loans().ofEntry(entryId).firstOrNull { it.returnedOn == null }
+                ?: return@withTransaction
+            // The phone's date went back since the loan: never before it.
+            val returned = maxOf(today, LocalDate.parse(open.lentOn))
+            db.loans().upsert(open.copy(returnedOn = returned.toString()))
+            markPending(entry)
+        }
+        requestSync()
+    }
+
+    private suspend fun markPending(entry: EntryEntity) {
+        db.entries().upsert(entry.copy(syncState = SyncState.PENDING.value, syncError = null))
     }
 }

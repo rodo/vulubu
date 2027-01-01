@@ -17,6 +17,7 @@ import { BookFillPage } from './pages/entries/BookFillPage'
 import { FeedPage } from './pages/social/FeedPage'
 import { PeopleListPage } from './pages/profile/PeopleListPage'
 import { FriendRequestsPage } from './pages/profile/FriendRequestsPage'
+import { LentBooksPage } from './pages/profile/LentBooksPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { InboxPage } from './pages/social/InboxPage'
 import { RecommendPage } from './pages/social/RecommendPage'
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           { path: 'profile/following', element: <PeopleListPage list="following" /> },
           { path: 'profile/followers', element: <PeopleListPage list="followers" /> },
           { path: 'profile/blocked', element: <PeopleListPage list="blocked" /> },
+          { path: 'profile/lent-books', Component: LentBooksPage },
           { path: 'shared/:id', Component: SharedEntryPage },
         ],
       },

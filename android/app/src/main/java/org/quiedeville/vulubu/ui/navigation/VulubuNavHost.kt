@@ -65,6 +65,7 @@ import org.quiedeville.vulubu.ui.entries.EntryListViewModel
 import org.quiedeville.vulubu.ui.entry.EntryDetailScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
+import org.quiedeville.vulubu.ui.entry.LentBooksScreen
 import org.quiedeville.vulubu.ui.entry.ShareWork
 import org.quiedeville.vulubu.ui.feed.FeedScreen
 import org.quiedeville.vulubu.ui.feed.FeedViewModel
@@ -392,6 +393,7 @@ private fun AppNavHost(
                     navController.navigate(Routes.FRIEND_REQUESTS)
                 },
                 onStats = { navController.navigate(Routes.STATS) },
+                onLentBooks = { navController.navigate(Routes.LENT_BOOKS) },
                 onWorkTypes = { scope.launch { container.social.chooseWorkTypes(it) } },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }
@@ -860,6 +862,7 @@ private fun AppNavHost(
         ) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
             val item by container.entries.observe(id).collectAsState(initial = null)
+            val loans by container.entries.observeLoans(id).collectAsState(initial = emptyList())
             val scope = rememberCoroutineScope()
             val context = LocalContext.current
             val shownWork = item?.work?.id
@@ -914,7 +917,22 @@ private fun AppNavHost(
                 onCompleteBook = { navController.navigate(Routes.bookDetails(it)) },
                 performances = performances,
                 onCompleteShow = { navController.navigate(Routes.showDetails(it)) },
-                onAddPerformance = { navController.navigate(Routes.addPerformance(it)) }
+                onAddPerformance = { navController.navigate(Routes.addPerformance(it)) },
+                loans = loans,
+                loadFriends = { container.social.myFriends() },
+                onLend = { friend ->
+                    scope.launch { container.entries.lend(id, friend.pseudo, friend.avatarUrl) }
+                },
+                onGetBack = { scope.launch { container.entries.getBack(id) } }
+            )
+        }
+        // FIC-8, screen 18: my books lent now, then returned.
+        composable(Routes.LENT_BOOKS) {
+            val items by container.entries.observeLentBooks().collectAsState(initial = emptyList())
+            LentBooksScreen(
+                items,
+                onOpen = { navController.navigate(Routes.entry(it)) },
+                onBack = { navController.popBackStack() }
             )
         }
     }

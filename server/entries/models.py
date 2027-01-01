@@ -175,3 +175,38 @@ class EntryTag(models.Model):
     class Meta:
         db_table = 'entries_entry_tags'
         indexes = [models.Index(fields=['tag'], name='entries_entry_tags_tag_idx')]
+
+
+class Loan(models.Model):
+    """FIC-8: one of my books lent to a friend, until I get it back (docs/data-model.md § 6.3).
+
+    Returned loans stay: the history of the entry. Only the lender sees them.
+    """
+
+    id = models.UUIDField(primary_key=True)  # chosen by the app (UUID v7), to lend offline
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name='loans', db_index=False)
+    # NULL: the borrower deleted their account; the loan stays until I get the book back.
+    borrower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='+', db_index=False, verbose_name=_('borrower'))
+    lent_on = models.DateField(_('lent on'))
+    returned_on = models.DateField(_('returned on'), null=True, blank=True)  # NULL while lent
+    created_at = models.DateTimeField(db_default=Now())
+    updated_at = models.DateTimeField(db_default=Now())
+
+    class Meta:
+        verbose_name = _('loan')
+        verbose_name_plural = _('loans')
+        constraints = [
+            models.CheckConstraint(condition=Q(returned_on__isnull=True) | Q(returned_on__gte=F('lent_on')),
+                                   name='entries_loan_returned_after_lent'),
+            # One loan at a time per entry.
+            models.UniqueConstraint(fields=['entry'], condition=Q(returned_on__isnull=True),
+                                    name='entries_loan_one_open'),
+        ]
+        indexes = [
+            models.Index(fields=['entry'], name='entries_loan_entry_idx'),
+            models.Index(fields=['borrower'], name='entries_loan_borrower_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.entry_id} → {self.borrower_id} ({self.lent_on})'

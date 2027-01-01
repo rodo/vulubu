@@ -2,14 +2,18 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.db.models.functions import Now, Lower
+from django.utils.translation import gettext as _
+from rest_framework.exceptions import ValidationError
 
+from accounts.models import User
 from accounts.services import ensure_profile
 from catalog.models import work_prefetch, work_related
 from social import services as social_services
+from social.models import Friendship
 
-from .models import Entry, EntryTag, Tag
+from .models import Entry, EntryTag, Loan, Tag
 
 # Rows written by concurrent transactions may commit out of `updated_at`
 # order: the first page of a sync looks this far back (docs/data-model.md § 6.1).
@@ -23,6 +27,50 @@ WRITE_FIELDS = [
 
 class NotYours(Exception):
     """The id belongs to another user's entry."""
+
+
+def loan_prefetch():
+    """The loans of the entries, with their borrower's profile (FIC-8)."""
+    return Prefetch('loans', queryset=Loan.objects.select_related('borrower__profile'))
+
+
+def _loan_refused(message, code):
+    raise ValidationError({'loans': [message]}, code=code)
+
+
+def _set_loans(user, entry, loans):
+    """FIC-8: the loans sent with the entry, created or returned by their id.
+
+    The borrower and the loan date never change; a return date, once set, stays. A new loan
+    while another is open closes the older one that day: the book came back in between (two
+    devices that lent it without seeing each other's loan).
+    """
+    # Returns first: a loan may be given back and the book lent again in the same write.
+    for data in sorted(loans, key=lambda loan: loan['returned_on'] is None):
+        loan = Loan.objects.select_for_update().filter(pk=data['id']).first()
+        if loan is not None:
+            if loan.entry_id != entry.pk:
+                _loan_refused(_('This loan belongs to another entry.'), 'loan_conflict')
+            if loan.returned_on is None and data['returned_on'] is not None:
+                loan.returned_on = max(data['returned_on'], loan.lent_on)
+                loan.updated_at = Now()
+                loan.save(update_fields=['returned_on', 'updated_at'])
+            continue
+        pseudo = (data['borrower'] or '').strip()
+        borrower = User.objects.filter(profile__pseudo__iexact=pseudo).first() if pseudo else None
+        # A loan already over when it arrives (lent and back offline) is history: the friendship
+        # may have ended since, and refusing it would block the entry for good on the phone.
+        if (borrower is None or borrower.pk == user.pk
+                or (data['returned_on'] is None
+                    and not Friendship.objects.filter(**Friendship.pair(user, borrower)).exists())):
+            _loan_refused(_('A book is only lent to a friend.'), 'not_a_friend')
+        open_loan = Loan.objects.select_for_update().filter(entry=entry, returned_on__isnull=True).first()
+        if open_loan is not None and data['returned_on'] is None:
+            open_loan.returned_on = max(data['lent_on'], open_loan.lent_on)
+            open_loan.updated_at = Now()
+            open_loan.save(update_fields=['returned_on', 'updated_at'])
+        Loan.objects.create(id=data['id'], entry=entry, borrower=borrower, lent_on=data['lent_on'],
+                            returned_on=data['returned_on'])
 
 
 def _set_tags(user, entry, labels):
@@ -59,6 +107,8 @@ def put_entry(user, entry_id, data) -> tuple[Entry, bool]:
     entry.deleted_at = None
     entry.save(force_insert=created)
     _set_tags(user, entry, data.get('tags', []))
+    if 'loans' in data:
+        _set_loans(user, entry, data['loans'])
     social_services.accept_for_entry(user, entry.work)
     entry.refresh_from_db()
     return entry, created
@@ -94,6 +144,6 @@ def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE, types=None):
     rows = list(
         entries.order_by('updated_at', 'id')
         .select_related(*work_related('work__'))
-        .prefetch_related('tags', work_prefetch('work__'))[:limit + 1]
+        .prefetch_related('tags', loan_prefetch(), work_prefetch('work__'))[:limit + 1]
     )
     return rows[:limit], len(rows) > limit

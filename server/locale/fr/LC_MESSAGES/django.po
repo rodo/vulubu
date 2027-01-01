@@ -1377,3 +1377,47 @@ msgstr "Statistiques"
 #: stats/views.py:27
 msgid "Unknown period."
 msgstr "Période inconnue."
+
+#: entries/models.py
+msgid "borrower"
+msgstr "emprunteur"
+
+#: entries/models.py
+msgid "lent on"
+msgstr "prêté le"
+
+#: entries/models.py
+msgid "returned on"
+msgstr "rendu le"
+
+#: entries/models.py
+msgid "loan"
+msgstr "prêt"
+
+#: entries/models.py
+msgid "loans"
+msgstr "prêts"
+
+#: entries/serializers.py
+msgid "A loan cannot start in the future."
+msgstr "Un prêt ne peut pas commencer dans le futur."
+
+#: entries/serializers.py
+msgid "A book cannot come back in the future."
+msgstr "Un livre ne peut pas revenir dans le futur."
+
+#: entries/serializers.py
+msgid "A book comes back after it was lent."
+msgstr "Un livre revient après avoir été prêté."
+
+#: entries/serializers.py
+msgid "Only a book can be lent."
+msgstr "Seul un livre se prête."
+
+#: entries/services.py
+msgid "This loan belongs to another entry."
+msgstr "Ce prêt appartient à une autre fiche."
+
+#: entries/services.py
+msgid "A book is only lent to a friend."
+msgstr "Un livre ne se prête qu'à un ami."

@@ -180,7 +180,8 @@ fun ProfileScreen(
     onBlocked: () -> Unit = {},
     onFriends: () -> Unit = {},
     onFriendRequests: () -> Unit = {},
-    onWorkTypes: (List<WorkType>) -> Unit = {}
+    onWorkTypes: (List<WorkType>) -> Unit = {},
+    onLentBooks: () -> Unit = {}
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -263,6 +264,15 @@ fun ProfileScreen(
                     modifier = Modifier.padding(horizontal = 16.dp).testTag("my-stats")
                 ) {
                     Text(stringResource(R.string.stats_title))
+                }
+                // FIC-8, screen 18: only books are lent.
+                if (WorkType.BOOK in LocalMyTypes.current) {
+                    OutlinedButton(
+                        onClick = onLentBooks,
+                        modifier = Modifier.padding(horizontal = 16.dp).testTag("my-lent-books")
+                    ) {
+                        Text(stringResource(R.string.loans_title))
+                    }
                 }
                 TextButton(
                     onClick = onBlocked,

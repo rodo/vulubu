@@ -657,5 +657,21 @@
       "endNeedsStart": "An end time needs a start time.",
       "summary": "Complete the highlighted fields."
     }
+  },
+  "loans": {
+    "section": "Loan",
+    "lend": "Lend",
+    "pick": "Lend to",
+    "noFriends": "You can only lend a book to your friends. Add one from their page.",
+    "lentTo": "Lent to {{pseudo}} since {{date}}",
+    "gotBack": "I got it back",
+    "past": "Lent to {{pseudo}} from {{from}} to {{to}}",
+    "deletedAccount": "a deleted account",
+    "title": "Lent books",
+    "current": "Lent now",
+    "returned": "Returned",
+    "empty": "You have not lent any book yet. Lend one from its entry.",
+    "since": "To {{pseudo}} since {{date}}",
+    "fromTo": "To {{pseudo}}, from {{from}} to {{to}}"
   }
 }

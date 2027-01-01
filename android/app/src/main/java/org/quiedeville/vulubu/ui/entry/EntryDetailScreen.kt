@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.api.FriendDto
 import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.model.BookFormat
 import org.quiedeville.vulubu.core.model.EntryStatus
@@ -55,6 +56,7 @@ import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
 import org.quiedeville.vulubu.data.local.EntryWithWork
+import org.quiedeville.vulubu.data.local.LoanEntity
 import org.quiedeville.vulubu.data.local.PerformanceWithVenue
 import org.quiedeville.vulubu.ui.common.BookPublishing
 import org.quiedeville.vulubu.ui.common.BookshopLinks
@@ -82,9 +84,14 @@ fun EntryDetailScreen(
     onCompleteBook: ((workId: String) -> Unit)? = null,
     performances: List<PerformanceWithVenue> = emptyList(),
     onCompleteShow: ((workId: String) -> Unit)? = null,
-    onAddPerformance: ((workId: String) -> Unit)? = null
+    onAddPerformance: ((workId: String) -> Unit)? = null,
+    loans: List<LoanEntity> = emptyList(),
+    loadFriends: (suspend () -> List<FriendDto>)? = null,
+    onLend: ((FriendDto) -> Unit)? = null,
+    onGetBack: (() -> Unit)? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
+    var lending by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -299,6 +306,10 @@ fun EntryDetailScreen(
                 )
             }
             if (entry.quote.isNotBlank()) Text("« ${entry.quote} »", fontStyle = FontStyle.Italic)
+            // FIC-8: only a book is lent.
+            if (type == WorkType.BOOK && onLend != null && onGetBack != null) {
+                LoanSection(loans, onLend = { lending = true }, onGetBack = onGetBack)
+            }
             if (item.tags.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item.tags.forEach { AssistChip(onClick = {}, label = { Text(it.label) }) }
@@ -316,6 +327,16 @@ fun EntryDetailScreen(
                 )
             }
         }
+    }
+    if (lending && loadFriends != null && onLend != null) {
+        LendDialog(
+            loadFriends,
+            onPick = {
+                lending = false
+                onLend(it)
+            },
+            onDismiss = { lending = false }
+        )
     }
     if (confirm) {
         AlertDialog(

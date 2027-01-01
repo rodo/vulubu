@@ -53,6 +53,7 @@ export function makeEntry(patch: Partial<Entry> = {}, work: Work = makeWork()): 
     performance_id: null,
     top_rank: null,
     tags: [],
+    loans: [],
     created_at: '2026-12-01T10:00:00Z',
     updated_at: '2026-12-01T10:00:00Z',
     deleted: false,

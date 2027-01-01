@@ -3,6 +3,8 @@ package org.quiedeville.vulubu.data.repo
 import kotlinx.serialization.json.JsonObject
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
+import org.quiedeville.vulubu.core.api.LoanDto
+import org.quiedeville.vulubu.core.api.LoanWrite
 import org.quiedeville.vulubu.core.api.PerformanceDto
 import org.quiedeville.vulubu.core.api.PerformanceWrite
 import org.quiedeville.vulubu.core.api.VenueDto
@@ -11,6 +13,7 @@ import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.data.local.EntryEntity
+import org.quiedeville.vulubu.data.local.LoanEntity
 import org.quiedeville.vulubu.data.local.PerformanceEntity
 import org.quiedeville.vulubu.data.local.VenueEntity
 import org.quiedeville.vulubu.data.local.WorkEntity
@@ -53,7 +56,8 @@ fun EntryDto.toEntity() = EntryEntity(
     syncState = SyncState.SYNCED.value
 )
 
-fun EntryEntity.toWrite(tags: List<String>) = EntryWrite(
+/** [loans]: a book's loans (FIC-8), all of them; null for the other types. */
+fun EntryEntity.toWrite(tags: List<String>, loans: List<LoanEntity>? = null) = EntryWrite(
     workId = workId,
     finishedOn = finishedOn,
     status = status,
@@ -69,7 +73,24 @@ fun EntryEntity.toWrite(tags: List<String>) = EntryWrite(
     seasonsWatched = seasonsWatched?.takeIf { it.isNotEmpty() },
     topRank = topRank,
     performanceId = performanceId,
-    tags = tags
+    tags = tags,
+    loans = loans?.map { it.toWrite() }
+)
+
+fun LoanEntity.toWrite() = LoanWrite(
+    id = id,
+    borrower = borrowerPseudo,
+    lentOn = lentOn,
+    returnedOn = returnedOn
+)
+
+fun LoanDto.toEntity(entryId: String) = LoanEntity(
+    id = id,
+    entryId = entryId,
+    borrowerPseudo = borrower?.pseudo,
+    borrowerAvatarUrl = borrower?.avatarUrl,
+    lentOn = lentOn,
+    returnedOn = returnedOn
 )
 
 fun VenueDto.toEntity() = VenueEntity(
