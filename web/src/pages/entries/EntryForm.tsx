@@ -5,7 +5,7 @@ import { describedBy } from '../../components/describedBy'
 import { Described, SelectField as Select } from '../../components/Field'
 import { RatingInput } from '../../components/Ratings'
 import { TagsInput } from '../../components/TagsInput'
-import { todayIso } from '../../dates'
+import { formatDate, todayIso } from '../../dates'
 import { useEntriesState } from '../../entries/context'
 import { LIMITS, validate, type EntryFormValues, type FormErrors } from '../../entries/form'
 import { statusLabel } from '../../entries/labels'
@@ -20,6 +20,7 @@ import {
   type Work,
 } from '../../entries/types'
 import { errorMessage } from '../../errors'
+import { orderedPerformances, performanceText, proposedEndDate } from '../../shows/display'
 import { useOnline } from '../../useOnline'
 
 /** The entry form (FIC-1 to 7), to create or edit an entry. */
@@ -150,6 +151,23 @@ export function EntryForm({
             error={message('language_version')}
           />
         </>
+      )}
+      {work.type === 'show' && (
+        <PerformanceChoice
+          work={work}
+          value={values.performance_id}
+          finishedOn={values.finished_on}
+          onChange={(value) => set('performance_id', value)}
+          onUseDate={(date) =>
+            setValues((current) => ({
+              ...current,
+              // Seen: a show still to see becomes seen.
+              status: current.status === 'planned' ? 'finished' : current.status,
+              finished_on: date,
+            }))
+          }
+          error={message('performance_id')}
+        />
       )}
       {work.type === 'series' && (
         <Seasons
@@ -358,5 +376,61 @@ function Seasons({
       </small>
       {error && <small className="field-error">{error}</small>}
     </fieldset>
+  )
+}
+
+/**
+ * Issue #107 (decision 33): the performance I saw, among the show's. A past dated one proposes
+ * its date as the end date, without forcing it.
+ */
+function PerformanceChoice({
+  work,
+  value,
+  finishedOn,
+  onChange,
+  onUseDate,
+  error,
+}: {
+  work: Work
+  value: string
+  finishedOn: string
+  onChange: (value: string) => void
+  onUseDate: (date: string) => void
+  error?: string
+}) {
+  const { t, i18n } = useTranslation()
+  const performances = orderedPerformances(work.performances)
+  if (!performances.length) {
+    return <p className="hint">{t('shows.block.noPerformance')}</p>
+  }
+  const date = proposedEndDate(performances.find((p) => p.id === value))
+  return (
+    <>
+      <Select
+        label={t('entry.fields.performance')}
+        value={value}
+        onChange={onChange}
+        options={[
+          ['', t('entry.form.notSet')],
+          ...performances.map(
+            (p) =>
+              [
+                p.id,
+                [performanceText(p, i18n.language), p.canceled && t('shows.block.canceled')]
+                  .filter(Boolean)
+                  .join(' · '),
+              ] as [string, string],
+          ),
+        ]}
+        error={error}
+      />
+      {date && date !== finishedOn && (
+        <p>
+          <button type="button" className="chip" onClick={() => onUseDate(date)}>
+            {t('entry.form.performanceUseDate', { date: formatDate(date, i18n.language) })}
+          </button>
+        </p>
+      )}
+    </>
   )
 }

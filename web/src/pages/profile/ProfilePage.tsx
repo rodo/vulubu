@@ -26,7 +26,7 @@ import { fetchProfile } from '../../social/api'
 import { Badge } from '../../social/Badge'
 import { useFriendRequestCount } from '../../social/useFriendRequestCount'
 import { SUPPORTED_WORK_TYPES } from '../../api/types'
-import { moved, myTypesOf, orderedTypes, orderToSave, withShows } from '../../entries/myTypes'
+import { moved, myTypesOf, orderedTypes, orderToSave } from '../../entries/myTypes'
 import { useOnline } from '../../useOnline'
 
 const VISIBILITIES: Visibility[] = ['private', 'friends', 'public']
@@ -393,10 +393,7 @@ function WorkTypesSetting({ me }: { me: Me }) {
                   disabled={disabled || (on && mine.length === 1)}
                   onChange={() =>
                     void setting.apply({
-                      work_types: withShows(
-                        SUPPORTED_WORK_TYPES.filter((value) => next.includes(value)),
-                        me.work_types,
-                      ),
+                      work_types: SUPPORTED_WORK_TYPES.filter((value) => next.includes(value)),
                     })
                   }
                 />

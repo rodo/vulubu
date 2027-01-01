@@ -97,7 +97,7 @@ test('log in, see my entries, edit one, stay logged in after a reload, log out',
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('heading', { name: 'My entries' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Les Misérables/ })).toBeVisible()
-  expect(seen.types[0]).toBe('book,film,series,video')
+  expect(seen.types[0]).toBe('book,film,series,video,show')
 
   await page.getByRole('link', { name: /Les Misérables/ }).click()
   await expect(page.getByRole('heading', { name: 'Les Misérables' })).toBeVisible()
@@ -281,6 +281,79 @@ test('feed: open a work, see the community, add it to my list in one gesture', a
   await page.getByRole('button', { name: '+ To read' }).click()
   await expect(page.getByRole('link', { name: 'In your list: To read' })).toBeVisible()
   expect(put).toMatchObject({ work_id: 'w3', status: 'planned', visibility: 'friends' })
+})
+
+test('a show: my entry marks the performance I saw, the page lists them all', async ({ page }) => {
+  await mockApi(page)
+  const venue = {
+    id: 'v1',
+    name: 'Théâtre Graslin',
+    street_address: null,
+    postal_code: null,
+    city: 'Nantes',
+    insee: null,
+    country: 'FR',
+    latitude: null,
+    longitude: null,
+    website: null,
+    datatourisme_uuid: null,
+  }
+  const performance = {
+    venue,
+    hall: null,
+    ends_at: null,
+    timezone: 'Europe/Paris',
+    canceled: false,
+  }
+  const work = {
+    ...entry.work,
+    id: 'w-show',
+    type: 'show',
+    title: 'Le Misanthrope',
+    people: ['Molière'],
+    year: null,
+    details: { kind: 'theatre', playwrights: ['Molière'], duration_minutes: 150 },
+    performances: [
+      { ...performance, id: 'p1', starts_on: '2026-11-02', starts_at: '20:30:00' },
+      { ...performance, id: 'p2', starts_on: '2099-02-01', starts_at: '20:30:00' },
+    ],
+    attribution: { source: 'DATAtourisme', license: 'Licence Ouverte', producer: null },
+  }
+  const mine = { ...entry, id: '0193f6d2-7a4c-7000-8000-0000000000b1', work, work_type: 'show' }
+  await page.route(
+    (url) => url.pathname === '/api/v1/entries/',
+    (route) =>
+      route.fulfill({
+        json: { results: [{ ...mine, performance_id: 'p1' }], cursor: 'T', next: null },
+      }),
+  )
+  await page.route('**/api/v1/me/', (route) =>
+    route.fulfill({ json: { default_visibility: 'friends' } }),
+  )
+  await page.route('**/api/v1/works/w-show/', (route) =>
+    route.fulfill({
+      json: {
+        ...work,
+        stats: { entry_count: 1, rating_objective_avg: 4, rating_personal_avg: null },
+      },
+    }),
+  )
+  await page.route('**/api/v1/works/w-show/entries/**', (route) =>
+    route.fulfill({ json: { results: [], next: null } }),
+  )
+
+  await page.goto('/login')
+  await page.getByLabel('E-mail address').fill('ana@example.org')
+  await page.getByLabel('Password').fill('secret')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('link', { name: /Le Misanthrope/ }).click()
+  await expect(page.getByRole('heading', { name: 'Le Misanthrope' })).toBeVisible()
+  await expect(page.getByText(/2026 20:30 \(seen\)$/)).toBeVisible()
+  await page.getByRole('link', { name: 'Work page' }).click()
+  await expect(page.getByText('Written by Molière')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: '2099' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add a performance' })).toBeVisible()
+  await expect(page.getByText(/Source: DATAtourisme/)).toBeVisible()
 })
 
 test('client-side routes work on reload', async ({ page }) => {

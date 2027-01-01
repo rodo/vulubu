@@ -1,5 +1,5 @@
 import { openDB } from 'idb'
-import { openEntriesDB, readEntries } from './db'
+import { openEntriesDB, readCursor, readEntries, saveCursor } from './db'
 
 describe('the local copy of my entries', () => {
   it('renames the old "followers" level to "friends" (decision 34)', async () => {
@@ -22,6 +22,22 @@ describe('the local copy of my entries', () => {
       ['b', 'public'],
     ])
     expect(await db.get('meta', 'entries.cursor')).toBe('cursor-1') // no full sync needed
+    db.close()
+  })
+  it('syncs everything again once the app announces other types (issue #107)', async () => {
+    const db = await openEntriesDB('vulubu-types-test')
+    await saveCursor(db, 'cursor-1', 'book,film,series,video')
+    expect(await readCursor(db, 'book,film,series,video')).toBe('cursor-1')
+    expect(await readCursor(db, 'book,film,series,video,show')).toBeNull()
+    await saveCursor(db, 'cursor-2', 'book,film,series,video,show')
+    expect(await readCursor(db, 'book,film,series,video,show')).toBe('cursor-2')
+    db.close()
+  })
+
+  it('a cursor saved before the types were kept starts a full sync', async () => {
+    const db = await openEntriesDB('vulubu-old-cursor-test')
+    await db.put('meta', 'cursor-1', 'entries.cursor')
+    expect(await readCursor(db)).toBeNull()
     db.close()
   })
 })

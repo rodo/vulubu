@@ -9,12 +9,6 @@ import { renderApp } from '../../test/render'
 import { API, server } from '../../test/server'
 import type { Candidate, LookupResult } from '../../works/api'
 
-// Shows are announced with the second step of #107: until then, the tab is hidden.
-vi.mock('../../api/types', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../api/types')>()
-  return { ...actual, SUPPORTED_WORK_TYPES: [...actual.SUPPORTED_WORK_TYPES, 'show'] }
-})
-
 const place = {
   street_address: '1 place du Théâtre',
   postal_code: '44000',
@@ -128,6 +122,23 @@ describe('Add a show (#107)', () => {
     localStorage.clear()
     localStorage.setItem(REFRESH_KEY, 'r1')
     await i18n.changeLanguage('en')
+  })
+
+  it('says to wait when the searches of shows are limited (10 a minute)', async () => {
+    serve()
+    server.use(
+      http.get(`${API}/works/lookup/`, () =>
+        HttpResponse.json({ detail: 'Request was throttled.', code: 'throttled' }, { status: 429 }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp('/add?type=show')
+
+    const search = await screen.findByRole('search')
+    await user.type(within(search).getByLabelText('Title *'), 'Misan')
+    await user.type(within(search).getByLabelText('Town *'), 'Nantes')
+    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many searches')
   })
 
   it('searches by title and town, then completes a DATAtourisme result', async () => {

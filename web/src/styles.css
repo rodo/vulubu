@@ -1278,3 +1278,19 @@ fieldset.settings-block legend {
   cursor: grab;
   user-select: none;
 }
+
+/* Issue #107: a show's performances, upcoming first; a canceled one muted, mine in bold. */
+.performance-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+}
+
+.performance-list li {
+  padding: 0.25rem 0;
+}
+
+.performance-list li.canceled {
+  color: var(--pico-muted-color);
+  text-decoration: line-through;
+}

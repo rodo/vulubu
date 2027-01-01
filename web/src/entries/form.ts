@@ -26,6 +26,8 @@ export interface EntryFormValues {
   medium: Medium | ''
   language_version: LanguageVersion | ''
   seasons_watched: number[]
+  /** The performance of a show I saw (issue #107); '' for none. */
+  performance_id: string
 }
 
 export const LIMITS = { review: 5000, shared_note: 5000, quote: 500 } as const
@@ -46,6 +48,7 @@ export function newEntryValues(visibility: Visibility = 'private'): EntryFormVal
     medium: '',
     language_version: '',
     seasons_watched: [],
+    performance_id: '',
   }
 }
 
@@ -64,6 +67,7 @@ export function valuesOf(entry: Entry): EntryFormValues {
     medium: entry.medium || '',
     language_version: entry.language_version || '',
     seasons_watched: [...(entry.seasons_watched ?? [])],
+    performance_id: entry.performance_id ?? '',
   }
 }
 
@@ -83,7 +87,7 @@ export function validate(values: EntryFormValues, today = todayIso()): FormError
 
 /**
  * The PUT body. A planned entry has no end date; the fields of other types are left out;
- * what the form does not edit (personal ranking, performance) is sent back unchanged,
+ * what the form does not edit (personal ranking) is sent back unchanged,
  * since PUT replaces the entry.
  */
 export function toWrite(values: EntryFormValues, work: Work, previous?: Entry): EntryWrite {
@@ -100,11 +104,14 @@ export function toWrite(values: EntryFormValues, work: Work, previous?: Entry): 
     tags: values.tags,
   }
   if (previous?.top_rank != null) body.top_rank = previous.top_rank
-  if (previous?.performance_id) body.performance_id = previous.performance_id
   if (work.type === 'book') body.book_format = values.book_format || null
   if (work.type === 'film' || work.type === 'series') {
     body.medium = values.medium && mediaOf(work.type).includes(values.medium) ? values.medium : null
     body.language_version = values.language_version || null
+  }
+  if (work.type === 'show') {
+    const known = work.performances.some((p) => p.id === values.performance_id)
+    body.performance_id = known ? values.performance_id : null
   }
   if (work.type === 'series') {
     body.seasons_watched = values.seasons_watched.length

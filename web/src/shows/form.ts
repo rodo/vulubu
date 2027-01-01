@@ -90,6 +90,11 @@ export interface VenueChoice {
   longitude: number | null
 }
 
+/** A venue as a line: its name and town. */
+export function venueText(venue: VenueChoice | null): string {
+  return venue ? [venue.name, venue.city].filter(Boolean).join(', ') : ''
+}
+
 export function knownVenue(venue: Venue): VenueChoice {
   return {
     id: venue.id,
@@ -355,6 +360,23 @@ export interface VenueBody {
   website?: string
 }
 
+/** POST venues/: a new venue, its fields typed or taken from DATAtourisme. */
+export function venueBody(venue: VenueChoice): VenueBody {
+  const body: VenueBody = { id: venue.id, name: venue.name.trim() }
+  const street = venue.street_address.trim()
+  const postal = venue.postal_code.trim().toUpperCase()
+  const city = venue.city.trim()
+  const website = venue.website.trim()
+  if (street) body.street_address = street
+  if (postal) body.postal_code = postal
+  if (city) body.city = city
+  if (website) body.website = website
+  if (venue.insee) body.insee = venue.insee
+  if (venue.latitude !== null) body.latitude = venue.latitude
+  if (venue.longitude !== null) body.longitude = venue.longitude
+  return body
+}
+
 /** The new venues of the kept performances, to create before the show (POST venues/). */
 export function newVenueBodies(values: ShowValues): VenueBody[] {
   const seen = new Set<string>()
@@ -362,21 +384,19 @@ export function newVenueBodies(values: ShowValues): VenueBody[] {
   for (const { venue } of keptPerformances(values)) {
     if (!venue || venue.known || seen.has(venue.id)) continue
     seen.add(venue.id)
-    const body: VenueBody = { id: venue.id, name: venue.name.trim() }
-    const street = venue.street_address.trim()
-    const postal = venue.postal_code.trim().toUpperCase()
-    const city = venue.city.trim()
-    const website = venue.website.trim()
-    if (street) body.street_address = street
-    if (postal) body.postal_code = postal
-    if (city) body.city = city
-    if (website) body.website = website
-    if (venue.insee) body.insee = venue.insee
-    if (venue.latitude !== null) body.latitude = venue.latitude
-    if (venue.longitude !== null) body.longitude = venue.longitude
-    bodies.push(body)
+    bodies.push(venueBody(venue))
   }
   return bodies
+}
+
+export interface PerformanceBody {
+  id: string
+  venue_id: string
+  hall?: string
+  starts_on?: string
+  starts_at?: string
+  ends_at?: string
+  timezone: string
 }
 
 export interface ShowBody {
@@ -385,20 +405,29 @@ export interface ShowBody {
   title: string
   synopsis?: string
   details: Record<string, unknown>
-  performances: {
-    id: string
-    venue_id: string
-    hall?: string
-    starts_on?: string
-    starts_at?: string
-    ends_at?: string
-    timezone: string
-  }[]
+  performances: PerformanceBody[]
   datatourisme_uuid?: string
 }
 
 /** "20:30" → "20:30:00": the shape the server sends back. */
 const withSeconds = (time: string) => (time.length === 5 ? `${time}:00` : time)
+
+/** A performance as sent: only the fields typed; the browser's time zone for a typed one. */
+export function performanceBody(
+  p: PerformanceValues,
+  zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): PerformanceBody {
+  const hall = p.hall.trim()
+  return {
+    id: p.id,
+    venue_id: p.venue!.id,
+    ...(hall ? { hall } : {}),
+    ...(p.date ? { starts_on: p.date } : {}),
+    ...(p.startsAt ? { starts_at: withSeconds(p.startsAt) } : {}),
+    ...(p.endsAt ? { ends_at: withSeconds(p.endsAt) } : {}),
+    timezone: p.timezone ?? zone,
+  }
+}
 
 /** The POST works/ body: only the fields typed, the names of the kind. */
 export function toShowBody(
@@ -422,18 +451,7 @@ export function toShowBody(
     type: 'show',
     title: values.title.trim(),
     details,
-    performances: keptPerformances(values).map((p) => {
-      const hall = p.hall.trim()
-      return {
-        id: p.id,
-        venue_id: p.venue!.id,
-        ...(hall ? { hall } : {}),
-        ...(p.date ? { starts_on: p.date } : {}),
-        ...(p.startsAt ? { starts_at: withSeconds(p.startsAt) } : {}),
-        ...(p.endsAt ? { ends_at: withSeconds(p.endsAt) } : {}),
-        timezone: p.timezone ?? zone,
-      }
-    }),
+    performances: keptPerformances(values).map((p) => performanceBody(p, zone)),
   }
   const synopsis = values.synopsis.trim()
   if (synopsis) body.synopsis = synopsis

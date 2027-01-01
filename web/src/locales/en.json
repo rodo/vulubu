@@ -37,7 +37,8 @@
     "cancel": "Cancel",
     "retry": "Try again",
     "loading": "Loading…",
-    "offlineWrites": "You are offline: changes are possible again once the network is back."
+    "offlineWrites": "You are offline: changes are possible again once the network is back.",
+    "back": "Back"
   },
   "languages": {
     "en": "English",
@@ -176,7 +177,8 @@
       "book": "Books",
       "film": "Films",
       "series": "Series",
-      "video": "Videos"
+      "video": "Videos",
+      "show": "Shows"
     },
     "typeNames": {
       "book": "Book",
@@ -247,7 +249,8 @@
       "tags": "Tags",
       "review": "Review",
       "shared_note": "Shared note",
-      "quote": "Favourite quote or line"
+      "quote": "Favourite quote or line",
+      "performance": "Performance"
     },
     "form": {
       "title": "Edit: {{title}}",
@@ -266,7 +269,8 @@
         "tooLong": "{{max}} characters at most."
       },
       "newTitle": "New entry: {{title}}",
-      "create": "Add to my list"
+      "create": "Add to my list",
+      "performanceUseDate": "Seen on {{date}}: make it the end date"
     }
   },
   "add": {
@@ -580,7 +584,8 @@
       "book": "Do you want to see books in your vulubu?",
       "film": "Do you want to see films in your vulubu?",
       "series": "Do you want to see series in your vulubu?",
-      "video": "Do you want to see videos in your vulubu?"
+      "video": "Do you want to see videos in your vulubu?",
+      "show": "Do you want to see shows in your vulubu?"
     },
     "broccoli": {
       "question": "Do you like broccoli?",
@@ -660,6 +665,34 @@
       "timeNeedsDate": "A time needs a date.",
       "endNeedsStart": "An end time needs a start time.",
       "summary": "Complete the highlighted fields."
+    },
+    "block": {
+      "label": "Show",
+      "credits": {
+        "playwrights": "Written by {{names}}",
+        "directors": "Directed by {{names}}",
+        "cast_members": "With {{names}}",
+        "performers": "Performers: {{names}}",
+        "opening_acts": "Opening act: {{names}}",
+        "company": "Company: {{names}}"
+      },
+      "pageLink": "The show's page",
+      "noPerformance": "No performance known for this show.",
+      "canceled": "canceled",
+      "seen": "{{text}} (seen)",
+      "minutes": "{{count}} min"
+    },
+    "complete": {
+      "link": "Complete the show",
+      "title": "Complete “{{title}}”",
+      "rule": "Only the empty fields can be filled in. A wrong value? Report it: the moderators will correct it.",
+      "nothing": "Every field of this show is filled in."
+    },
+    "add": {
+      "title": "Add a performance of “{{title}}”",
+      "rule": "A performance of this show in another venue or on another date. It is shared with everyone.",
+      "save": "Add",
+      "exists": "This performance was already known: nothing was added."
     }
   },
   "loans": {

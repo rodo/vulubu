@@ -59,7 +59,7 @@ function serve(workTypes: string[] | null, entries: Entry[] = [], order: string[
         is_me: true,
         followers_count: 0,
         following_count: 0,
-        entry_counts: { book: 0, film: 0, series: 0, video: 0 },
+        entry_counts: { book: 0, film: 0, series: 0, video: 0, show: 0 },
         is_blocked: false,
         friends_count: 0,
         is_friend: false,
@@ -92,14 +92,14 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
 
     await answer(user, /books/, true)
     await answer(user, /films/, false)
+    await answer(user, /series/, true)
     // The broccoli changes nothing, but answers back.
     await answer(user, /broccoli/, true)
     expect(await screen.findByRole('heading', { name: /Excellent taste/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Continue' }))
-    await answer(user, /series/, true)
     await answer(user, /videos/, false)
+    await answer(user, /shows/, true)
 
-    // Shows are not in this app: they stay enabled.
     await waitFor(() => expect(state.workTypes).toEqual(['book', 'series', 'show']))
     expect(await screen.findAllByText('Dune')).not.toHaveLength(0)
     expect(screen.queryAllByText('Alien')).toHaveLength(0)
@@ -112,10 +112,11 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
 
     await answer(user, /books/, false)
     await answer(user, /films/, false)
+    await answer(user, /series/, false)
     await answer(user, /broccoli/, false)
     await user.click(await screen.findByRole('button', { name: 'Continue' }))
-    await answer(user, /series/, false)
     await answer(user, /videos/, false)
+    await answer(user, /shows/, false)
     expect(await screen.findByRole('alert')).toHaveTextContent('Keep at least one kind of work')
     expect(screen.getByRole('heading', { name: /books/ })).toBeInTheDocument()
     expect(state.patches).toEqual([])
@@ -127,7 +128,7 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
   })
 
   it('shows only my kinds of works in my entries and on the add page', async () => {
-    serve(['book', 'show'], [dune, alien])
+    serve(['book'], [dune, alien])
     const user = userEvent.setup()
     renderApp('/')
 
@@ -146,7 +147,7 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
     ).toEqual(['Book'])
   })
 
-  it('changes my kinds of works from my profile, keeping the last one and the shows', async () => {
+  it('changes my kinds of works from my profile, keeping the last one', async () => {
     const state = serve(['book', 'film'])
     const user = userEvent.setup()
     renderApp('/profile')
@@ -161,7 +162,7 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
     await waitFor(() => expect(state.workTypes).toEqual(['book', 'video']))
   })
 
-  it('shows my choice as it is when I chose only shows on Android', async () => {
+  it('shows the shows like the other kinds (issue #107)', async () => {
     const state = serve(['show'])
     const user = userEvent.setup()
     renderApp('/profile')
@@ -170,6 +171,8 @@ describe('Kinds of works of my vulubu (issue #146)', () => {
     for (const name of ['Books', 'Films', 'Series', 'Videos']) {
       expect(within(settings).getByRole('switch', { name })).not.toBeChecked()
     }
+    // The last one on stays on.
+    expect(within(settings).getByRole('switch', { name: 'Shows' })).toBeDisabled()
     await user.click(within(settings).getByRole('switch', { name: 'Films' }))
     await waitFor(() => expect(state.workTypes).toEqual(['film', 'show']))
   })
@@ -182,7 +185,7 @@ describe('Order of the kinds of works (issue #166)', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('moves a kind up and down from my profile, shows keeping their place', async () => {
+  it('moves a kind up and down from my profile', async () => {
     const state = serve(['book', 'film', 'series'], [], ['book', 'show', 'film', 'series', 'video'])
     const user = userEvent.setup()
     renderApp('/profile')
@@ -192,10 +195,10 @@ describe('Order of the kinds of works (issue #166)', () => {
       within(order)
         .getAllByRole('switch')
         .map((item) => item.closest('label')?.textContent)
-    expect(names()).toEqual(['Books', 'Films', 'Series', 'Videos'])
+    expect(names()).toEqual(['Books', 'Shows', 'Films', 'Series', 'Videos'])
     await user.click(within(order).getByRole('button', { name: 'Move Series up' }))
     await waitFor(() => expect(state.order).toEqual(['book', 'show', 'series', 'film', 'video']))
-    await waitFor(() => expect(names()).toEqual(['Books', 'Series', 'Films', 'Videos']))
+    await waitFor(() => expect(names()).toEqual(['Books', 'Shows', 'Series', 'Films', 'Videos']))
     // A kind turned off keeps its place and moves like the others.
     await user.click(within(order).getByRole('button', { name: 'Move Videos up' }))
     await waitFor(() => expect(state.order).toEqual(['book', 'show', 'series', 'video', 'film']))
@@ -228,15 +231,20 @@ describe('Order helpers', () => {
   it('ignores unknown kinds, adds missing ones at the end and keeps the others in place', () => {
     expect(orderedTypes(['series', 'show', 'comic', 'series'])).toEqual([
       'series',
+      'show',
       'book',
       'film',
       'video',
     ])
-    expect(orderedTypes(null)).toEqual(['book', 'film', 'series', 'video'])
+    expect(orderedTypes(null)).toEqual(['book', 'film', 'series', 'video', 'show'])
+    // A kind this app does not know (a newer app's) keeps its place.
     expect(
-      orderToSave(['film', 'book', 'series', 'video'], ['show', 'book', 'film', 'series', 'video']),
-    ).toEqual(['show', 'film', 'book', 'series', 'video'])
-    expect(orderToSave(['video', 'book', 'film', 'series'], null)).toEqual([
+      orderToSave(
+        ['film', 'book', 'series', 'video', 'show'],
+        ['comic', 'book', 'film', 'series', 'video', 'show'],
+      ),
+    ).toEqual(['comic', 'film', 'book', 'series', 'video', 'show'])
+    expect(orderToSave(['video', 'book', 'film', 'series', 'show'], null)).toEqual([
       'video',
       'book',
       'film',

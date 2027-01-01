@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.8**, 2027-01-01 (ordre des types d'œuvres, CPT-7, étape 15). v0.7 : (livres empruntés, FIC-8, étape 14). v0.6 : (prêt d'un livre à un ami, FIC-8, étape 13). Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.9**, 2027-01-01 (spectacles, 2ᵉ temps de l'étape 9 : page d'un spectacle et ses représentations, ajout d'une représentation, champs vides complétés, représentation de la fiche, `show` annoncé ; OEU-14 à 18). v0.8 : (ordre des types d'œuvres, CPT-7, étape 15). v0.7 : (livres empruntés, FIC-8, étape 14). v0.6 : (prêt d'un livre à un ami, FIC-8, étape 13). Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -90,7 +90,7 @@ Les écrans reprennent ceux de l'app Android (specifications.md § 6.2), adapté
 
 Règles propres au web :
 
-- **En-tête `X-Vulubu-Types`** : la PWA envoie `book,film,series,video,show` sur toutes les requêtes (sans lui, le serveur cache vidéos et spectacles). Si un type n'est pas encore pris en charge par la PWA, elle ne l'annonce pas.
+- **En-tête `X-Vulubu-Types`** : la PWA envoie `book,film,series,video,show` sur toutes les requêtes (sans lui, le serveur cache vidéos et spectacles). Si un type n'est pas encore pris en charge par la PWA, elle ne l'annonce pas. Le curseur de synchronisation de mes fiches est gardé avec les types annoncés : s'ils changent, la synchronisation suivante repart de zéro, sinon les fiches d'un type nouvellement annoncé, inchangées depuis le curseur, ne descendraient jamais (comme l'app Android).
 - La PWA **n'envoie pas** `X-Vulubu-Version` ni `X-Android-Sdk` : ces statistiques ne concernent que l'app Android publiée (décision 27).
 - Les identifiants des fiches (UUID) sont générés par la PWA (`crypto.randomUUID()`), comme par l'app Android : `PUT entries/{uuid}/` reste idempotent.
 - Mon statut pour une œuvre (SOC-9, « Dans votre liste ») vient de mes fiches chargées par `entries/?since=` et gardées en cache (§ 7), comme dans l'app Android (décision 24).
@@ -160,7 +160,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 6 | Social : fil, œuvre, profils, recommandations (W5) | #104 |
 | 7 | Profil, réglages, RGPD, À propos (W7) | #105 |
 | 8 | Installation, service worker, lecture hors ligne (W8) | #106 |
-| 9 | Spectacles (W4), en deux temps : (1) recherche titre + ville et formulaire du spectacle (lieux créés sur place, saisie prédictive, pré-remplissage DATAtourisme), masqués tant que la PWA n'annonce pas `show` ; (2) page de l'œuvre avec ses représentations, choix de la représentation dans la fiche, `show` annoncé dans `X-Vulubu-Types`, carrousel et réglage à 5 types | #107 |
+| 9 | Spectacles (W4), en deux temps : (1) recherche titre + ville et formulaire du spectacle (lieux créés sur place, saisie prédictive, pré-remplissage DATAtourisme), masqués tant que la PWA n'annonce pas `show` ; (2) page de l'œuvre avec ses représentations (aussi sur le détail de ma fiche et la fiche partagée), « Ajouter une représentation » (`/works/:id/performances/new`) et « Compléter le spectacle » (`/works/:id/show-details`, champs vides seulement, si le spectacle est dans ma liste ; « Signaler une information erronée » sinon), en ligne, choix de la représentation dans la fiche (une représentation passée propose sa date comme date de fin), `show` annoncé dans `X-Vulubu-Types`, carrousel et réglage à 5 types | #107 |
 | 10 | Bibliographies (W6) | #108 |
 | 11 | Amis et demandes d'ami (W5, SOC-11) | #123 |
 | 12 | Types d'œuvres de mon vulubu : carrousel du premier lancement, réglage du profil, listes filtrées ; sans les spectacles, gardés tels que choisis sur Android (CPT-7, décision 37 de la spec) | #146 |
