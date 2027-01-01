@@ -253,4 +253,41 @@ describe('Add a show (#107)', () => {
       ],
     })
   })
+
+  it('tries again after a failed save: the same show, a renamed venue created anew', async () => {
+    const sent = serve()
+    const failed: Record<string, unknown>[] = []
+    server.use(
+      http.post(
+        `${API}/works/`,
+        async ({ request }) => {
+          failed.push((await request.json()) as Record<string, unknown>)
+          return HttpResponse.json({ code: 'server' }, { status: 503 })
+        },
+        { once: true },
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp('/add/show?title=Cyrano')
+
+    const performance = await screen.findByRole('group', { name: 'Performance 1' })
+    await user.type(within(performance).getByLabelText('Venue *'), 'Graslin')
+    await user.click(within(performance).getByRole('button', { name: 'New venue: “Graslin”' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(failed).toHaveLength(1))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    const name = within(performance).getByLabelText('Venue name *')
+    await user.clear(name)
+    await user.type(name, 'Théâtre Graslin')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('heading', { name: /Cyrano/ })).toBeInTheDocument()
+
+    // The venue created by the failed save kept its name: the renamed one is a new venue.
+    expect(sent.venues.map((v) => v.name)).toEqual(['Graslin', 'Théâtre Graslin'])
+    expect(sent.venues[0]!.id).not.toBe(sent.venues[1]!.id)
+    const work = sent.works[0]!
+    expect(work.id).toBe(failed[0]!.id)
+    expect(work.performances).toEqual([expect.objectContaining({ venue_id: sent.venues[1]!.id })])
+  })
 })

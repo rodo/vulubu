@@ -1,4 +1,5 @@
 import type { components } from '../api/schema'
+import { todayIso } from '../dates'
 import type { Candidate } from '../works/api'
 
 export type Venue = components['schemas']['Venue']
@@ -167,6 +168,8 @@ export function newPerformance(): PerformanceValues {
 }
 
 export interface ShowValues {
+  /** The show's id, chosen once: sent again after a lost answer, the same show (idempotent). */
+  id: string
   title: string
   kind: ShowKind | ''
   synopsis: string
@@ -186,6 +189,7 @@ export interface ShowValues {
 
 export function emptyShow(title = ''): ShowValues {
   return {
+    id: crypto.randomUUID(),
     title: title.slice(0, SHOW_LIMITS.title),
     kind: '',
     synopsis: '',
@@ -298,7 +302,11 @@ function hhmm(time: string | null): string {
 export function fromCandidate(
   candidate: Candidate,
   venues: ReadonlyMap<string, Venue> = new Map(),
+  today = todayIso(),
 ): ShowValues {
+  // The server sorts the dates by their distance to today, past ones too: check the next one.
+  const next = candidate.performances.findIndex((p) => !!p.starts_on && p.starts_on >= today)
+  const checked = next >= 0 ? next : 0
   const details = candidate.details
   const byPlace = new Map<string, VenueChoice | null>()
   const performances = candidate.performances.map((p, index): PerformanceValues => {
@@ -317,7 +325,7 @@ export function fromCandidate(
       date: p.starts_on ?? '',
       startsAt: hhmm(p.starts_at),
       endsAt: hhmm(p.ends_at),
-      included: index === 0,
+      included: index === checked,
       fromDatatourisme: true,
       timezone: p.timezone || null,
     }
@@ -410,7 +418,7 @@ export function toShowBody(
   const url = values.url.trim()
   if (url) details.url = url
   const body: ShowBody = {
-    id: crypto.randomUUID(),
+    id: values.id,
     type: 'show',
     title: values.title.trim(),
     details,

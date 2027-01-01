@@ -81,10 +81,18 @@ export async function prepareShow(client: ApiClient, candidate: Candidate): Prom
   return fromCandidate(candidate, known)
 }
 
-/** OEU-15: the new venues first (idempotent on their id), then the show with its performances. */
-export async function createShow(client: ApiClient, values: ShowValues): Promise<Work> {
+/**
+ * OEU-15: the new venues first (idempotent on their id: sent again, the venue as first
+ * created), then the show with its performances. [onVenueCreated]: each venue on the server.
+ */
+export async function createShow(
+  client: ApiClient,
+  values: ShowValues,
+  onVenueCreated: (id: string) => void = () => {},
+): Promise<Work> {
   for (const body of newVenueBodies(values)) {
     unwrap(await client.POST('/venues/', { body: body as never }))
+    onVenueCreated(body.id)
   }
   // The schema only types the fields of an external result.
   return unwrap(await client.POST('/works/', { body: toShowBody(values) as never })) as Work

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
@@ -73,6 +73,8 @@ function ShowForm({ initial }: { initial: ShowValues }) {
   const [checked, setChecked] = useState(false)
   const [serverError, setServerError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  // The new venues already on the server (a save that failed after creating them).
+  const created = useRef(new Set<string>())
 
   function set<K extends keyof ShowValues>(name: K, value: ShowValues[K]) {
     setValues((current) => ({ ...current, [name]: value }))
@@ -85,12 +87,17 @@ function ShowForm({ initial }: { initial: ShowValues }) {
     }))
   }
 
-  /** A new venue is shared by the performances at the same address: edited in all of them. */
+  /**
+   * A new venue is shared by the performances at the same address: edited in all of them. Once
+   * created by a save that failed, an edited venue takes a new id: the server keeps the venue
+   * as first created, and would ignore the change.
+   */
   function editVenue(venue: VenueChoice) {
+    const edited = created.current.has(venue.id) ? { ...venue, id: crypto.randomUUID() } : venue
     setValues((current) => ({
       ...current,
       performances: current.performances.map((p) =>
-        p.venue?.id === venue.id ? { ...p, venue } : p,
+        p.venue?.id === venue.id ? { ...p, venue: edited } : p,
       ),
     }))
   }
@@ -102,7 +109,7 @@ function ShowForm({ initial }: { initial: ShowValues }) {
     if (!isValidShow(values)) return
     setBusy(true)
     try {
-      const work = await createShow(client, values)
+      const work = await createShow(client, values, (id) => created.current.add(id))
       navigate(`/entries/new?work=${work.id}`, { state: { work }, replace: true })
     } catch (caught) {
       setServerError(caught)

@@ -125,6 +125,30 @@ describe('The show form (OEU-15)', () => {
     expect(third).toMatchObject({ known: true, name: 'Le Quai' })
   })
 
+  it('checks the next date to come, though the server lists a past one first', () => {
+    const at = (starts_on: string) => ({
+      starts_on,
+      starts_at: null,
+      ends_at: null,
+      timezone: 'Europe/Paris',
+      place,
+      venue_id: null,
+    })
+    // Sorted by distance to today: yesterday before in three days.
+    const dated = candidate({ performances: [at('2027-01-31'), at('2027-02-04')] })
+    const form = fromCandidate(dated, new Map(), '2027-02-01')
+    expect(form.performances.map((p) => p.included)).toEqual([false, true])
+    // Only past dates: the first one.
+    const past = fromCandidate(dated, new Map(), '2027-03-01')
+    expect(past.performances.map((p) => p.included)).toEqual([true, false])
+  })
+
+  it('sends the same show id at every attempt', () => {
+    const values = show()
+    expect(toShowBody(values).id).toBe(values.id)
+    expect(toShowBody(values).id).toBe(toShowBody(values).id)
+  })
+
   it('needs a title and a performance at a venue; times need a date, an end a start', () => {
     expect(isValidShow(show())).toBe(true)
     expect(showProblems(show({ title: ' ' }))).toEqual(['title'])
