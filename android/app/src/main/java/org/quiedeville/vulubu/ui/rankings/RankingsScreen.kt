@@ -100,9 +100,11 @@ data class CommunityState(
 /** Screen 8: my top (from my entries, offline) and the community rankings, one type at a time. */
 class RankingsViewModel(
     private val entries: EntryRepository,
-    private val social: SocialRepository
+    private val social: SocialRepository,
+    /** Issue #166: the first kind of works of my order. */
+    firstType: WorkType = WorkType.BOOK
 ) : ViewModel() {
-    private val _options = MutableStateFlow(RankingsOptions())
+    private val _options = MutableStateFlow(RankingsOptions(type = firstType))
     val options: StateFlow<RankingsOptions> = _options
     private val _community = MutableStateFlow(CommunityState())
     val community: StateFlow<CommunityState> = _community

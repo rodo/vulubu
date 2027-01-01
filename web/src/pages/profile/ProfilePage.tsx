@@ -26,7 +26,7 @@ import { fetchProfile } from '../../social/api'
 import { Badge } from '../../social/Badge'
 import { useFriendRequestCount } from '../../social/useFriendRequestCount'
 import { SUPPORTED_WORK_TYPES } from '../../api/types'
-import { myTypesOf, withShows } from '../../entries/myTypes'
+import { moved, myTypesOf, orderedTypes, orderToSave, withShows } from '../../entries/myTypes'
 import { useOnline } from '../../useOnline'
 
 const VISIBILITIES: Visibility[] = ['private', 'friends', 'public']
@@ -330,44 +330,100 @@ function SettingStatus({ error, saved }: { error: unknown; saved: boolean }) {
 
 /**
  * Issue #146: the kinds of works of my vulubu that this app knows; the last one stays on.
- * Shows keep their choice made on Android.
+ * Shows keep their choice made on Android. Issue #166: listed in my order, which a drag handle
+ * or "Move up" / "Move down" changes; a kind turned off keeps its place.
  */
 function WorkTypesSetting({ me }: { me: Me }) {
   const { t } = useTranslation()
   const online = useOnline()
   const setting = useInstantSetting()
+  const [dragged, setDragged] = useState<number | null>(null)
   // My choice as it is: none of these when I chose only shows (on Android), though the lists
   // then show every type.
   const mine = me.work_types
     ? SUPPORTED_WORK_TYPES.filter((type) => me.work_types?.includes(type))
     : myTypesOf(null)
+  const order = orderedTypes(me.work_types_order)
+  const disabled = setting.busy || !online
+
+  function reorder(from: number, to: number) {
+    if (from === to || to < 0 || to >= order.length) return
+    void setting.apply({
+      work_types_order: orderToSave(moved(order, from, to), me.work_types_order),
+    })
+  }
+
   return (
     <fieldset className="settings-block">
       <legend>{t('profile.workTypes.title')}</legend>
       <p className="hint">{t('profile.workTypes.hint')}</p>
-      {SUPPORTED_WORK_TYPES.map((type) => {
-        const on = mine.includes(type)
-        const next = on ? mine.filter((value) => value !== type) : [...mine, type]
-        return (
-          <label key={type} className="choice">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={on}
-              disabled={setting.busy || !online || (on && mine.length === 1)}
-              onChange={() =>
-                void setting.apply({
-                  work_types: withShows(
-                    SUPPORTED_WORK_TYPES.filter((value) => next.includes(value)),
-                    me.work_types,
-                  ),
-                })
-              }
-            />
-            <span>{t(`entries.types.${type}`)}</span>
-          </label>
-        )
-      })}
+      <p className="hint">{t('profile.workTypes.orderHint')}</p>
+      <ol className="work-types-order" aria-label={t('profile.workTypes.order')}>
+        {order.map((type, index) => {
+          const on = mine.includes(type)
+          const next = on ? mine.filter((value) => value !== type) : [...mine, type]
+          const label = t(`entries.types.${type}`)
+          return (
+            <li
+              key={type}
+              className={dragged === index ? 'dragging' : undefined}
+              draggable={!disabled}
+              onDragStart={(event) => {
+                setDragged(index)
+                event.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragOver={(event) => {
+                if (dragged !== null) event.preventDefault()
+              }}
+              onDrop={(event) => {
+                event.preventDefault()
+                if (dragged !== null) reorder(dragged, index)
+                setDragged(null)
+              }}
+              onDragEnd={() => setDragged(null)}
+            >
+              <span className="drag-handle" aria-hidden="true">
+                ⠿
+              </span>
+              <label className="choice">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={on}
+                  disabled={disabled || (on && mine.length === 1)}
+                  onChange={() =>
+                    void setting.apply({
+                      work_types: withShows(
+                        SUPPORTED_WORK_TYPES.filter((value) => next.includes(value)),
+                        me.work_types,
+                      ),
+                    })
+                  }
+                />
+                <span>{label}</span>
+              </label>
+              <button
+                type="button"
+                className="link"
+                aria-label={t('profile.workTypes.moveUp', { type: label })}
+                disabled={disabled || index === 0}
+                onClick={() => reorder(index, index - 1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="link"
+                aria-label={t('profile.workTypes.moveDown', { type: label })}
+                disabled={disabled || index === order.length - 1}
+                onClick={() => reorder(index, index + 1)}
+              >
+                ↓
+              </button>
+            </li>
+          )
+        })}
+      </ol>
       <SettingStatus error={setting.error} saved={setting.saved} />
     </fieldset>
   )

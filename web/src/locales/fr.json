@@ -550,7 +550,11 @@
     },
     "workTypes": {
       "title": "Types d'œuvres",
-      "hint": "Retirer un type masque ses fiches, sans jamais les supprimer : le remettre les fait revenir."
+      "hint": "Retirer un type masque ses fiches, sans jamais les supprimer : le remettre les fait revenir.",
+      "order": "Ordre des types d'œuvres",
+      "orderHint": "Les premiers types viennent en premier en haut des écrans, et le premier est choisi par défaut.",
+      "moveUp": "Monter {{type}}",
+      "moveDown": "Descendre {{type}}"
     }
   },
   "pwa": {

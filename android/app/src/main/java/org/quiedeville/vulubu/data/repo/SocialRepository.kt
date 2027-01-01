@@ -246,11 +246,38 @@ class SocialRepository(
     }
 
     /**
+     * Issue #166: my new order of the kinds of works, shown at once (offline too), then sent; a
+     * type this app does not know (newer server) keeps its place in the order saved.
+     */
+    suspend fun chooseWorkTypesOrder(order: List<WorkType>) {
+        val values = mergedOrder(order.map { it.apiValue }, tokens.workTypesOrder.value)
+        tokens.chooseWorkTypesOrder(values, pending = true)
+        workTypesSending.withLock { sendWorkTypesOrder(values) }
+    }
+
+    private suspend fun sendWorkTypesOrder(values: List<String>) {
+        if (tokens.workTypesOrder.value != values) return // a newer order is sent after this one
+        val me = try {
+            api.updateMe(MePatch(workTypesOrder = values))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return // offline: sent again later
+        }
+        if (tokens.workTypesOrder.value == values) {
+            tokens.chooseWorkTypesOrder(me.workTypesOrder ?: values, pending = false)
+        }
+    }
+
+    /**
      * At app open: sends a choice made offline, else reads the account's (the carousel waits for
-     * it).
+     * it). Issue #166: an order chosen offline is sent too.
      */
     suspend fun refreshWorkTypes() {
         try {
+            tokens.workTypesOrder.value?.takeIf { tokens.workTypesOrderPending }?.let { order ->
+                workTypesSending.withLock { sendWorkTypesOrder(order) }
+            }
             val pending = tokens.workTypes.value
             if (tokens.workTypesPending && pending != null) {
                 // The carousel's answer gives way to a choice made meanwhile elsewhere.
@@ -300,5 +327,18 @@ class SocialRepository(
         tokens.pseudo = me.pseudo
         tokens.defaultVisibility = me.defaultVisibility
         tokens.rememberWorkTypes(me.workTypes)
+        tokens.rememberWorkTypesOrder(me.workTypesOrder)
     }
+}
+
+/**
+ * Issue #166: [mine] (the types this app knows, reordered) take the places of the known types in
+ * the [saved] order (the catalogue's when null); the others keep theirs.
+ */
+internal fun mergedOrder(mine: List<String>, saved: List<String>?): List<String> {
+    val known = WorkType.entries.map { it.apiValue }
+    val full = saved?.ifEmpty { null } ?: known
+    val queue = ArrayDeque(mine)
+    val merged = full.map { if (it in known) queue.removeFirstOrNull() ?: it else it }
+    return (merged + queue).distinct()
 }

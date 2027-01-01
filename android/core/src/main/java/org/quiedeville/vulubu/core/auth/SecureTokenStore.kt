@@ -17,6 +17,7 @@ import org.quiedeville.vulubu.core.api.TokenStore
 class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
     private val loggedIn = MutableStateFlow(prefs.getString(KEY_REFRESH, null) != null)
     private val workTypesFlow = MutableStateFlow(readWorkTypes())
+    private val workTypesOrderFlow = MutableStateFlow(readList(KEY_WORK_TYPES_ORDER))
 
     // In memory only: a "not chosen" kept from an earlier launch may be stale (chosen elsewhere).
     private val workTypesKnownFlow = MutableStateFlow(false)
@@ -77,9 +78,36 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
         workTypesKnownFlow.value = true
     }
 
-    private fun readWorkTypes(): List<String>? {
-        val stored = prefs.getString(KEY_WORK_TYPES, null) ?: return null
+    private fun readWorkTypes(): List<String>? = readList(KEY_WORK_TYPES)
+
+    private fun readList(key: String): List<String>? {
+        val stored = prefs.getString(key, null) ?: return null
         return stored.split(',').filter { it.isNotBlank() }.ifEmpty { null }
+    }
+
+    /**
+     * Issue #166: my order of the kinds of works (API values), as the server last said or as I
+     * chose here and could not send yet ([workTypesOrderPending]); null for the catalogue's.
+     */
+    val workTypesOrder: StateFlow<List<String>?> = workTypesOrderFlow
+
+    /** My order is not on the server yet (offline): it is sent again, and wins over the server. */
+    val workTypesOrderPending: Boolean get() = prefs.getBoolean(KEY_WORK_TYPES_ORDER_PENDING, false)
+
+    /** What the server says, unless an order chosen here is still to be sent. */
+    fun rememberWorkTypesOrder(fromServer: List<String>?) {
+        if (workTypesOrderPending) return
+        prefs.edit { putString(KEY_WORK_TYPES_ORDER, fromServer?.joinToString(",")) }
+        workTypesOrderFlow.value = fromServer
+    }
+
+    /** My order, shown at once; [pending] until the server has it. */
+    fun chooseWorkTypesOrder(order: List<String>, pending: Boolean) {
+        prefs.edit {
+            putString(KEY_WORK_TYPES_ORDER, order.joinToString(","))
+            putBoolean(KEY_WORK_TYPES_ORDER_PENDING, pending)
+        }
+        workTypesOrderFlow.value = order
     }
 
     override fun save(tokens: TokenPair) {
@@ -95,6 +123,7 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
         loggedIn.value = false
         workTypesFlow.value = null
         workTypesKnownFlow.value = false
+        workTypesOrderFlow.value = null
     }
 
     companion object {
@@ -106,6 +135,8 @@ class SecureTokenStore(private val prefs: SharedPreferences) : TokenStore {
         private const val KEY_WORK_TYPES = "work_types"
         private const val KEY_WORK_TYPES_FIRST = "work_types_first"
         private const val KEY_WORK_TYPES_PENDING = "work_types_pending"
+        private const val KEY_WORK_TYPES_ORDER = "work_types_order"
+        private const val KEY_WORK_TYPES_ORDER_PENDING = "work_types_order_pending"
 
         fun create(context: Context): SecureTokenStore {
             val key = MasterKey.Builder(

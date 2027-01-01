@@ -59,6 +59,7 @@ import org.quiedeville.vulubu.ui.common.ReportTarget
 import org.quiedeville.vulubu.ui.common.ReportViewModel
 import org.quiedeville.vulubu.ui.common.TopLevel
 import org.quiedeville.vulubu.ui.common.myTypes
+import org.quiedeville.vulubu.ui.common.orderedTypes
 import org.quiedeville.vulubu.ui.common.rememberQuickAdd
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
@@ -139,6 +140,7 @@ fun VulubuNavHost(
     // Issue #146: the kinds of works of my vulubu, read again (or a choice made offline sent) at
     // each launch; until I choose, the carousel (screen 17) covers the app.
     val workTypes by container.tokens.workTypes.collectAsState()
+    val workTypesOrder by container.tokens.workTypesOrder.collectAsState()
     val workTypesKnown by container.tokens.workTypesKnown.collectAsState()
     val workTypesScope = rememberCoroutineScope()
     LaunchedEffect(loggedIn) {
@@ -148,7 +150,7 @@ fun VulubuNavHost(
     CompositionLocalProvider(
         LocalPendingRecommendations provides pending,
         LocalPendingFriendRequests provides friendRequests,
-        LocalMyTypes provides myTypes(workTypes)
+        LocalMyTypes provides myTypes(workTypes, workTypesOrder)
     ) {
         Box(Modifier.fillMaxSize()) {
             AppNavHost(container, versionName, navController, scanner, googleSignIn, loggedIn)
@@ -324,7 +326,9 @@ private fun AppNavHost(
             )
         }
         composable(Routes.RANKINGS) {
-            val vm = viewModel { RankingsViewModel(container.entries, container.social) }
+            // Issue #166: the first kind of works of my order is chosen by default.
+            val first = LocalMyTypes.current.first()
+            val vm = viewModel { RankingsViewModel(container.entries, container.social, first) }
             val options by vm.options.collectAsState()
             val mine by vm.mine.collectAsState()
             val community by vm.community.collectAsState()
@@ -342,7 +346,8 @@ private fun AppNavHost(
             )
         }
         composable(Routes.STATS) {
-            val vm = viewModel { StatsViewModel(container.entries) }
+            val first = LocalMyTypes.current.first()
+            val vm = viewModel { StatsViewModel(container.entries, first) }
             val type by vm.type.collectAsState()
             val stats by vm.stats.collectAsState()
             StatsScreen(
@@ -397,6 +402,8 @@ private fun AppNavHost(
                 onLentBooks = { navController.navigate(Routes.LENT_BOOKS) },
                 onBorrowedBooks = { navController.navigate(Routes.BORROWED_BOOKS) },
                 onWorkTypes = { scope.launch { container.social.chooseWorkTypes(it) } },
+                typesOrder = orderedTypes(container.tokens.workTypesOrder.collectAsState().value),
+                onWorkTypesOrder = { scope.launch { container.social.chooseWorkTypesOrder(it) } },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }
             )

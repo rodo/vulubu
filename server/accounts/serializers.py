@@ -88,12 +88,16 @@ class MeSerializer(serializers.ModelSerializer):
     # Issue #146: null until chosen (every type shown, the apps ask); at least one type once chosen.
     work_types = serializers.ListField(child=serializers.ChoiceField(choices=WorkType.choices), allow_null=True,
                                        allow_empty=False, required=False)
+    # Issue #166: my order of the kinds of works; null for the catalogue's. Saved whole: each
+    # known type once, those left out added at the end in the catalogue's order.
+    work_types_order = serializers.ListField(child=serializers.ChoiceField(choices=WorkType.choices),
+                                             allow_null=True, required=False)
 
     class Meta:
         model = Profile
         fields = [
             'email', 'email_verified', 'pseudo', 'bio', 'avatar_url', 'default_visibility', 'language',
-            'work_types', 'date_joined', 'is_staff', 'has_password',
+            'work_types', 'work_types_order', 'date_joined', 'is_staff', 'has_password',
         ]
         validators = []
 
@@ -112,6 +116,12 @@ class MeSerializer(serializers.ModelSerializer):
         if value is None:
             raise serializers.ValidationError(_('Choose at least one kind of work.'), code='required')
         return [t for t in WorkType.values if t in value]
+
+    def validate_work_types_order(self, value):
+        if value is None:
+            return None
+        order = list(dict.fromkeys(value))
+        return order + [t for t in WorkType.values if t not in order]
 
     def validate_pseudo(self, value):
         import re

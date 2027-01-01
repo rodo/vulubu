@@ -479,4 +479,8 @@
     <string name="borrowed_lent_by">Lent by %1$s since %2$s</string>
     <string name="borrowed_since">From %1$s since %2$s</string>
     <string name="borrowed_from_to">From %1$s, from %2$s to %3$s</string>
+    <!-- Issue #166: order of the kinds of works -->
+    <string name="settings_work_types_order_hint">The first kinds come first at the top of the screens, and the first one is chosen by default. Drag a kind by its handle to move it.</string>
+    <string name="settings_work_types_move_up">Move %1$s up</string>
+    <string name="settings_work_types_move_down">Move %1$s down</string>
 </resources>

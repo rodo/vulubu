@@ -53,8 +53,12 @@ import org.quiedeville.vulubu.ui.common.pluralLabel
 import org.quiedeville.vulubu.ui.work.average
 
 /** CLA-4: my statistics, per type, from my own entries (offline). */
-class StatsViewModel(entries: EntryRepository) : ViewModel() {
-    private val _type = MutableStateFlow(WorkType.BOOK)
+class StatsViewModel(
+    entries: EntryRepository,
+    /** Issue #166: the first kind of works of my order. */
+    firstType: WorkType = WorkType.BOOK
+) : ViewModel() {
+    private val _type = MutableStateFlow(firstType)
     val type: StateFlow<WorkType> = _type
     val stats: StateFlow<PersonalStats?> = combine(entries.observeAll(), _type) { all, t ->
         PersonalStats.compute(all, t)

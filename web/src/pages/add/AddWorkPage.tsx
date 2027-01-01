@@ -56,9 +56,12 @@ export function AddWorkPage() {
   const navigate = useNavigate()
   const { entries } = useMyEntries()
   const [params, setParams] = useSearchParams()
-  // Issue #146: only the kinds of works of my vulubu can be added.
+  // Issue #146: only the kinds of works of my vulubu can be added; issue #166: in my order, the
+  // first one chosen by default.
   const myTypes = useMyTypes()
-  const addable = ADDABLE_TYPES.filter((value) => (myTypes as readonly string[]).includes(value))
+  const addable: AddableType[] = myTypes.filter((value) =>
+    (ADDABLE_TYPES as readonly string[]).includes(value),
+  )
   const { type, search } = readSearch(params, addable)
   const [picking, setPicking] = useState(false)
   const [scanning, setScanning] = useState(false)
