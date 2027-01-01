@@ -1,6 +1,7 @@
 package org.quiedeville.vulubu.data.repo
 
 import kotlinx.serialization.json.JsonObject
+import org.quiedeville.vulubu.core.api.BorrowedLoanDto
 import org.quiedeville.vulubu.core.api.EntryDto
 import org.quiedeville.vulubu.core.api.EntryWrite
 import org.quiedeville.vulubu.core.api.LoanDto
@@ -12,6 +13,7 @@ import org.quiedeville.vulubu.core.api.VenueWrite
 import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.SyncState
+import org.quiedeville.vulubu.data.local.BorrowedLoanEntity
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.LoanEntity
 import org.quiedeville.vulubu.data.local.PerformanceEntity
@@ -89,6 +91,15 @@ fun LoanDto.toEntity(entryId: String) = LoanEntity(
     entryId = entryId,
     borrowerPseudo = borrower?.pseudo,
     borrowerAvatarUrl = borrower?.avatarUrl,
+    lentOn = lentOn,
+    returnedOn = returnedOn
+)
+
+fun BorrowedLoanDto.toEntity() = BorrowedLoanEntity(
+    id = id,
+    workId = work.id,
+    lenderPseudo = lender?.pseudo,
+    lenderAvatarUrl = lender?.avatarUrl,
     lentOn = lentOn,
     returnedOn = returnedOn
 )

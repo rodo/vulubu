@@ -135,7 +135,7 @@ class LoanTests(VulubuTestCase):
         self.put(loan())
         entry = Entry.objects.get(pk=self.entry_id)
         with transaction.atomic(), self.assertRaises(IntegrityError):
-            Loan.objects.create(id=uuid.uuid4(), entry=entry, borrower=self.ana, lent_on=TODAY)
+            Loan.objects.create(id=uuid.uuid4(), entry=entry, work=self.book, borrower=self.ana, lent_on=TODAY)
         with transaction.atomic(), self.assertRaises(IntegrityError):
-            Loan.objects.create(id=uuid.uuid4(), entry=entry, borrower=self.ana, lent_on=TODAY,
+            Loan.objects.create(id=uuid.uuid4(), entry=entry, work=self.book, borrower=self.ana, lent_on=TODAY,
                                 returned_on=TODAY - timedelta(days=1))

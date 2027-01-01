@@ -242,4 +242,23 @@ class DatabaseSchemaTest {
             db.query("SELECT id FROM entry").use { c -> assertTrue(c.moveToFirst()) }
         }
     }
+
+    /** 8 → 9: books my friends lent me (issue #170); empty until the next sync. */
+    @Test
+    fun version8MigratesTo9WithoutBorrowedBooks() {
+        helper.createDatabase("migration-9", 8).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state, synopsis) VALUES ('w', 'book', 'Dune', '[]', '{}', 'none', " +
+                    "'synced', '')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-9", 9, true).use { db ->
+            db.query("SELECT COUNT(*) FROM borrowed_loan").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT id FROM work").use { c -> assertTrue(c.moveToFirst()) }
+        }
+    }
 }

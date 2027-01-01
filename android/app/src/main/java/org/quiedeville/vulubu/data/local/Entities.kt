@@ -236,3 +236,39 @@ data class LentBook(
     @ColumnInfo(name = "thumbnail_url") val thumbnailUrl: String?,
     @ColumnInfo(name = "local_artwork") val localArtwork: String?
 )
+
+/**
+ * Issue #170: a book a friend lent me, read only (`me/borrowed/`), refreshed whole at each sync.
+ * [lenderPseudo] is null once the lender's account is deleted.
+ */
+@Entity(
+    tableName = "borrowed_loan",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["work_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("work_id")]
+)
+data class BorrowedLoanEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "work_id") val workId: String,
+    @ColumnInfo(name = "lender_pseudo") val lenderPseudo: String?,
+    @ColumnInfo(name = "lender_avatar_url") val lenderAvatarUrl: String? = null,
+    /** ISO dates. */
+    @ColumnInfo(name = "lent_on") val lentOn: String,
+    @ColumnInfo(name = "returned_on") val returnedOn: String? = null
+)
+
+/** A book lent to me with its work and my entry of it, if any (the "Borrowed books" list). */
+data class BorrowedBook(
+    @Embedded val loan: BorrowedLoanEntity,
+    val title: String,
+    val people: List<String>,
+    @ColumnInfo(name = "thumbnail_url") val thumbnailUrl: String?,
+    @ColumnInfo(name = "local_artwork") val localArtwork: String?,
+    @ColumnInfo(name = "my_entry_id") val myEntryId: String?
+)

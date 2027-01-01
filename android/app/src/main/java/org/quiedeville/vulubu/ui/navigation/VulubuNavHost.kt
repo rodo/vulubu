@@ -62,6 +62,7 @@ import org.quiedeville.vulubu.ui.common.myTypes
 import org.quiedeville.vulubu.ui.common.rememberQuickAdd
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
+import org.quiedeville.vulubu.ui.entry.BorrowedBooksScreen
 import org.quiedeville.vulubu.ui.entry.EntryDetailScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
@@ -394,6 +395,7 @@ private fun AppNavHost(
                 },
                 onStats = { navController.navigate(Routes.STATS) },
                 onLentBooks = { navController.navigate(Routes.LENT_BOOKS) },
+                onBorrowedBooks = { navController.navigate(Routes.BORROWED_BOOKS) },
                 onWorkTypes = { scope.launch { container.social.chooseWorkTypes(it) } },
                 onLogout = { scope.launch { container.auth.logout() } },
                 onNavigate = { navController.goTop(it) }
@@ -870,6 +872,11 @@ private fun AppNavHost(
                 shownWork?.let(container.shows::observePerformances)
                     ?: kotlinx.coroutines.flow.flowOf(emptyList())
             }.collectAsState(initial = emptyList())
+            // Issue #170: a friend lent me this book.
+            val borrowed by remember(shownWork) {
+                shownWork?.let(container.entries::observeBorrowed)
+                    ?: kotlinx.coroutines.flow.flowOf(null)
+            }.collectAsState(initial = null)
             // The work as the server has it now (completed since it was saved); Room updates the
             // screen. Offline, the local copy stays.
             val workId = item?.work?.id
@@ -923,7 +930,29 @@ private fun AppNavHost(
                 onLend = { friend ->
                     scope.launch { container.entries.lend(id, friend.pseudo, friend.avatarUrl) }
                 },
-                onGetBack = { scope.launch { container.entries.getBack(id) } }
+                onGetBack = { scope.launch { container.entries.getBack(id) } },
+                borrowed = borrowed
+            )
+        }
+        // Issue #170: the books my friends lent me, current then returned.
+        composable(Routes.BORROWED_BOOKS) {
+            val items by container.entries.observeBorrowedBooks()
+                .collectAsState(initial = emptyList())
+            val scope = rememberCoroutineScope()
+            BorrowedBooksScreen(
+                items,
+                onOpenEntry = { navController.navigate(Routes.entry(it)) },
+                onOpenWork = { navController.navigate(Routes.work(it)) },
+                onAdd = { workId ->
+                    scope.launch {
+                        val visibility = (
+                            fromApi<Visibility>(container.tokens.defaultVisibility)
+                                ?: Visibility.PRIVATE
+                            ).apiValue
+                        container.entries.addBorrowed(workId, visibility)
+                    }
+                },
+                onBack = { navController.popBackStack() }
             )
         }
         // FIC-8, screen 18: my books lent now, then returned.

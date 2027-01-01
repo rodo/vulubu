@@ -350,6 +350,20 @@ data class LoanDto(
     @SerialName("returned_on") val returnedOn: String? = null
 )
 
+/**
+ * Issue #170: a book a friend lent me (`me/borrowed/`); [lender] is null once their account is
+ * deleted, [entryId] is my entry of the book, if I have one.
+ */
+@Serializable
+data class BorrowedLoanDto(
+    val id: String,
+    val lender: AuthorDto? = null,
+    val work: WorkDto,
+    @SerialName("entry_id") val entryId: String? = null,
+    @SerialName("lent_on") val lentOn: String,
+    @SerialName("returned_on") val returnedOn: String? = null
+)
+
 /** A loan sent with its entry: created, or returned, by its id (the borrower by pseudo). */
 @Serializable
 data class LoanWrite(

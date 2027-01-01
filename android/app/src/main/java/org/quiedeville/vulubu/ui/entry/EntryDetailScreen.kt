@@ -55,6 +55,7 @@ import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
+import org.quiedeville.vulubu.data.local.BorrowedLoanEntity
 import org.quiedeville.vulubu.data.local.EntryWithWork
 import org.quiedeville.vulubu.data.local.LoanEntity
 import org.quiedeville.vulubu.data.local.PerformanceWithVenue
@@ -88,7 +89,8 @@ fun EntryDetailScreen(
     loans: List<LoanEntity> = emptyList(),
     loadFriends: (suspend () -> List<FriendDto>)? = null,
     onLend: ((FriendDto) -> Unit)? = null,
-    onGetBack: (() -> Unit)? = null
+    onGetBack: (() -> Unit)? = null,
+    borrowed: BorrowedLoanEntity? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     var lending by remember { mutableStateOf(false) }
@@ -306,6 +308,8 @@ fun EntryDetailScreen(
                 )
             }
             if (entry.quote.isNotBlank()) Text("« ${entry.quote} »", fontStyle = FontStyle.Italic)
+            // Issue #170: a friend lent me this book (read only: they end the loan).
+            if (type == WorkType.BOOK && borrowed != null) BorrowedNote(borrowed)
             // FIC-8: only a book is lent.
             if (type == WorkType.BOOK && onLend != null && onGetBack != null) {
                 LoanSection(loans, onLend = { lending = true }, onGetBack = onGetBack)

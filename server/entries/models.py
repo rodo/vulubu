@@ -180,11 +180,17 @@ class EntryTag(models.Model):
 class Loan(models.Model):
     """FIC-8: one of my books lent to a friend, until I get it back (docs/data-model.md § 6.3).
 
-    Returned loans stay: the history of the entry. Only the lender sees them.
+    Returned loans stay: the history of the entry. The lender sees them with their entry, the
+    borrower in "Borrowed books" (issue #170).
     """
 
     id = models.UUIDField(primary_key=True)  # chosen by the app (UUID v7), to lend offline
-    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name='loans', db_index=False)
+    # NULL: the lender deleted their account (`delete_account` detaches the loans first); the
+    # borrower still sees the loan, from "a deleted account". A purged entry takes its loans along.
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, null=True, blank=True, related_name='loans',
+                              db_index=False)
+    # The entry's work, kept for the borrower once the entry is gone (issue #170).
+    work = models.ForeignKey(Work, on_delete=models.RESTRICT, related_name='+', db_index=False)
     # NULL: the borrower deleted their account; the loan stays until I get the book back.
     borrower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                  related_name='+', db_index=False, verbose_name=_('borrower'))
@@ -206,6 +212,7 @@ class Loan(models.Model):
         indexes = [
             models.Index(fields=['entry'], name='entries_loan_entry_idx'),
             models.Index(fields=['borrower'], name='entries_loan_borrower_idx'),
+            models.Index(fields=['work'], name='entries_loan_work_idx'),
         ]
 
     def __str__(self):

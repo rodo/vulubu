@@ -6,6 +6,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.db import transaction
 from django.db.models import F, Prefetch, Q
+from django.db.models.functions import Now
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
@@ -249,6 +250,14 @@ def export_data(user: User) -> dict:
             }
             for e in entries
         ],
+        # Issue #170: the books lent to me; the lender's pseudo, null once their account is deleted.
+        'borrowed': [{
+            'work': {'id': str(loan.work_id), 'title': loan.work.title, 'year': loan.work.year},
+            'lender': loan.entry.user.profile.pseudo if loan.entry_id else None,
+            'lent_on': loan.lent_on.isoformat(),
+            'returned_on': loan.returned_on.isoformat() if loan.returned_on else None,
+        } for loan in Loan.objects.filter(borrower=user).select_related('work', 'entry__user__profile')
+            .order_by('lent_on', 'created_at')],
         'bibliographies': [
             {
                 'id': b.pk,
@@ -295,14 +304,20 @@ def delete_account(user: User) -> None:
     """Delete the account and everything personal (specifications.md § 7).
 
     Entries, tags, follows and the profile go with the user (ON DELETE CASCADE);
-    works of the shared catalogue stay, without `created_by`.
+    works of the shared catalogue stay, without `created_by`. My loans to a friend leave my
+    entries and stay for the borrower, from "a deleted account" (issue #170); a loan nobody
+    sees any more (its other side gone too) goes.
     """
     from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+    from entries.models import Loan
 
     avatar = getattr(getattr(user, 'profile', None), 'avatar', None)
     with transaction.atomic():
         for token in OutstandingToken.objects.filter(user=user):
             BlacklistedToken.objects.get_or_create(token=token)
+        Loan.objects.filter(Q(entry__user=user, borrower__isnull=True) | Q(borrower=user, entry__isnull=True)).delete()
+        Loan.objects.filter(entry__user=user).update(entry=None, updated_at=Now())
         user.delete()
         if avatar and not Profile.objects.filter(avatar=avatar).exists():
             transaction.on_commit(lambda: images.delete(avatar))

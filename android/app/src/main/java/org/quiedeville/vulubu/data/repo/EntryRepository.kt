@@ -9,6 +9,8 @@ import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Uuid7
+import org.quiedeville.vulubu.data.local.BorrowedBook
+import org.quiedeville.vulubu.data.local.BorrowedLoanEntity
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.EntryWithWork
 import org.quiedeville.vulubu.data.local.LentBook
@@ -113,6 +115,31 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
 
     /** FIC-8, screen 18: my loans with their book, those still lent first. */
     fun observeLentBooks(): Flow<List<LentBook>> = db.loans().observeLentBooks()
+
+    /** Issue #170: the book a friend lent me now, if any (as the last sync found it). */
+    fun observeBorrowed(workId: String): Flow<BorrowedLoanEntity?> =
+        db.borrowed().observeOpenOfWork(workId)
+
+    /** Issue #170: the books my friends lent me, the current ones first. */
+    fun observeBorrowedBooks(): Flow<List<BorrowedBook>> = db.borrowed().observeBorrowedBooks()
+
+    /**
+     * Issue #170: a book lent to me, added to my vulubu "to read" from the "Borrowed books" list
+     * (its work is in Room since the sync). Returns the new entry's id, or null without the work.
+     */
+    suspend fun addBorrowed(workId: String, visibility: String): String? {
+        val work = db.works().get(workId) ?: return null
+        val entry = EntryEntity(
+            id = newId(),
+            workId = work.id,
+            workType = work.type,
+            status = EntryStatus.PLANNED.apiValue,
+            visibility = visibility
+        )
+        db.entries().upsert(entry)
+        requestSync()
+        return entry.id
+    }
 
     /**
      * FIC-8: lends the book of one of my entries to a friend, today. Offline like any change of

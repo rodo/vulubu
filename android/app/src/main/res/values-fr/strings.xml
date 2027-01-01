@@ -484,4 +484,11 @@
     <string name="loans_empty">Vous n\'avez encore prêté aucun livre. Prêtez-en un depuis sa fiche.</string>
     <string name="loans_since">À %1$s depuis le %2$s</string>
     <string name="loans_from_to">À %1$s, du %2$s au %3$s</string>
+    <!-- Issue #170 : livres que mes amis m'ont prêtés -->
+    <string name="borrowed_title">Livres empruntés</string>
+    <string name="borrowed_current">Empruntés en ce moment</string>
+    <string name="borrowed_empty">Aucun ami ne vous a encore prêté de livre.</string>
+    <string name="borrowed_lent_by">Prêté par %1$s depuis le %2$s</string>
+    <string name="borrowed_since">De %1$s depuis le %2$s</string>
+    <string name="borrowed_from_to">De %1$s, du %2$s au %3$s</string>
 </resources>

@@ -430,6 +430,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/borrowed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET me/borrowed/: the books my friends lent me (issue #170), current ones first. */
+        get: operations["me_borrowed_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/export/": {
         parameters: {
             query?: never;
@@ -1052,6 +1069,22 @@ export interface components {
          * @enum {string}
          */
         BookFormatEnum: "paper" | "ebook" | "audio";
+        /**
+         * @description Issue #170: a book a friend lent me. `lender` is null once their account is deleted;
+         *     `entry_id` is my entry of the book, null if I have none (annotated by `borrowed_loans`).
+         */
+        BorrowedLoan: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly lender: components["schemas"]["Borrower"] | null;
+            readonly work: components["schemas"]["Work"];
+            /** Format: uuid */
+            readonly entry_id: string | null;
+            /** Format: date */
+            readonly lent_on: string;
+            /** Format: date */
+            readonly returned_on: string | null;
+        };
         Borrower: {
             pseudo: string;
             avatar_url: string | null;
@@ -2486,6 +2519,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSummary"][];
+                };
+            };
+        };
+    };
+    me_borrowed_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowedLoan"][];
                 };
             };
         };
