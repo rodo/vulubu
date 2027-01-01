@@ -79,11 +79,11 @@ describe('My entries', () => {
     const types = within(screen.getByRole('group', { name: 'Type' }))
     const statuses = within(screen.getByRole('group', { name: 'Status' }))
     expect(types.queryByRole('button', { name: 'All' })).toBeNull()
-    for (const name of ['Books', 'Films', 'Series', 'Videos']) {
+    for (const name of ['Books', 'Films', 'Series', 'Videos', 'Shows']) {
       expect(types.getByRole('button', { name, pressed: true })).toBeInTheDocument()
     }
     expect(statuses.getByRole('button', { name: 'Finished' })).toBeInTheDocument() // neutral
-    for (const name of ['Films', 'Series', 'Videos']) {
+    for (const name of ['Films', 'Series', 'Videos', 'Shows']) {
       await user.click(types.getByRole('button', { name }))
     }
     expect(screen.getByText('1 entry')).toBeInTheDocument()
@@ -119,7 +119,7 @@ describe('My entries', () => {
     await user.pointer({ keys: '[/MouseLeft]' })
     expect(await screen.findByRole('link', { name: /Les Misérables/ })).toBeInTheDocument()
     expect(types.getByRole('button', { name: 'Series', pressed: true })).toBeInTheDocument()
-    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book,film,series,video')
+    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book,film,series,video,show')
     // Long press on Books: Books alone.
     await user.pointer({
       keys: '[MouseLeft>]',
@@ -141,7 +141,7 @@ describe('My entries', () => {
     const types = within(screen.getByRole('group', { name: 'Type' }))
     expect(types.getByRole('button', { name: 'Films', pressed: true })).toBeInTheDocument()
     expect(types.getByRole('button', { name: 'Books', pressed: true })).toBeInTheDocument()
-    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book,film,series,video')
+    expect(localStorage.getItem('vulubu.entryTypes')).toBe('book,film,series,video,show')
   })
 
   it('draws an artwork when the work has none, never a broken image', async () => {

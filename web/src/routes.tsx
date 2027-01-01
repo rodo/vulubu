@@ -13,6 +13,8 @@ import { AddWorkPage } from './pages/add/AddWorkPage'
 import { ManualWorkPage } from './pages/add/ManualWorkPage'
 import { NewEntryPage } from './pages/add/NewEntryPage'
 import { ShowFormPage } from './pages/add/ShowFormPage'
+import { AddPerformancePage } from './pages/shows/AddPerformancePage'
+import { ShowDetailsPage } from './pages/shows/ShowDetailsPage'
 import { BookFillPage } from './pages/entries/BookFillPage'
 import { FeedPage } from './pages/social/FeedPage'
 import { PeopleListPage } from './pages/profile/PeopleListPage'
@@ -51,6 +53,8 @@ export const routes: RouteObject[] = [
           { path: 'users/:pseudo', Component: UserPage },
           { path: 'works/:id', Component: WorkPage },
           { path: 'works/:id/recommend', Component: RecommendPage },
+          { path: 'works/:id/performances/new', Component: AddPerformancePage },
+          { path: 'works/:id/show-details', Component: ShowDetailsPage },
           { path: 'inbox', Component: InboxPage },
           { path: 'profile', Component: ProfilePage },
           { path: 'profile/friends', element: <PeopleListPage list="friends" /> },

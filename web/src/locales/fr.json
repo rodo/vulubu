@@ -37,7 +37,8 @@
     "cancel": "Annuler",
     "retry": "Réessayer",
     "loading": "Chargement…",
-    "offlineWrites": "Vous êtes hors ligne : les modifications seront de nouveau possibles au retour du réseau."
+    "offlineWrites": "Vous êtes hors ligne : les modifications seront de nouveau possibles au retour du réseau.",
+    "back": "Retour"
   },
   "languages": {
     "en": "English",
@@ -176,7 +177,8 @@
       "book": "Livres",
       "film": "Films",
       "series": "Séries",
-      "video": "Vidéos"
+      "video": "Vidéos",
+      "show": "Spectacles"
     },
     "typeNames": {
       "book": "Livre",
@@ -247,7 +249,8 @@
       "tags": "Tags",
       "review": "Avis",
       "shared_note": "Note partagée",
-      "quote": "Citation ou réplique préférée"
+      "quote": "Citation ou réplique préférée",
+      "performance": "Représentation"
     },
     "form": {
       "title": "Modifier : {{title}}",
@@ -266,7 +269,8 @@
         "tooLong": "{{max}} caractères au maximum."
       },
       "newTitle": "Nouvelle fiche : {{title}}",
-      "create": "Ajouter à ma liste"
+      "create": "Ajouter à ma liste",
+      "performanceUseDate": "Vu le {{date}} : en faire la date de fin"
     }
   },
   "add": {
@@ -580,7 +584,8 @@
       "book": "Voulez-vous voir des livres dans votre vulubu ?",
       "film": "Voulez-vous voir des films dans votre vulubu ?",
       "series": "Voulez-vous voir des séries dans votre vulubu ?",
-      "video": "Voulez-vous voir des vidéos dans votre vulubu ?"
+      "video": "Voulez-vous voir des vidéos dans votre vulubu ?",
+      "show": "Voulez-vous voir des spectacles dans votre vulubu ?"
     },
     "broccoli": {
       "question": "Aimez-vous les brocolis ?",
@@ -660,6 +665,34 @@
       "timeNeedsDate": "Une heure demande une date.",
       "endNeedsStart": "Une heure de fin demande une heure de début.",
       "summary": "Complétez les champs signalés."
+    },
+    "block": {
+      "label": "Spectacle",
+      "credits": {
+        "playwrights": "Texte : {{names}}",
+        "directors": "Mise en scène : {{names}}",
+        "cast_members": "Avec {{names}}",
+        "performers": "Artistes : {{names}}",
+        "opening_acts": "Première partie : {{names}}",
+        "company": "Compagnie : {{names}}"
+      },
+      "pageLink": "Page du spectacle",
+      "noPerformance": "Aucune représentation connue pour ce spectacle.",
+      "canceled": "annulée",
+      "seen": "{{text}} (vu)",
+      "minutes": "{{count}} min"
+    },
+    "complete": {
+      "link": "Compléter le spectacle",
+      "title": "Compléter « {{title}} »",
+      "rule": "Seuls les champs vides peuvent être remplis. Une valeur erronée ? Signalez-la : les modérateurs la corrigeront.",
+      "nothing": "Tous les champs de ce spectacle sont remplis."
+    },
+    "add": {
+      "title": "Ajouter une représentation de « {{title}} »",
+      "rule": "Une représentation de ce spectacle dans un autre lieu ou à une autre date. Elle est visible de tous.",
+      "save": "Ajouter",
+      "exists": "Cette représentation était déjà connue : rien n'a été ajouté."
     }
   },
   "loans": {

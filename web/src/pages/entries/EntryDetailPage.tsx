@@ -12,6 +12,7 @@ import { statusLabel } from '../../entries/labels'
 import { bookDetails, seriesDetails, videoDetails, type Entry } from '../../entries/types'
 import { errorMessage } from '../../errors'
 import { ShareWorkButton } from '../../social/ShareWorkButton'
+import { ShowBlock } from '../../shows/ShowBlock'
 import { useOnline } from '../../useOnline'
 import { missingBookFields } from '../../works/fill'
 import { useEntry } from './useEntry'
@@ -170,6 +171,14 @@ function EntryDetail({ entry }: { entry: Entry }) {
         </section>
       )}
       {entry.quote && <blockquote className="prose">{entry.quote}</blockquote>}
+
+      {/* Issue #107: the show, its performances, mine marked. */}
+      <ShowBlock
+        work={work}
+        seen={entry.performance_id}
+        completeTo={online ? `/works/${work.id}/show-details` : undefined}
+        addPerformanceTo={online ? `/works/${work.id}/performances/new` : undefined}
+      />
 
       {/* FIC-8: only a book is lent. */}
       {work.type === 'book' && <BorrowedNote workId={work.id} />}

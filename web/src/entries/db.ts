@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { SUPPORTED_WORK_TYPES } from '../api/types'
 import type { Entry } from './types'
 
 // My entries and their works, kept for reading offline (docs/pwa.md § 7).
@@ -14,6 +15,9 @@ interface VulubuDB extends DBSchema {
 export type EntriesDB = IDBPDatabase<VulubuDB>
 
 const CURSOR = 'entries.cursor'
+// The types announced when the cursor was saved: the server only sends those.
+const CURSOR_TYPES = 'entries.cursor.types'
+const ANNOUNCED = SUPPORTED_WORK_TYPES.join(',')
 
 export function openEntriesDB(name = DB_NAME): Promise<EntriesDB> {
   return openDB<VulubuDB>(name, 2, {
@@ -41,7 +45,12 @@ export async function readEntries(db: EntriesDB): Promise<Entry[]> {
   return db.getAll('entries')
 }
 
-export async function readCursor(db: EntriesDB): Promise<string | null> {
+/**
+ * Where the last sync ended; null for a full sync, also once the app announces other types
+ * (issue #107: the entries of a new type did not change since the cursor, they would never come).
+ */
+export async function readCursor(db: EntriesDB, types = ANNOUNCED): Promise<string | null> {
+  if ((await db.get('meta', CURSOR_TYPES)) !== types) return null
   return (await db.get('meta', CURSOR)) ?? null
 }
 
@@ -54,8 +63,14 @@ export async function applyChanges(db: EntriesDB, changes: Entry[]): Promise<voi
   ])
 }
 
-export async function saveCursor(db: EntriesDB, cursor: string | null): Promise<void> {
-  if (cursor) await db.put('meta', cursor, CURSOR)
+export async function saveCursor(
+  db: EntriesDB,
+  cursor: string | null,
+  types = ANNOUNCED,
+): Promise<void> {
+  if (!cursor) return
+  const tx = db.transaction('meta', 'readwrite')
+  await Promise.all([tx.store.put(cursor, CURSOR), tx.store.put(types, CURSOR_TYPES), tx.done])
 }
 
 export async function clearEntries(db: EntriesDB): Promise<void> {

@@ -23,7 +23,7 @@ export function orderedTypes(order: readonly string[] | null | undefined): Suppo
 
 /**
  * Issue #146: the kinds of works of my vulubu that this app shows, in my order (issue #166).
- * Every type until I choose (`work_types` null); shows stay as chosen on Android (#107).
+ * Every type until I choose (`work_types` null).
  */
 export function myTypesOf(
   chosen: readonly string[] | null | undefined,
@@ -32,7 +32,7 @@ export function myTypesOf(
   const all = orderedTypes(order)
   if (!chosen) return all
   const mine = all.filter((type) => chosen.includes(type))
-  // Only shows chosen (on Android): this app has none of them, so it shows every type.
+  // Only types this app does not know chosen (a newer app): it shows every type it knows.
   return mine.length > 0 ? mine : all
 }
 
@@ -44,7 +44,7 @@ export function useMyTypes(): readonly SupportedWorkType[] {
 
 /**
  * Issue #166: the whole order to save once this app reordered its types: they take the places of
- * the types it knows in the saved order; the others (shows) keep theirs.
+ * the types it knows in the saved order; the others (a newer app's) keep theirs.
  */
 export function orderToSave(
   next: readonly SupportedWorkType[],
@@ -63,16 +63,4 @@ export function moved<T>(list: readonly T[], from: number, to: number): T[] {
   if (item === undefined || to < 0 || to > list.length - 1) return [...list]
   next.splice(to, 0, item)
   return next
-}
-
-/**
- * The choice to save from this app: the web types chosen, and shows as they were (enabled
- * until chosen otherwise on Android).
- */
-export function withShows(
-  web: readonly SupportedWorkType[],
-  previous: readonly string[] | null | undefined,
-): ('book' | 'film' | 'series' | 'video' | 'show')[] {
-  const keepShows = !previous || previous.includes('show')
-  return [...web, ...(keepShows ? (['show'] as const) : [])]
 }

@@ -37,7 +37,7 @@ describe('API client', () => {
     )
     setApiLanguage('fr')
     await createApiClient(API).GET('/health/')
-    expect(seen!.get('X-Vulubu-Types')).toBe('book,film,series,video')
+    expect(seen!.get('X-Vulubu-Types')).toBe('book,film,series,video,show')
     expect(seen!.get('Accept-Language')).toBe('fr')
   })
 

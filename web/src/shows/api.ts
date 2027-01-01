@@ -1,10 +1,15 @@
 import { unwrap, type ApiClient } from '../api/client'
 import type { Work } from '../entries/types'
 import type { Candidate, LookupResult } from '../works/api'
+import type { Performance } from './display'
 import {
   fromCandidate,
   newVenueBodies,
+  performanceBody,
   toShowBody,
+  venueBody,
+  type PerformanceValues,
+  type ShowRole,
   type ShowValues,
   type SuggestRole,
   type Venue,
@@ -96,4 +101,44 @@ export async function createShow(
   }
   // The schema only types the fields of an external result.
   return unwrap(await client.POST('/works/', { body: toShowBody(values) as never })) as Work
+}
+
+/**
+ * OEU-18: a performance added to a show already in the catalogue, its new venue first. The id
+ * is chosen by the form: sent again, the same performance; the same night at the same venue
+ * answers with the existing one ([existed]).
+ */
+export async function addPerformance(
+  client: ApiClient,
+  workId: string,
+  values: PerformanceValues,
+  onVenueCreated: (id: string) => void = () => {},
+): Promise<{ performance: Performance; existed: boolean }> {
+  if (values.venue && !values.venue.known) {
+    unwrap(await client.POST('/venues/', { body: venueBody(values.venue) as never }))
+    onVenueCreated(values.venue.id)
+  }
+  const performance = unwrap(
+    await client.POST('/works/{id}/performances/', {
+      params: { path: { id: workId } },
+      body: performanceBody(values),
+    }),
+  ) as Performance & { code?: string }
+  return { performance, existed: performance.code === 'already_exists' }
+}
+
+/** OEU-18: the empty fields of a show filled in (the people of a role, company, URL). */
+export interface ShowFill {
+  names: Partial<Record<ShowRole, string[]>>
+  company?: string
+  url?: string
+}
+
+export async function fillShow(client: ApiClient, id: string, fill: ShowFill): Promise<Work> {
+  const details: Record<string, unknown> = { ...fill.names }
+  if (fill.company) details.company = fill.company
+  if (fill.url) details.url = fill.url
+  return unwrap(
+    await client.PATCH('/works/{id}/', { params: { path: { id } }, body: { details } as never }),
+  ) as Work
 }

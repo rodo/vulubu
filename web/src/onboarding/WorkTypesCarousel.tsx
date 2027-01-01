@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { SUPPORTED_WORK_TYPES, type SupportedWorkType } from '../api/types'
 import { useApiClient } from '../entries/context'
-import { withShows } from '../entries/myTypes'
 import { errorMessage } from '../errors'
 import { updateMe } from '../profile/api'
 
@@ -15,10 +14,11 @@ const GLYPHS: Record<Card, string> = {
   film: '🎬',
   series: '📺',
   video: '▶️',
+  show: '🎭',
   broccoli: '🥦',
 }
 
-/** The broccoli sits in the middle: after 2 of the 4 types of the web app. */
+/** The broccoli sits in the middle: after 3 of the 5 types, as in the Android app. */
 const CARDS: Card[] = [...SUPPORTED_WORK_TYPES]
 CARDS.splice(Math.ceil(SUPPORTED_WORK_TYPES.length / 2), 0, 'broccoli')
 
@@ -49,7 +49,7 @@ export function WorkTypesCarousel() {
     setBusy(true)
     setError(null)
     try {
-      const saved = await updateMe(client, { work_types: withShows(types, null) })
+      const saved = await updateMe(client, { work_types: [...types] })
       queries.setQueryData(['me'], saved)
       await navigate('/')
     } catch (caught) {

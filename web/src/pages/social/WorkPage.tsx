@@ -6,7 +6,7 @@ import { ApiError } from '../../api/client'
 import { Artwork } from '../../components/Artwork'
 import { PagedList } from '../../components/PagedList'
 import { bookshopLinks, isbn13Of } from '../../entries/bookshops'
-import { useApiClient } from '../../entries/context'
+import { useApiClient, useMyEntries } from '../../entries/context'
 import {
   bookDetails,
   seriesDetails,
@@ -17,6 +17,8 @@ import {
 import { errorMessage } from '../../errors'
 import { fetchWorkDetail, workEntriesPage, type WorkDetail } from '../../social/api'
 import { QuickAdd } from '../../social/QuickAdd'
+import { myEntryFor } from '../../social/quickAdd'
+import { ShowBlock } from '../../shows/ShowBlock'
 import { ReportButton } from '../../social/ReportForm'
 import { ShareButton } from '../../social/ShareButton'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
@@ -110,6 +112,8 @@ function WorkView({ work }: { work: WorkDetail }) {
   const { stats } = work
   const pairs = characteristics(work, t)
   const path = `/works/${work.id}`
+  const { entries: mine } = useMyEntries()
+  const inMyList = myEntryFor(mine, work.id) !== null
 
   return (
     <article className="work-page">
@@ -174,8 +178,14 @@ function WorkView({ work }: { work: WorkDetail }) {
         </dl>
       )}
       {work.synopsis && <p className="prose">{work.synopsis}</p>}
+      {/* OEU-18: a show in my list is completed (empty fields only), else reported. */}
+      <ShowBlock
+        work={work}
+        completeTo={inMyList ? `${path}/show-details` : undefined}
+        addPerformanceTo={`${path}/performances/new`}
+      />
       {/* OEU-10: the publisher or collection of a book may be wrong. */}
-      {book && (
+      {(book || (work.type === 'show' && !inMyList)) && (
         <ReportButton
           target={{ work_id: work.id }}
           label={t('social.report.wrongInfo')}

@@ -9,6 +9,7 @@ import { useMe } from '../../auth/useMe'
 import { ReportButton } from '../../social/ReportForm'
 import { ShareButton } from '../../social/ShareButton'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
+import { ShowBlock } from '../../shows/ShowBlock'
 
 /**
  * Screen 11: someone's entry, opened from a list or a shared link. A hidden or deleted entry
@@ -39,6 +40,8 @@ export function SharedEntryPage() {
     <section className="shared-page">
       <h1>{t('social.shared.title', { pseudo: author.pseudo, title: work.title })}</h1>
       <SharedEntryCard entry={entry.data} />
+      {/* Screen 11: the show and the performance seen, no action. */}
+      <ShowBlock work={work} seen={entry.data.performance_id} />
       <p className="inline">
         <Link to={`/works/${work.id}`}>{t('social.work.open')}</Link>
         <ShareButton path={`/shared/${entry.data.id}`} title={work.title} />
