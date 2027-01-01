@@ -490,17 +490,22 @@ CREATE TABLE catalog_artwork (
     last_error      text CHECK (char_length(last_error) <= 1000),
     uploaded_by_id  bigint REFERENCES accounts_user (id) ON DELETE SET NULL,   -- VIS-4
     fetched_at      timestamptz,
+    retries         integer NOT NULL DEFAULT 0 CHECK (retries >= 0),   -- essais ultérieurs faits (issue #174)
+    next_fetch_at   timestamptz,                                       -- prochain essai ultérieur prévu
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT catalog_artwork_ok_has_image CHECK (status <> 'ok' OR (image IS NOT NULL AND thumbnail IS NOT NULL)),
-    CONSTRAINT catalog_artwork_upload_has_user CHECK (provider <> 'upload' OR uploaded_by_id IS NOT NULL OR status <> 'ok')
+    CONSTRAINT catalog_artwork_upload_has_user CHECK (provider <> 'upload' OR uploaded_by_id IS NOT NULL OR status <> 'ok'),
+    CONSTRAINT catalog_artwork_ok_not_scheduled CHECK (status <> 'ok' OR next_fetch_at IS NULL)
 );
 CREATE INDEX catalog_artwork_todo_idx ON catalog_artwork (updated_at) WHERE status IN ('pending', 'error');   -- ADM-3, relances
 CREATE INDEX catalog_artwork_uploader_idx ON catalog_artwork (uploaded_by_id);
+CREATE INDEX catalog_artwork_later_idx ON catalog_artwork (next_fetch_at) WHERE next_fetch_at IS NOT NULL;
 ```
 
 - `kind` vaut `cover` pour un livre et `poster` pour un film, une série ou un spectacle. Un spectacle n'a de visuel que téléversé (`provider = 'upload'`, VIS-4) en v1 : aucune ligne n'est créée en `pending` pour lui. L'app le déduit aussi du type, mais le garder ici simplifie l'admin.
 - La ligne est créée en `pending` avec l'œuvre, puis la tâche procrastinate la passe à `ok`, `none` (aucun fournisseur n'a de visuel) ou `error` (après 3 essais).
+- `none` et `error` ne sont pas définitifs (issue #174) : une tâche procrastinate `retry_artwork` est planifiée 1 jour, puis 7 jours, puis 30 jours plus tard, chaque fois à une heure tirée au hasard dans la journée, soit 3 essais ultérieurs au plus (`retries`). `next_fetch_at` garde l'heure du prochain essai prévu, vide quand il n'y en a pas ou que le visuel est `ok`. Un visuel `ok`, trouvé ou téléversé, n'est jamais repris. La commande `retry_artwork` refait un essai pour tous les `none` et `error`, quel que soit leur âge (après l'ajout d'un fournisseur).
 - Le nom du fichier est le hash du contenu : un visuel remplacé change d'URL, ce qui permet un cache `immutable` côté nginx et côté app. Les anciens fichiers sont supprimés par une tâche de nettoyage.
 - Les statistiques ADM-2 (taux de réussite par fournisseur) se calculent par `GROUP BY provider, status`.
 

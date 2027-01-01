@@ -184,7 +184,7 @@ def download(url: str, max_bytes: int) -> bytes:
             if response.is_redirect:
                 url = requests.compat.urljoin(url, response.headers['Location'])
                 continue
-            if response.status_code == 404:
+            if response.status_code == 404 or _html_error(url, response):
                 return b''
             if response.status_code == 429 or response.status_code >= 500:
                 raise ProviderUnavailable(f'HTTP {response.status_code} on {url}', _retry_after(response))
@@ -200,6 +200,13 @@ def download(url: str, max_bytes: int) -> bytes:
                     raise ProviderError('image too large')
             return data
     raise ProviderError(f'too many redirects for {url}')
+
+
+def _html_error(url: str, response) -> bool:
+    """A 5xx HTML page from a host that answers so for a missing image (ARTWORK_HTML_ERROR_HOSTS)."""
+    host = (requests.utils.urlparse(url).hostname or '').lower()
+    return (response.status_code >= 500 and host in settings.ARTWORK_HTML_ERROR_HOSTS
+            and response.headers.get('Content-Type', '').startswith('text/html'))
 
 
 def check_artwork_url(url: str) -> None:

@@ -25,6 +25,11 @@ def make_work(work_type='book', source_url=None, provider=None, **details):
 
 @without_keys
 class ArtworkTaskTests(MockedProviders, VulubuTestCase):
+    def setUp(self):
+        super().setUp()
+        # Issue #174: a book without ark is looked for at the BnF by ISBN, last; unknown there.
+        self.mock_xml('bnf', '/SRU', 'bnf_not_found.xml')
+
     def mock_image(self, image_url, body=None, status=200, headers=None):
         self.http.add(responses.GET, image_url, body=image_bytes() if body is None else body, status=status,
                       headers=headers, content_type='image/jpeg')
@@ -69,7 +74,9 @@ class ArtworkTaskTests(MockedProviders, VulubuTestCase):
         artwork = Artwork.objects.get(work=work)
         self.assertEqual((outcome, artwork.status), (services.ArtworkOutcome.RETRY, 'pending'))
         self.assertIn('host not allowed', artwork.last_error)
-        self.assertEqual(len(self.http.calls), 1)
+        # The refused host is never called (then the BnF is asked for the ISBN).
+        self.assertEqual([c.request.url for c in self.http.calls][0], COVER_URL)
+        self.assertFalse(any('169.254' in c.request.url for c in self.http.calls))
 
     def test_no_cover_anywhere_gives_none(self):
         work = make_work(isbn13='9782070612758')

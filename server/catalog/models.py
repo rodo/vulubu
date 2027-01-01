@@ -661,6 +661,9 @@ class Artwork(models.Model):
         related_name='+', db_index=False,
     )
     fetched_at = models.DateTimeField(null=True, blank=True)
+    # Issue #174: tries of a work without artwork after the first fetch, and the next one.
+    retries = models.IntegerField(default=0, db_default=0)
+    next_fetch_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_default=Now())
     updated_at = models.DateTimeField(auto_now=True, db_default=Now())
 
@@ -678,6 +681,11 @@ class Artwork(models.Model):
             models.CheckConstraint(condition=Q(height__gt=0), name='catalog_artwork_height_positive'),
             models.CheckConstraint(condition=Q(attempts__gte=0), name='catalog_artwork_attempts_positive'),
             models.CheckConstraint(condition=Q(last_error__length__lte=1000), name='catalog_artwork_last_error_length'),
+            models.CheckConstraint(condition=Q(retries__gte=0), name='catalog_artwork_retries_positive'),
+            models.CheckConstraint(
+                condition=~Q(status=ArtworkStatus.OK) | Q(next_fetch_at__isnull=True),
+                name='catalog_artwork_ok_not_scheduled',
+            ),
             models.CheckConstraint(
                 condition=~Q(status=ArtworkStatus.OK) | Q(image__isnull=False, thumbnail__isnull=False),
                 name='catalog_artwork_ok_has_image',
@@ -693,6 +701,9 @@ class Artwork(models.Model):
                 condition=Q(status__in=[ArtworkStatus.PENDING, ArtworkStatus.ERROR]),
             ),
             models.Index(fields=['uploaded_by'], name='catalog_artwork_uploader_idx'),
+            models.Index(
+                fields=['next_fetch_at'], name='catalog_artwork_later_idx', condition=Q(next_fetch_at__isnull=False),
+            ),
         ]
 
     def __str__(self):
