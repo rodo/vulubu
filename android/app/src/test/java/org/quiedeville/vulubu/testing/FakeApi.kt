@@ -526,7 +526,12 @@ class FakeApi : VulubuApi {
         if (meDown) throw IOException("offline")
         me = me.copy(
             defaultVisibility = body.defaultVisibility ?: me.defaultVisibility,
-            workTypes = body.workTypes ?: me.workTypes
+            workTypes = body.workTypes ?: me.workTypes,
+            // Issue #166: saved whole, like the server (each type once, the missing ones after).
+            workTypesOrder = body.workTypesOrder?.let { order ->
+                val known = listOf("book", "film", "series", "video", "show")
+                (order + known).distinct()
+            } ?: me.workTypesOrder
         )
         return me
     }

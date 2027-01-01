@@ -491,4 +491,8 @@
     <string name="borrowed_lent_by">Prêté par %1$s depuis le %2$s</string>
     <string name="borrowed_since">De %1$s depuis le %2$s</string>
     <string name="borrowed_from_to">De %1$s, du %2$s au %3$s</string>
+    <!-- Issue #166 : ordre des types d'œuvres -->
+    <string name="settings_work_types_order_hint">Les premiers types viennent en premier en haut des écrans, et le premier est choisi par défaut. Faites glisser un type par sa poignée pour le déplacer.</string>
+    <string name="settings_work_types_move_up">Monter %1$s</string>
+    <string name="settings_work_types_move_down">Descendre %1$s</string>
 </resources>

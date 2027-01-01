@@ -550,7 +550,11 @@
     },
     "workTypes": {
       "title": "Kinds of works",
-      "hint": "Turning a kind off hides its entries, it never deletes them: turning it back on brings them back."
+      "hint": "Turning a kind off hides its entries, it never deletes them: turning it back on brings them back.",
+      "order": "Order of the kinds of works",
+      "orderHint": "The first kinds come first at the top of the screens, and the first one is chosen by default.",
+      "moveUp": "Move {{type}} up",
+      "moveDown": "Move {{type}} down"
     }
   },
   "pwa": {

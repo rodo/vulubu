@@ -1250,3 +1250,31 @@ fieldset.settings-block legend {
 .loans .person-link {
   padding: 0;
 }
+
+/* Issue #166: my order of the kinds of works. */
+.work-types-order {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.work-types-order li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.work-types-order li.dragging {
+  opacity: 0.5;
+}
+
+.work-types-order .choice {
+  flex: 1;
+}
+
+.work-types-order .drag-handle {
+  cursor: grab;
+  user-select: none;
+}

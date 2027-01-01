@@ -214,6 +214,7 @@ def export_data(user: User) -> dict:
             'default_visibility': profile.default_visibility,
             'language': profile.language,
             'work_types': profile.work_types,  # issue #146; null until chosen
+            'work_types_order': profile.work_types_order,  # issue #166; null: the catalogue's order
         },
         'entries': [
             {

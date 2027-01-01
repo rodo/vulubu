@@ -181,7 +181,11 @@ data class MePatch(
     /** Issue #146: at least one type, as API values. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("work_types")
-    val workTypes: List<String>? = null
+    val workTypes: List<String>? = null,
+    /** Issue #166: my whole order of the kinds of works, as API values. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("work_types_order")
+    val workTypesOrder: List<String>? = null
 )
 
 /** DELETE me/: the password, or the pseudo for an account without password. */

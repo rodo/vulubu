@@ -54,6 +54,8 @@ data class Me(
     val language: String = "fr",
     /** Issue #146: the kinds of works of my vulubu (API values); null until I choose. */
     @SerialName("work_types") val workTypes: List<String>? = null,
+    /** Issue #166: my order of the kinds of works (API values); null for the catalogue's. */
+    @SerialName("work_types_order") val workTypesOrder: List<String>? = null,
     @SerialName("is_staff") val isStaff: Boolean = false,
     /** False for an account created with Google: deleting it asks the pseudo (CPT-6). */
     @SerialName("has_password") val hasPassword: Boolean = true

@@ -1355,6 +1355,7 @@ export interface components {
             default_visibility?: components["schemas"]["VisibilityEnum"];
             language?: components["schemas"]["LanguageEnum"];
             work_types?: components["schemas"]["WorkTypeEnum"][] | null;
+            work_types_order?: components["schemas"]["WorkTypeEnum"][] | null;
             /** Format: date-time */
             readonly date_joined: string;
             readonly is_staff: boolean;
@@ -1422,6 +1423,7 @@ export interface components {
             default_visibility?: components["schemas"]["VisibilityEnum"];
             language?: components["schemas"]["LanguageEnum"];
             work_types?: components["schemas"]["WorkTypeEnum"][] | null;
+            work_types_order?: components["schemas"]["WorkTypeEnum"][] | null;
             /** Format: date-time */
             readonly date_joined?: string;
             readonly is_staff?: boolean;

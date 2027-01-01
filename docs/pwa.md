@@ -1,6 +1,6 @@
 # vulubu — Webapp (PWA) pour iPhone et navigateurs
 
-> Statut : **v0.7**, 2027-01-01 (livres empruntés, FIC-8, étape 14). v0.6 : (prêt d'un livre à un ami, FIC-8, étape 13). Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
+> Statut : **v0.8**, 2027-01-01 (ordre des types d'œuvres, CPT-7, étape 15). v0.7 : (livres empruntés, FIC-8, étape 14). v0.6 : (prêt d'un livre à un ami, FIC-8, étape 13). Complète [specifications.md](specifications.md), dont elle reprend les identifiants de fonctions (CPT-, OEU-, FIC-, SOC-, BIB-…). Le suivi se fait dans l'issue épique #98 (§ 11).
 
 ## 1. Objet
 
@@ -166,6 +166,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 12 | Types d'œuvres de mon vulubu : carrousel du premier lancement, réglage du profil, listes filtrées ; sans les spectacles, gardés tels que choisis sur Android (CPT-7, décision 37 de la spec) | #146 |
 | 13 | Prêt d'un livre à un ami : « Prêter » (liste de mes amis) et « Je l'ai récupéré » sur le détail d'une fiche de livre, prêts passés, page « Livres prêtés » (`/profile/lent-books`, en cours puis rendus) tirée de mes fiches en cache ; en ligne seulement, comme toute écriture de la webapp (FIC-8) | #160 |
 | 14 | Livres empruntés : « Prêté par &lt;pseudo&gt; depuis le &lt;date&gt; » sur le détail de ma fiche d'un livre qu'un ami m'a prêté, page « Livres empruntés » (`/profile/borrowed-books`, en cours puis rendus, `me/borrowed/`) ; un livre sans fiche ouvre l'œuvre et propose « + à lire » (FIC-8) | #170 |
+| 15 | Ordre des types d'œuvres : réglage du profil (poignée à glisser, « Monter » / « Descendre »), boutons de « Mes fiches », onglets du fil et de la page d'un utilisateur et choix du type à l'ajout dans mon ordre, le premier choisi par défaut à l'ajout ; les spectacles gardent leur place dans l'ordre enregistré (CPT-7, décision 39) | #166 |
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 

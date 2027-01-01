@@ -107,6 +107,11 @@ class Profile(models.Model):
     # first-launch carousel), which shows every type. Hiding a type never deletes an entry.
     work_types = ArrayField(models.TextField(choices=WorkType.choices), verbose_name=_('kinds of works'),
                             null=True, blank=True)
+    # Issue #166: my order of the kinds of works, first at the top of the screens and selected by
+    # default; every known type once (the disabled ones keep their place). Null: the catalogue's.
+    # No duplicate: `accounts_profile_work_types_order_distinct` (RunSQL, migration 0006).
+    work_types_order = ArrayField(models.TextField(choices=WorkType.choices),
+                                  verbose_name=_('order of the kinds of works'), null=True, blank=True)
     last_seen_at = models.DateTimeField(_('last seen at'), null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -127,6 +132,11 @@ class Profile(models.Model):
                 condition=models.Q(work_types__isnull=True)
                 | (models.Q(work_types__len__gte=1) & models.Q(work_types__contained_by=WorkType.values)),
                 name='accounts_profile_work_types_valid',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(work_types_order__isnull=True)
+                | models.Q(work_types_order__contained_by=WorkType.values),
+                name='accounts_profile_work_types_order_valid',
             ),
         ]
         indexes = [

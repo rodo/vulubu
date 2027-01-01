@@ -6,10 +6,10 @@ import { fetchMyFriends } from '../social/friends'
 export type Me = components['schemas']['Me']
 export type MePatch = Pick<
   components['schemas']['PatchedMe'],
-  'pseudo' | 'bio' | 'default_visibility' | 'language' | 'work_types'
+  'pseudo' | 'bio' | 'default_visibility' | 'language' | 'work_types' | 'work_types_order'
 >
 
-/** CPT-4: change my pseudo, bio, default visibility or language; CPT-7: my kinds of works. */
+/** CPT-4: change my pseudo, bio, default visibility or language; CPT-7: my kinds of works and their order. */
 export async function updateMe(client: ApiClient, patch: MePatch): Promise<Me> {
   return unwrap(await client.PATCH('/me/', { body: patch }))
 }
