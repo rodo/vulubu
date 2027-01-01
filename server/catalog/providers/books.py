@@ -273,8 +273,9 @@ def parse_sru(text: str) -> dict:
 
 class BnfProvider(Provider):
     """The BnF catalogue through its SRU API (no key): legal deposit, so nearly every book
-    published in France, recent `979-10` ISBNs included. No artwork: covers keep coming from
-    Open Library and Google Books by ISBN. Data under the Licence Ouverte (Etalab)."""
+    published in France, recent `979-10` ISBNs included. Data under the Licence Ouverte (Etalab).
+    Its catalogue also shows publishers' covers by ark (issue #174): first for a book created
+    from the BnF, last for the others (its ark is then found by ISBN)."""
 
     name = key = 'bnf'
     work_type = 'book'
@@ -312,6 +313,21 @@ class BnfProvider(Provider):
         results = self._search(f'ark:{external_id}', f'bib.persistentid any "{_sru_term(external_id)}"')
         return results[0] if results else None
 
+    def cover_url(self, ark: str) -> str:
+        # A missing cover is a 500 HTML page (ARTWORK_HTML_ERROR_HOSTS), never a placeholder.
+        return f"{settings.CATALOG_PROVIDER_URLS['bnf_covers']}/couverture?appName=NE&idArk={ark}&couverture=1"
+
+    def artwork_url(self, work, language='fr'):
+        details = work.details
+        return self.cover_url(details.bnf_id) if details and getattr(details, 'bnf_id', None) else None
+
+    def fallback_artwork_url(self, work, language='fr'):
+        details = work.details
+        if not details or getattr(details, 'bnf_id', None) or not getattr(details, 'isbn13', None):
+            return None
+        results = self.search_isbn(details.isbn13, language)
+        return self.cover_url(results[0].external_id) if results else None
+
     def _candidate(self, record: dict, isbn13: str | None = None) -> Candidate | None:
         title = clip(record.get('title'), 500)
         ark = record.get('ark') or ''
@@ -334,7 +350,6 @@ class BnfProvider(Provider):
                 'kind': record.get('kind'),
                 'bnf_id': ark,
             },
-            # No artwork at the BnF: Open Library's cover by ISBN, checked like the others.
-            artwork_url=(f"{settings.CATALOG_PROVIDER_URLS['openlibrary_covers']}/b/isbn/{found}-L.jpg?default=false"
-                         if found else None),
+            # The BnF cover; Open Library's cover by ISBN comes next through the chain.
+            artwork_url=self.cover_url(ark),
         )

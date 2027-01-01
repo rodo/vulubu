@@ -35,8 +35,9 @@ class ParsingTests(MockedProviders, TestCase):
         self.assertEqual((book.details['page_count'], book.details['kind']), (580, 'novel'))
         self.assertEqual(book.details['isbn13'], '9782378803759')
         self.assertEqual(book.details['bnf_id'], 'ark:/12148/cb473459908')
-        # No artwork at the BnF: Open Library's cover by ISBN.
-        self.assertIn('/b/isbn/9782378803759-L.jpg', book.artwork_url)
+        # Issue #174: the BnF cover by ark; Open Library's by ISBN comes next through the chain.
+        self.assertEqual(book.artwork_url, 'https://catalogue.bnf.fr/couverture?appName=NE'
+                                           '&idArk=ark:/12148/cb473459908&couverture=1')
         # Both forms of the ISBN, printed books only.
         query = query_of(self.http.calls[0])
         self.assertIn('bib.isbn any "9782378803759 2378803753"', query)

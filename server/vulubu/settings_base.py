@@ -156,6 +156,8 @@ CATALOG_PROVIDER_URLS = {
     'googlebooks': 'https://www.googleapis.com/books/v1',
     # Issue #88: the BnF catalogue (SRU), no key; legal deposit covers French books.
     'bnf': 'https://catalogue.bnf.fr/api',
+    # Issue #174: the covers shown by the BnF catalogue, by ark.
+    'bnf_covers': 'https://catalogue.bnf.fr',
     'tmdb': 'https://api.themoviedb.org/3',
     'tmdb_images': 'https://image.tmdb.org/t/p/w780',
     'omdb': 'https://www.omdbapi.com',
@@ -197,6 +199,9 @@ ARTWORK_MAX_ATTEMPTS = 3
 # 429, 5xx and timeouts are retried later, more times than other errors.
 ARTWORK_MAX_TRANSIENT_ATTEMPTS = 10
 ARTWORK_RETRY_DELAY = 60  # seconds, when the provider gives no Retry-After
+# Issue #174: a work without artwork (`none` or `error`) is tried again later, at
+# most once per delay (in days), at a random time of that day; then never again.
+ARTWORK_LATER_DELAYS = [1, 7, 30]
 # Artwork is only downloaded from these hosts (and their subdomains),
 # redirects included: the URLs come from provider answers.
 ARTWORK_ALLOWED_HOSTS = [
@@ -204,10 +209,14 @@ ARTWORK_ALLOWED_HOSTS = [
     'archive.org',
     'books.google.com',
     'books.googleusercontent.com',
+    'catalogue.bnf.fr',
     'image.tmdb.org',
     'media-amazon.com',
     'tvmaze.com',
 ]
+# Hosts answering a missing image with a 5xx HTML page (the BnF catalogue, issue #174):
+# such an answer means "no artwork", not a provider to ask again.
+ARTWORK_HTML_ERROR_HOSTS = ['catalogue.bnf.fr']
 # Uploaded images (avatars, artwork): size limit before re-encoding.
 UPLOAD_MAX_BYTES = 5 * 1024 * 1024
 AVATAR_SIZE = 256

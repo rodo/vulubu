@@ -1,13 +1,15 @@
 """Catalogue workflows: lookup, creation without duplicates, artwork."""
 import logging
 import math
+import secrets
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from vulubu import images
@@ -343,6 +345,7 @@ def _store_image(artwork: Artwork, data: bytes, provider: str, url: str | None) 
     artwork.source_url = url
     artwork.last_error = None
     artwork.fetched_at = timezone.now()
+    artwork.next_fetch_at = None
 
 
 def _urls_to_try(artwork: Artwork, language: str):
@@ -351,11 +354,13 @@ def _urls_to_try(artwork: Artwork, language: str):
     if artwork.source_url and artwork.provider:
         seen.add(artwork.source_url)
         yield artwork.provider, artwork.source_url
-    for provider in registry.chain(artwork.work.type):
-        url = provider.artwork_url(artwork.work, language)
-        if url and url not in seen:
-            seen.add(url)
-            yield provider.name, url
+    providers = registry.chain(artwork.work.type)
+    for find in ('artwork_url', 'fallback_artwork_url'):
+        for provider in providers:
+            url = getattr(provider, find)(artwork.work, language)
+            if url and url not in seen:
+                seen.add(url)
+                yield provider.name, url
 
 
 def fetch_artwork(work_id, language: str = 'fr') -> tuple[str, int | None]:
@@ -398,8 +403,43 @@ def fetch_artwork(work_id, language: str = 'fr') -> tuple[str, int | None]:
             artwork.status, artwork.last_error = ArtworkStatus.ERROR, str(transient or error)[:1000]
         else:
             artwork.status, artwork.last_error = ArtworkStatus.NONE, None
+        if artwork.status in (ArtworkStatus.NONE, ArtworkStatus.ERROR):
+            _schedule_later(artwork)
     artwork.save()
     return outcome, delay
+
+
+def _schedule_later(artwork: Artwork) -> None:
+    """Issue #174: providers get artwork weeks after a work appears, and the chain may grow.
+    Try again after each delay of ARTWORK_LATER_DELAYS, at a random time of that day so that
+    the tries never gather on the same hour; then never again."""
+    from procrastinate.exceptions import AlreadyEnqueued
+
+    from .tasks import retry_artwork
+
+    delays = settings.ARTWORK_LATER_DELAYS
+    if artwork.retries >= len(delays) or (artwork.next_fetch_at and artwork.next_fetch_at > timezone.now()):
+        return  # no try left, or one already scheduled
+    day = timezone.localtime() + timedelta(days=delays[artwork.retries])
+    when = day.replace(hour=secrets.randbelow(24), minute=secrets.randbelow(60),
+                       second=secrets.randbelow(60), microsecond=0)
+    try:
+        retry_artwork.configure(queueing_lock=f'artwork-later:{artwork.work_id}',
+                                schedule_at=when).defer(work_id=str(artwork.work_id))
+    except AlreadyEnqueued:
+        return
+    artwork.next_fetch_at = when
+
+
+def retry_artwork(work_id) -> tuple[str, int | None]:
+    """A scheduled later try (issue #174): a work that still has no artwork is fetched again,
+    with a fresh count of attempts. An artwork found or uploaded meanwhile is never touched."""
+    tried = Artwork.objects.filter(work_id=work_id, status__in=[ArtworkStatus.NONE, ArtworkStatus.ERROR]).update(
+        retries=F('retries') + 1, attempts=0, next_fetch_at=None, updated_at=timezone.now(),
+    )
+    if not tried:
+        return ArtworkOutcome.DONE, None
+    return fetch_artwork(work_id)
 
 
 # ── Publisher and collection of a book (issue #39) ────────────────

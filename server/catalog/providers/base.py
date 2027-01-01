@@ -91,6 +91,10 @@ class Provider:
         """URL of the artwork of a catalogue work, from its stored identifiers."""
         return None
 
+    def fallback_artwork_url(self, work, language: str = 'fr') -> str | None:
+        """URL found at a higher cost (one more call): tried after every provider's `artwork_url`."""
+        return None
+
 
 # ── Small parsing helpers shared by the providers ──────────────────
 
