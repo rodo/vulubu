@@ -790,11 +790,11 @@ CREATE TABLE entries_loan (
 );
 CREATE UNIQUE INDEX entries_loan_one_open ON entries_loan (entry_id) WHERE returned_on IS NULL;   -- un seul prêt en cours par fiche
 CREATE INDEX entries_loan_entry_idx ON entries_loan (entry_id);          -- les prêts d'une fiche, et la cascade
-CREATE INDEX entries_loan_borrower_idx ON entries_loan (borrower_id);    -- la mise à NULL à la suppression d'un compte, et « Livres empruntés »
+CREATE INDEX entries_loan_borrower_idx ON entries_loan (borrower_id);    -- la mise à NULL à la suppression d'un compte, et l'onglet « Emprunts » (écran 18)
 CREATE INDEX entries_loan_work_idx ON entries_loan (work_id);            -- la restriction à la suppression d'une œuvre
 ```
 
-- Un prêt est une ligne : **prêté** le `lent_on`, **rendu** le `returned_on`. Les prêts rendus restent : ils font l'historique de la fiche et la seconde partie de la liste « Livres prêtés » (écran 18).
+- Un prêt est une ligne : **prêté** le `lent_on`, **rendu** le `returned_on`. Les prêts rendus restent : ils font l'historique de la fiche et la seconde partie de l'onglet « Prêts » (écran 18).
 - Le prêteur voit ses prêts avec **ses** fiches (`entries/`) ; l'emprunteur voit ceux qu'on lui fait, en lecture seule, dans `me/borrowed/` (issue #170). Personne d'autre : jamais dans le fil, les fiches partagées, les liens de partage ni les statistiques.
 - `work_id` est l'œuvre de la fiche au moment du prêt (posée par le serveur) : l'emprunteur la voit encore quand la fiche n'existe plus. `me/borrowed/` laisse de côté le prêt d'une fiche que le prêteur a supprimée (`deleted_at`).
 - Dans l'API, une fiche porte ses prêts (`loans`), comme ses tags. Un `PUT entries/{id}/` qui les envoie les crée ou les met à jour par `id` ; sans `loans` (ancienne app), ils restent tels quels. Aucun prêt ne se supprime, sauf avec la fiche.

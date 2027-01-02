@@ -90,7 +90,11 @@ describe('Borrowed books', () => {
     const puts: Record<string, unknown>[] = []
     serve([makeEntry({ id: 'e1' }, dune)], [lent, gone, back], puts)
     const user = userEvent.setup()
-    renderApp('/profile/borrowed-books')
+    renderApp('/profile/loans')
+    expect(await screen.findByRole('button', { name: 'Borrowed' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     const current = within(await screen.findByRole('list', { name: 'Borrowed now' }))
     expect(current.getByText(/From ana since/)).toBeInTheDocument()
     expect(current.getByText(/From a deleted account since/)).toBeInTheDocument()
@@ -114,7 +118,7 @@ describe('Borrowed books', () => {
 
   it('says when no friend lent me a book', async () => {
     serve([], [])
-    renderApp('/profile/borrowed-books')
+    renderApp('/profile/loans')
     expect(await screen.findByText('No friend has lent you a book yet.')).toBeInTheDocument()
   })
 })
@@ -126,5 +130,24 @@ describe('Borrowed helpers', () => {
     const { current, returned } = borrowedBooks([lent, gone, back])
     expect(current.map((loan) => loan.id)).toEqual(['l1', 'l2'])
     expect(returned.map((loan) => loan.id)).toEqual(['l3'])
+  })
+})
+
+describe('Loans screen', () => {
+  it('opens from the profile on the Borrowed tab, then shows the Lent tab', async () => {
+    serve([], [])
+    const user = userEvent.setup()
+    renderApp('/profile')
+    await user.click(await screen.findByRole('link', { name: 'Lent and borrowed books' }))
+    expect(await screen.findByText('No friend has lent you a book yet.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lent' }))
+    expect(await screen.findByText(/You have not lent any book yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lent' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('sends the former addresses to their tab', async () => {
+    serve([], [])
+    renderApp('/profile/lent-books')
+    expect(await screen.findByText(/You have not lent any book yet/)).toBeInTheDocument()
   })
 })

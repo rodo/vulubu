@@ -91,7 +91,9 @@ class LoanNavTest {
 
     @Test
     fun theLentBooksListOpensTheEntry() {
-        open(route = Routes.LENT_BOOKS)
+        open(route = Routes.LOANS)
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("loans-tab-lent"), 5_000)
+        composeRule.onNodeWithTag("loans-tab-lent").performClick()
         composeRule.waitUntilAtLeastOneExists(hasTestTag("loans-empty"), 5_000)
         runBlocking { env.container.entries.lend("e1", "ana", null) }
         val id = runBlocking { env.container.entries.observeLoans("e1").first().single().id }

@@ -106,7 +106,8 @@ describe('Loans', () => {
       ),
     ])
     const user = userEvent.setup()
-    renderApp('/profile/lent-books')
+    renderApp('/profile/loans')
+    await user.click(await screen.findByRole('button', { name: 'Lent' }))
     const current = within(await screen.findByRole('list', { name: 'Lent now' }))
     expect(current.getByText(/To ana since/)).toBeInTheDocument()
     const returned = within(screen.getByRole('list', { name: 'Returned' }))

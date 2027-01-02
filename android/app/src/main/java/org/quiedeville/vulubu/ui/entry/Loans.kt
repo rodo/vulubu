@@ -12,19 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -152,41 +145,25 @@ fun LendDialog(
     )
 }
 
-/** Screen 18, from my profile: my books lent now, then those returned; a tap opens the entry. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Screen 18, the "Lent" tab of my loans: my books lent now, then those returned; a tap opens
+ * the entry. */
 @Composable
-fun LentBooksScreen(items: List<LentBook>, onOpen: (entryId: String) -> Unit, onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.loans_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            stringResource(R.string.action_back)
-                        )
-                    }
-                }
-            )
+fun LentBooksList(items: List<LentBook>, onOpen: (entryId: String) -> Unit) {
+    val (current, returned) = items.partition { it.loan.returnedOn == null }
+    if (items.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(24.dp)) {
+            Text(stringResource(R.string.loans_empty), Modifier.testTag("loans-empty"))
         }
-    ) { padding ->
-        val (current, returned) = items.partition { it.loan.returnedOn == null }
-        if (items.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(24.dp)) {
-                Text(stringResource(R.string.loans_empty), Modifier.testTag("loans-empty"))
-            }
-            return@Scaffold
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (current.isNotEmpty()) {
+            item { Heading(R.string.loans_current) }
+            items(current, key = { it.loan.id }) { LentRow(it, onOpen) }
         }
-        LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-            if (current.isNotEmpty()) {
-                item { Heading(R.string.loans_current) }
-                items(current, key = { it.loan.id }) { LentRow(it, onOpen) }
-            }
-            if (returned.isNotEmpty()) {
-                item { Heading(R.string.loans_returned) }
-                items(returned, key = { it.loan.id }) { LentRow(it, onOpen) }
-            }
+        if (returned.isNotEmpty()) {
+            item { Heading(R.string.loans_returned) }
+            items(returned, key = { it.loan.id }) { LentRow(it, onOpen) }
         }
     }
 }

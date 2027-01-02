@@ -64,11 +64,10 @@ import org.quiedeville.vulubu.ui.common.orderedTypes
 import org.quiedeville.vulubu.ui.common.rememberQuickAdd
 import org.quiedeville.vulubu.ui.entries.EntryListScreen
 import org.quiedeville.vulubu.ui.entries.EntryListViewModel
-import org.quiedeville.vulubu.ui.entry.BorrowedBooksScreen
 import org.quiedeville.vulubu.ui.entry.EntryDetailScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormScreen
 import org.quiedeville.vulubu.ui.entry.EntryFormViewModel
-import org.quiedeville.vulubu.ui.entry.LentBooksScreen
+import org.quiedeville.vulubu.ui.entry.LoansScreen
 import org.quiedeville.vulubu.ui.entry.ShareWork
 import org.quiedeville.vulubu.ui.feed.FeedScreen
 import org.quiedeville.vulubu.ui.feed.FeedViewModel
@@ -400,8 +399,7 @@ private fun AppNavHost(
                     navController.navigate(Routes.FRIEND_REQUESTS)
                 },
                 onStats = { navController.navigate(Routes.STATS) },
-                onLentBooks = { navController.navigate(Routes.LENT_BOOKS) },
-                onBorrowedBooks = { navController.navigate(Routes.BORROWED_BOOKS) },
+                onLoans = { navController.navigate(Routes.LOANS) },
                 onWorkTypes = { scope.launch { container.social.chooseWorkTypes(it) } },
                 typesOrder = orderedTypes(container.tokens.workTypesOrder.collectAsState().value),
                 onWorkTypesOrder = { scope.launch { container.social.chooseWorkTypesOrder(it) } },
@@ -955,13 +953,15 @@ private fun AppNavHost(
                 pendingViewing = pendingViewing
             )
         }
-        // Issue #170: the books my friends lent me, current then returned.
-        composable(Routes.BORROWED_BOOKS) {
-            val items by container.entries.observeBorrowedBooks()
+        // FIC-8, issue #170, screen 18: the books my friends lent me, then those I lent.
+        composable(Routes.LOANS) {
+            val borrowed by container.entries.observeBorrowedBooks()
                 .collectAsState(initial = emptyList())
+            val lent by container.entries.observeLentBooks().collectAsState(initial = emptyList())
             val scope = rememberCoroutineScope()
-            BorrowedBooksScreen(
-                items,
+            LoansScreen(
+                borrowed,
+                lent,
                 onOpenEntry = { navController.navigate(Routes.entry(it)) },
                 onOpenWork = { navController.navigate(Routes.work(it)) },
                 onAdd = { workId ->
@@ -973,15 +973,6 @@ private fun AppNavHost(
                         container.entries.addBorrowed(workId, visibility)
                     }
                 },
-                onBack = { navController.popBackStack() }
-            )
-        }
-        // FIC-8, screen 18: my books lent now, then returned.
-        composable(Routes.LENT_BOOKS) {
-            val items by container.entries.observeLentBooks().collectAsState(initial = emptyList())
-            LentBooksScreen(
-                items,
-                onOpen = { navController.navigate(Routes.entry(it)) },
                 onBack = { navController.popBackStack() }
             )
         }

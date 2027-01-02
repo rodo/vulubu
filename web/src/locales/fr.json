@@ -704,15 +704,18 @@
     "gotBack": "Je l'ai récupéré",
     "past": "Prêté à {{pseudo}} du {{from}} au {{to}}",
     "deletedAccount": "un compte supprimé",
-    "title": "Livres prêtés",
     "current": "Prêtés en ce moment",
     "returned": "Rendus",
     "empty": "Vous n'avez encore prêté aucun livre. Prêtez-en un depuis sa fiche.",
     "since": "À {{pseudo}} depuis le {{date}}",
-    "fromTo": "À {{pseudo}}, du {{from}} au {{to}}"
+    "fromTo": "À {{pseudo}}, du {{from}} au {{to}}",
+    "screenTitle": "Livres prêtés et empruntés",
+    "tabs": {
+      "borrowed": "Emprunts",
+      "lent": "Prêts"
+    }
   },
   "borrowed": {
-    "title": "Livres empruntés",
     "current": "Empruntés en ce moment",
     "empty": "Aucun ami ne vous a encore prêté de livre.",
     "lentBy": "Prêté par {{pseudo}} depuis le {{date}}",
