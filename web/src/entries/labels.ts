@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
-import type { EntryStatus, WorkType } from './types'
+import { platformLabel, type StreamingPlatform } from '../viewings/platforms'
+import type { EntryStatus, Medium, WorkType } from './types'
 
 /** FIC-3: "to read" for a book, "to watch" otherwise; "read / seen", with the French
  *  agreement ("vu", "vue"): whole labels, never concatenated (docs/pwa.md § 4). */
@@ -30,4 +31,17 @@ export function finishedFilterLabel(t: TFunction, type: WorkType | null): string
   if (type === 'book') return t('status.finished_filter_book')
   if (type === null) return t('status.finished_filter_any')
   return t('status.finished_filter_watch')
+}
+
+/** Issue #139: the medium and the platform of the author's latest viewing ("Streaming · Netflix"). */
+export function seenOnText(
+  entry: { medium?: Medium | '' | null; latest_viewing?: StreamingPlatform | null },
+  t: TFunction,
+): string {
+  return [
+    entry.medium ? t(`media.${entry.medium}`) : null,
+    entry.latest_viewing ? platformLabel(entry.latest_viewing, t('viewings.other')) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }

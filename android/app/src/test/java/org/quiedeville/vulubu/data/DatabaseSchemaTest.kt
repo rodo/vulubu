@@ -280,4 +280,27 @@ class DatabaseSchemaTest {
             db.query("SELECT id FROM work").use { c -> assertTrue(c.moveToFirst()) }
         }
     }
+
+    /** 10 → 11: entry.latest_viewing (issue #139); empty until the next sync. */
+    @Test
+    fun version10MigratesTo11WithoutLatestViewings() {
+        helper.createDatabase("migration-11", 10).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state, synopsis) VALUES ('w', 'film', 'Alien', '[]', '{}', 'none', " +
+                    "'synced', '')"
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, work_id, work_type, status, review, shared_note, quote, " +
+                    "visibility, sync_state) VALUES ('e', 'w', 'film', 'planned', '', '', '', " +
+                    "'private', 'synced')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-11", 11, true).use { db ->
+            db.query("SELECT latest_viewing FROM entry").use { c ->
+                assertTrue(c.moveToFirst())
+                assertTrue(c.isNull(0))
+            }
+        }
+    }
 }

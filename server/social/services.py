@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from accounts.models import Profile
 from catalog.models import Work, WorkType, work_prefetch, work_related
-from entries.models import Viewing
+from entries.models import Viewing, latest_viewing
 
 from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report, ShareLink
 from .visibility import are_friends, blocks_between, friendships_of, visible_entries, visible_viewings
@@ -131,6 +131,11 @@ def following_ids(viewer, among=None) -> set[int]:
     return set(qs.values_list('followed_id', flat=True))
 
 
+def _with_latest_viewing(queryset, viewer):
+    """Issue #139: each entry with its author's latest viewing of the work, if `viewer` may see it."""
+    return queryset.annotate(latest_viewing=latest_viewing(visible_viewings(viewer)))
+
+
 def feed(viewer, work_type=None):
     """SOC-2: what the people I follow shared, newest first."""
     qs = (visible_entries(viewer)
@@ -138,19 +143,21 @@ def feed(viewer, work_type=None):
           .exclude(user=viewer))
     if work_type:
         qs = qs.filter(work_type=work_type)
-    return qs.select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
+    return _with_latest_viewing(qs.select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__')), viewer)
 
 
 def user_entries(viewer, author, work_type=None):
     qs = visible_entries(viewer).filter(user=author)
     if work_type:
         qs = qs.filter(work_type=work_type)
-    return qs.select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
+    return _with_latest_viewing(qs.select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__')), viewer)
 
 
 def work_entries(viewer, work):
     """SOC-3: the entries of a work that I may read (others show their shared note)."""
-    return visible_entries(viewer).filter(work=work).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
+    return _with_latest_viewing(
+        visible_entries(viewer).filter(work=work).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__')),
+        viewer)
 
 
 def work_viewings(viewer, work, limit=WORK_VIEWINGS_LIMIT):
@@ -168,7 +175,9 @@ def work_viewings(viewer, work, limit=WORK_VIEWINGS_LIMIT):
 
 def shared_entry(viewer, entry_id):
     """One entry I may read, as on a list (#34); None when it is hidden from me or does not exist."""
-    return visible_entries(viewer).filter(pk=entry_id).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__')).first()
+    return _with_latest_viewing(
+        visible_entries(viewer).filter(pk=entry_id).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__')),
+        viewer).first()
 
 
 def profile_figures(viewer, profile) -> dict:

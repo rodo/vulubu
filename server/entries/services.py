@@ -13,7 +13,7 @@ from catalog.models import work_prefetch, work_related
 from social import services as social_services
 from social.models import Friendship
 
-from .models import Entry, EntryTag, Loan, Tag, Viewing
+from .models import Entry, EntryTag, Loan, Tag, Viewing, latest_viewing
 
 # Rows written by concurrent transactions may commit out of `updated_at`
 # order: the first page of a sync looks this far back (docs/data-model.md § 6.1).
@@ -142,6 +142,11 @@ def delete_entry(user, entry_id) -> bool:
     return True
 
 
+def _touch_entries(user, work_id):
+    """My entries of the work carry its latest viewing: the next sync brings them again."""
+    Entry.objects.filter(user=user, work_id=work_id, deleted_at__isnull=True).update(updated_at=Now())
+
+
 def put_viewing(user, viewing_id, data) -> tuple[Viewing, bool]:
     """Issue #139: create or replace one of my viewings, idempotent on its id (sent again after a
     lost answer). Someone else's id is `NotYours`."""
@@ -155,15 +160,24 @@ def put_viewing(user, viewing_id, data) -> tuple[Viewing, bool]:
         viewing.work = data['work']
         viewing.work_type = data['work'].type
         viewing.platform = data['platform']
+        previous_work = None if created else viewing.work_id
         viewing.save(force_insert=created)
         viewing.refresh_from_db(fields=['created_at'])
+        _touch_entries(user, viewing.work_id)
+        if previous_work and previous_work != viewing.work_id:
+            _touch_entries(user, previous_work)
     return viewing, created
 
 
 def delete_viewing(user, viewing_id) -> bool:
     """Issue #139: a viewing is deleted for good (nothing syncs it back). False if unknown."""
-    deleted, _rows = Viewing.objects.filter(pk=viewing_id, user=user).delete()
-    return deleted > 0
+    with transaction.atomic():
+        viewing = Viewing.objects.select_for_update().filter(pk=viewing_id, user=user).first()
+        if viewing is None:
+            return False
+        viewing.delete()
+        _touch_entries(user, viewing.work_id)
+    return True
 
 
 def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE, types=None):
@@ -183,6 +197,7 @@ def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE, types=None):
     rows = list(
         entries.order_by('updated_at', 'id')
         .select_related(*work_related('work__'))
-        .prefetch_related('tags', loan_prefetch(), work_prefetch('work__'))[:limit + 1]
+        .prefetch_related('tags', loan_prefetch(), work_prefetch('work__'))
+        .annotate(latest_viewing=latest_viewing(Viewing.objects))[:limit + 1]
     )
     return rows[:limit], len(rows) > limit

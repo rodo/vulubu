@@ -217,6 +217,7 @@ class EntryFormViewModel(
             },
             performanceId = form.performanceId?.takeIf { type == WorkType.SHOW },
             topRank = existing?.topRank,
+            latestViewing = existing?.latestViewing,
             updatedAt = existing?.updatedAt
         )
         viewModelScope.launch {

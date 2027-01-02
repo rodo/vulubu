@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BorrowedLoanEntity::class,
         ViewingEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
     // 2: end date and ratings optional, status "planned" (decisions 15 to 17).
     // 3: top_rank, my order in my top (CLA-3).
@@ -33,6 +33,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // 8: loans of my books (FIC-8, issue #160).
     // 9: books my friends lent me (issue #170).
     // 10: my viewings waiting for the server (issue #139).
+    // 11: entry.latest_viewing, my latest viewing of its work (issue #139).
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -41,7 +42,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
-        AutoMigration(from = 9, to = 10)
+        AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11)
     ]
 )
 @TypeConverters(Converters::class)

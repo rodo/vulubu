@@ -160,4 +160,27 @@ describe('Viewings (issue #139)', () => {
     expect(entryBody.medium).toBe('streaming')
     expect(entryBody).not.toHaveProperty('platform')
   })
+
+  it('shows the medium and my latest viewing on my entry', async () => {
+    serve([
+      makeEntry(
+        { id: 'e-film', status: 'finished', medium: 'streaming', latest_viewing: 'netflix' },
+        film,
+      ),
+    ])
+    renderApp('/entries/e-film')
+    expect(await screen.findByText('Streaming · Netflix')).toBeInTheDocument()
+  })
+
+  it("shows where the author watched it on someone's entry", async () => {
+    serve()
+    const entry = {
+      ...makeEntry({ id: 's-1', status: 'finished', medium: 'streaming' }, film),
+      author: { pseudo: 'ana', avatar_url: null },
+      latest_viewing: 'canal_plus',
+    }
+    server.use(http.get(`${API}/shared-entries/s-1/`, () => HttpResponse.json(entry)))
+    renderApp('/shared/s-1')
+    expect(await screen.findByText('Seen on: Streaming · Canal+')).toBeInTheDocument()
+  })
 })

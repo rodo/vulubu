@@ -56,6 +56,8 @@ data class SharedEntryDto(
     @SerialName("seasons_watched") val seasonsWatched: List<Int>? = null,
     /** Issue #80: the performance seen, one of `work.performances`. */
     @SerialName("performance_id") val performanceId: String? = null,
+    /** Issue #139: the author's latest viewing of the work, if I may see their viewings. */
+    @SerialName("latest_viewing") val latestViewing: String? = null,
     @SerialName("created_at") val createdAt: String
 )
 

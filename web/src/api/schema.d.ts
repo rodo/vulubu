@@ -1193,6 +1193,7 @@ export interface components {
             seasons_watched?: number[] | null;
             /** Format: uuid */
             readonly performance_id: string | null;
+            readonly latest_viewing: (components["schemas"]["StreamingPlatformEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Rank in my top */
             top_rank?: number | null;
             readonly tags: string[];
@@ -1667,6 +1668,7 @@ export interface components {
             seasons_watched?: number[] | null;
             /** Format: uuid */
             readonly performance_id: string | null;
+            readonly latest_viewing: (components["schemas"]["StreamingPlatformEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: date-time */
             created_at: string;
         };

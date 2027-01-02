@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useApiClient } from '../../entries/context'
+import { seenOnText } from '../../entries/labels'
 import { errorMessage } from '../../errors'
 import { fetchSharedEntry } from '../../social/api'
 import { useMe } from '../../auth/useMe'
@@ -36,10 +37,13 @@ export function SharedEntryPage() {
     )
   }
   const { work, author } = entry.data
+  const seenOn = seenOnText(entry.data, t)
   return (
     <section className="shared-page">
       <h1>{t('social.shared.title', { pseudo: author.pseudo, title: work.title })}</h1>
       <SharedEntryCard entry={entry.data} />
+      {/* Issue #139: where the author watched it ("Streaming · Netflix"). */}
+      {seenOn && <p className="hint">{t('viewings.seenOn', { value: seenOn })}</p>}
       {/* Screen 11: the show and the performance seen, no action. */}
       <ShowBlock work={work} seen={entry.data.performance_id} />
       <p className="inline">

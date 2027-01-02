@@ -823,6 +823,7 @@ CREATE INDEX entries_viewing_user_idx ON entries_viewing (user_id, created_at); 
 - Un visionnage dit **où j'ai regardé** un film ou une série : la plateforme, rien d'autre pour l'instant. Il ne dépend pas d'une fiche : on en ajoute depuis la page de l'œuvre, ou depuis le formulaire de la fiche quand le support est *streaming*. Plusieurs par œuvre (un par fois) ; le plus récent compte.
 - Pas de colonne de visibilité : ceux qui voient un visionnage sont ceux que permet la **visibilité par défaut** de son auteur (`accounts_profile.default_visibility`), lue à chaque requête ; la changer change tous ses visionnages. Mêmes règles que les fiches : blocage, compte suspendu et types d'œuvres coupés (issue #146) les cachent.
 - La page de l'œuvre (`works/{id}/viewings/`) donne le dernier visionnage de chacun : le mien, puis ceux de mes amis, puis les autres, du plus récent au plus ancien, 50 au plus.
+- Une fiche porte le **dernier visionnage** de son auteur pour son œuvre (`latest_viewing`, la plateforme ou `null`) : dans `entries/` pour mes fiches, et dans les fiches partagées quand je peux voir les visionnages de l'auteur (sa visibilité par défaut, pas celle de la fiche). Champ calculé par une sous-requête, sans colonne. Ajouter ou supprimer un visionnage avance `updated_at` de mes fiches de l'œuvre : la synchronisation suivante les rapporte.
 - Supprimé pour de bon (`DELETE viewings/{id}/`), sans suppression douce : aucun autre appareil ne le synchronise. Il part avec le compte (cascade) et figure dans l'export.
 - La liste des plateformes est la même sur le serveur (`StreamingPlatform`), dans `:core` et dans la webapp ; ajouter une plateforme, c'est une ligne dans chacune et la migration de la contrainte.
 
@@ -870,7 +871,7 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 | Table Room | Contenu |
 |---|---|
 | `work` | les œuvres de mes fiches (et celles consultées récemment), avec le tronc commun, `people`, un champ `details_json` sérialisé par type, l'état et les URL du visuel, le chemin de sa copie locale (`local_artwork`) et `sync_state` (`pending` pour une œuvre saisie à la main hors ligne) |
-| `entry` | mes fiches, mêmes colonnes que `entries_entry` (sauf `user_id`, `created_at`, `deleted_at`), plus `sync_state` (`synced`, `pending`, `deleting`) et `sync_error` (raison d'un refus du serveur) ; `updated_at` est celui du serveur, nul tant que la fiche n'a jamais été envoyée |
+| `entry` | mes fiches, mêmes colonnes que `entries_entry` (sauf `user_id`, `created_at`, `deleted_at`), plus `latest_viewing` (issue #139, reçu du serveur), plus `sync_state` (`synced`, `pending`, `deleting`) et `sync_error` (raison d'un refus du serveur) ; `updated_at` est celui du serveur, nul tant que la fiche n'a jamais été envoyée |
 | `venue` | les lieux des représentations de mes spectacles, et ceux créés hors ligne (`sync_state` `pending`) |
 | `performance` | les représentations des spectacles de mes fiches, mêmes colonnes que `catalog_show_performance`, plus `sync_state` (`pending` pour une représentation ajoutée hors ligne) |
 | `tag`, `entry_tag` | mes tags ; la clé de `tag` est le libellé en minuscules (unicité sans tenir compte de la casse, comme sur le serveur) |

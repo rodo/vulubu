@@ -309,6 +309,8 @@ data class EntryDto(
     @SerialName("top_rank") val topRank: Int? = null,
     /** Issue #78: the performance of the show I saw. */
     @SerialName("performance_id") val performanceId: String? = null,
+    /** Issue #139: the platform of my latest viewing of the work; read only. */
+    @SerialName("latest_viewing") val latestViewing: String? = null,
     val tags: List<String> = emptyList(),
     /** FIC-8: my loans of this book, the latest first; mine only. */
     val loans: List<LoanDto> = emptyList(),

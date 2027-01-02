@@ -728,6 +728,7 @@
     "delete": "Supprimer",
     "other": "Autre",
     "platform": "Plateforme",
-    "platformHint": "Enregistrer ajoute un visionnage de l'œuvre, visible sur sa page."
+    "platformHint": "Enregistrer ajoute un visionnage de l'œuvre, visible sur sa page.",
+    "seenOn": "Vu sur : {{value}}"
   }
 }

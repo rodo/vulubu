@@ -8,7 +8,7 @@ import { bookshopLinks, isbn13Of } from '../../entries/bookshops'
 import { useEntriesRepository } from '../../entries/context'
 import { BorrowedNote } from '../../entries/BorrowedNote'
 import { LoanSection } from '../../entries/LoanSection'
-import { statusLabel } from '../../entries/labels'
+import { seenOnText, statusLabel } from '../../entries/labels'
 import { bookDetails, seriesDetails, videoDetails, type Entry } from '../../entries/types'
 import { errorMessage } from '../../errors'
 import { ShareWorkButton } from '../../social/ShareWorkButton'
@@ -63,7 +63,10 @@ function EntryDetail({ entry }: { entry: Entry }) {
   const specifics: [string, string][] = []
   if (entry.book_format)
     specifics.push([t('entry.fields.book_format'), t(`bookFormats.${entry.book_format}`)])
-  if (entry.medium) specifics.push([t('entry.fields.medium'), t(`media.${entry.medium}`)])
+  // Issue #139: the medium, then the platform of my latest viewing ("Streaming · Netflix").
+  const seenOn = seenOnText(entry, t)
+  if (seenOn)
+    specifics.push([t(entry.medium ? 'entry.fields.medium' : 'viewings.platform'), seenOn])
   if (entry.language_version) {
     specifics.push([
       t('entry.fields.language_version'),

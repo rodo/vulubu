@@ -10,7 +10,7 @@ performance of its own show, and losing it keeps the entry.
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import F, OuterRef, Q, Subquery
 from django.db.models.functions import Lower, Now
 from django.utils.translation import gettext_lazy as _
 
@@ -277,3 +277,10 @@ class Viewing(models.Model):
 
     def __str__(self):
         return f'{self.work_id} by {self.user_id} on {self.platform}'
+
+
+def latest_viewing(viewings):
+    """Issue #139: the platform of the entry author's latest viewing of its work, among `viewings`
+    (a subquery to annotate entries with: no request per entry)."""
+    return Subquery(viewings.filter(user=OuterRef('user_id'), work=OuterRef('work_id'))
+                    .order_by('-created_at', '-id').values('platform')[:1])

@@ -728,6 +728,7 @@
     "delete": "Delete",
     "other": "Other",
     "platform": "Platform",
-    "platformHint": "Saving adds a viewing of this work, shown on its page."
+    "platformHint": "Saving adds a viewing of this work, shown on its page.",
+    "seenOn": "Seen on: {{value}}"
   }
 }

@@ -54,6 +54,7 @@ fun EntryDto.toEntity() = EntryEntity(
     seasonsWatched = seasonsWatched,
     topRank = topRank,
     performanceId = performanceId,
+    latestViewing = latestViewing,
     updatedAt = updatedAt,
     syncState = SyncState.SYNCED.value
 )
