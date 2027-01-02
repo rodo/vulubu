@@ -11,6 +11,30 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 data class AuthorDto(val pseudo: String, @SerialName("avatar_url") val avatarUrl: String? = null)
 
+/** Issue #139: someone's latest viewing of a work (the work page), mine first. */
+@Serializable
+data class ViewingDto(
+    val id: String,
+    val author: AuthorDto,
+    val platform: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("is_mine") val isMine: Boolean = false,
+    @SerialName("is_friend") val isFriend: Boolean = false
+)
+
+/** Issue #139: body of PUT viewings/{id}/. */
+@Serializable
+data class ViewingWrite(@SerialName("work_id") val workId: String, val platform: String)
+
+/** Issue #139: one of my viewings, as PUT viewings/{id}/ answers it. */
+@Serializable
+data class MyViewingDto(
+    val id: String,
+    @SerialName("work_id") val workId: String,
+    val platform: String,
+    @SerialName("created_at") val createdAt: String
+)
+
 /** Someone's entry as others see it (no tags). */
 @Serializable
 data class SharedEntryDto(

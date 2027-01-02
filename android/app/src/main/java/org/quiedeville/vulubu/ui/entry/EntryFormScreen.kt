@@ -51,6 +51,7 @@ import org.quiedeville.vulubu.core.model.BookFormat
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.LanguageVersion
 import org.quiedeville.vulubu.core.model.Medium
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.ui.common.RatingInput
@@ -230,6 +231,37 @@ fun EntryFormScreen(
                                     }
                                 }, { Text(stringResource(m.label())) })
                             }
+                        }
+                    }
+                    // Issue #139: where I watched it, a new viewing of the work on save.
+                    if (form.medium == Medium.STREAMING) {
+                        Section(stringResource(R.string.form_platform)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StreamingPlatform.entries.forEach { p ->
+                                    FilterChip(
+                                        form.platform == p,
+                                        {
+                                            onEdit {
+                                                it.copy(
+                                                    platform = if (it.platform ==
+                                                        p
+                                                    ) {
+                                                        null
+                                                    } else {
+                                                        p
+                                                    }
+                                                )
+                                            }
+                                        },
+                                        { Text(p.label()) },
+                                        Modifier.testTag("platform-${p.apiValue}")
+                                    )
+                                }
+                            }
+                            Text(
+                                stringResource(R.string.form_platform_help),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                     Section(stringResource(R.string.form_version)) {

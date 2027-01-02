@@ -1,4 +1,5 @@
 import { todayIso } from '../dates'
+import { hasViewings, type StreamingPlatform } from '../viewings/platforms'
 import {
   mediaOf,
   type BookFormat,
@@ -28,6 +29,11 @@ export interface EntryFormValues {
   seasons_watched: number[]
   /** The performance of a show I saw (issue #107); '' for none. */
   performance_id: string
+  /**
+   * Issue #139: with the streaming medium, the platform of a new viewing added on save; not a
+   * field of the entry, so empty each time the form opens. Another medium clears it.
+   */
+  platform: StreamingPlatform | ''
 }
 
 export const LIMITS = { review: 5000, shared_note: 5000, quote: 500 } as const
@@ -49,6 +55,7 @@ export function newEntryValues(visibility: Visibility = 'private'): EntryFormVal
     language_version: '',
     seasons_watched: [],
     performance_id: '',
+    platform: '',
   }
 }
 
@@ -68,6 +75,7 @@ export function valuesOf(entry: Entry): EntryFormValues {
     language_version: entry.language_version || '',
     seasons_watched: [...(entry.seasons_watched ?? [])],
     performance_id: entry.performance_id ?? '',
+    platform: '',
   }
 }
 
@@ -119,4 +127,11 @@ export function toWrite(values: EntryFormValues, work: Work, previous?: Entry): 
       : null
   }
   return body
+}
+
+/** Issue #139: the platform of the viewing to add with this save, if any. */
+export function viewingOf(values: EntryFormValues, work: Work): StreamingPlatform | null {
+  return hasViewings(work.type) && values.medium === 'streaming' && values.platform
+    ? values.platform
+    : null
 }

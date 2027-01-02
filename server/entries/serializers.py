@@ -10,7 +10,9 @@ from catalog.models import DETAILS_RELATED_NAME, Performance, Work, WorkType
 from catalog.serializers import StrictSerializerMixin, WorkSerializer
 from vulubu.images import media_url
 
-from .models import TYPE_FIELDS, BookFormat, Entry, LanguageVersion, Loan, Medium, Status
+from .models import (
+    TYPE_FIELDS, VIEWING_TYPES, BookFormat, Entry, LanguageVersion, Loan, Medium, Status, StreamingPlatform,
+)
 
 MAX_TAGS = 20
 MAX_LOANS = 200
@@ -190,3 +192,29 @@ class EntryWriteSerializer(StrictSerializerMixin, serializers.Serializer):
             raise serializers.ValidationError(errors, code='invalid')
         attrs['work'] = work
         return attrs
+
+
+class ViewingWriteSerializer(StrictSerializerMixin, serializers.Serializer):
+    """Body of PUT viewings/{id}/ (issue #139): a film or a series I watched, and where."""
+
+    work_id = serializers.UUIDField()
+    platform = serializers.ChoiceField(choices=StreamingPlatform.choices)
+
+    def validate(self, attrs):
+        work = Work.objects.filter(pk=attrs['work_id']).first()
+        if work is None:
+            raise serializers.ValidationError({'work_id': [_('Unknown work.')]}, code='unknown_work')
+        if work.type not in VIEWING_TYPES:
+            raise serializers.ValidationError({'work_id': [_('Only a film or a series has viewings.')]},
+                                              code='invalid')
+        attrs['work'] = work
+        return attrs
+
+
+class MyViewingSerializer(serializers.Serializer):
+    """One of my viewings, as PUT viewings/{id}/ answers it."""
+
+    id = serializers.UUIDField()
+    work_id = serializers.UUIDField()
+    platform = serializers.ChoiceField(choices=StreamingPlatform.choices)
+    created_at = serializers.DateTimeField()

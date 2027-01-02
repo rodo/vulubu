@@ -123,6 +123,7 @@ SPECTACULAR_SETTINGS = {
         'BibliographyVisibilityEnum': 'bibliographies.models.BibliographyVisibility',
         'WorkTypeEnum': 'catalog.models.WorkType',
         'EntryStatusEnum': 'entries.models.Status',
+        'StreamingPlatformEnum': 'entries.models.StreamingPlatform',
         'ArtworkStatusEnum': ['pending', 'ok', 'none', 'error'],
     },
 }

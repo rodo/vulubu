@@ -1,11 +1,14 @@
 package org.quiedeville.vulubu.ui.common
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.model.BookFormat
 import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.LanguageVersion
 import org.quiedeville.vulubu.core.model.Medium
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkType
 
@@ -71,6 +74,10 @@ fun Medium.label(): Int = when (this) {
     Medium.STREAMING -> R.string.medium_streaming
     Medium.PHYSICAL -> R.string.medium_physical
 }
+
+/** Issue #139: the brand, or "Other" in the app's language. */
+@Composable
+fun StreamingPlatform.label(): String = brand ?: stringResource(R.string.platform_other)
 
 @StringRes
 fun LanguageVersion.label(): Int = when (this) {

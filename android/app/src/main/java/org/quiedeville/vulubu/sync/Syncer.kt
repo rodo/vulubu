@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.quiedeville.vulubu.core.api.ApiClient
 import org.quiedeville.vulubu.core.api.ManualWorkRequest
+import org.quiedeville.vulubu.core.api.ViewingWrite
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.VulubuJson
 import org.quiedeville.vulubu.core.api.apiError
@@ -24,7 +25,7 @@ import retrofit2.HttpException
 /**
  * One synchronisation (specifications.md § 6.3): push the venues created offline, the manual
  * works (a show with its performances), the performances added offline to a show already on
- * the server, pending entries and deletions, then pull `entries/?since=` and merge (last write
+ * the server, pending entries and deletions, my viewings (issue #139), then pull `entries/?since=` and merge (last write
  * wins). Each step needs what the one before sent: a performance cites a venue, an entry a
  * performance.
  */
@@ -39,6 +40,7 @@ class Syncer(
         pushPerformances()
         pushEntries()
         pushDeletions()
+        pushViewings()
         pull()
         pullBorrowed()
         db.syncMeta().put(SyncMetaEntity(LAST_SYNC, Instant.now().toString()))
@@ -94,6 +96,7 @@ class Syncer(
                 if (created.id != work.id) {
                     // Its performances go with it; the entries that cited one lose it.
                     db.entries().moveToWork(work.id, created.id)
+                    db.viewings().moveToWork(work.id, created.id)
                     db.works().delete(work.id)
                 }
             }
@@ -181,6 +184,30 @@ class Syncer(
             } else {
                 throw HttpException(response)
             }
+        }
+    }
+
+    /**
+     * Issue #139: my viewings added or deleted offline. After its works (a manual film goes
+     * first); once on the server, a viewing leaves Room. One refused for good (its work gone)
+     * is dropped.
+     */
+    private suspend fun pushViewings() {
+        for (viewing in db.viewings().withState(SyncState.PENDING.value)) {
+            if (db.works().get(viewing.workId)?.syncState == SyncState.PENDING.value) continue
+            try {
+                api.putViewing(viewing.id, ViewingWrite(viewing.workId, viewing.platform))
+                // Deleted on the phone while it was on its way: delete it there too.
+                if (db.viewings().get(viewing.id) == null) api.deleteViewing(viewing.id)
+            } catch (e: HttpException) {
+                if (!refusedForGood(e)) throw e
+            }
+            db.viewings().delete(viewing.id)
+        }
+        for (viewing in db.viewings().withState(SyncState.DELETING.value)) {
+            val response = api.deleteViewing(viewing.id)
+            if (!response.isSuccessful && response.code() != 404) throw HttpException(response)
+            db.viewings().delete(viewing.id)
         }
     }
 

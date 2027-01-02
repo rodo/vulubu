@@ -15,6 +15,7 @@ import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.LanguageVersion
 import org.quiedeville.vulubu.core.model.Medium
 import org.quiedeville.vulubu.core.model.Seasons
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
@@ -37,6 +38,11 @@ data class EntryForm(
     val visibility: Visibility = Visibility.PRIVATE,
     val bookFormat: BookFormat? = null,
     val medium: Medium? = null,
+    /**
+     * Issue #139: with the streaming medium, the platform of a new viewing added on save.
+     * Not a field of the entry: empty each time the form opens.
+     */
+    val platform: StreamingPlatform? = null,
     val languageVersion: LanguageVersion? = null,
     val seasons: String = "",
     /** Issue #79: the performance of the show I saw; null for the other types. */
@@ -158,7 +164,15 @@ class EntryFormViewModel(
 
     fun edit(transform: (EntryForm) -> EntryForm) {
         _state.update { state ->
-            val form = transform(state.form)
+            val edited = transform(state.form)
+            // Issue #139: another medium clears the platform.
+            val form = if (edited.medium ==
+                Medium.STREAMING
+            ) {
+                edited
+            } else {
+                edited.copy(platform = null)
+            }
             // A work still to read or watch has no end date.
             state.copy(
                 form = if (form.status ==
@@ -206,7 +220,10 @@ class EntryFormViewModel(
             updatedAt = existing?.updatedAt
         )
         viewModelScope.launch {
-            entries.save(entry, form.tagList())
+            val viewing = form.platform?.takeIf {
+                form.medium == Medium.STREAMING && type in StreamingPlatform.TYPES
+            }
+            entries.save(entry, form.tagList(), viewing)
             _state.update { it.copy(saved = entry.id) }
         }
     }

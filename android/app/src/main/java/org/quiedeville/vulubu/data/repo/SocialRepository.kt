@@ -171,6 +171,9 @@ class SocialRepository(
 
     suspend fun workEntries(workId: String, cursor: String?) = api.workEntries(workId, cursor)
 
+    /** Issue #139: the latest viewing of each person I may see. */
+    suspend fun workViewings(workId: String) = api.workViewings(workId)
+
     suspend fun sharedEntry(id: String) = api.sharedEntry(id)
 
     suspend fun rankings(type: String, period: String, by: String) = api.rankings(type, period, by)

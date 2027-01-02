@@ -6,8 +6,14 @@ import { Described, SelectField as Select } from '../../components/Field'
 import { RatingInput } from '../../components/Ratings'
 import { TagsInput } from '../../components/TagsInput'
 import { formatDate, todayIso } from '../../dates'
-import { useEntriesState } from '../../entries/context'
-import { LIMITS, validate, type EntryFormValues, type FormErrors } from '../../entries/form'
+import { useApiClient, useEntriesState } from '../../entries/context'
+import {
+  LIMITS,
+  validate,
+  viewingOf,
+  type EntryFormValues,
+  type FormErrors,
+} from '../../entries/form'
 import { statusLabel } from '../../entries/labels'
 import { tagsOf } from '../../entries/query'
 import {
@@ -22,6 +28,8 @@ import {
 import { errorMessage } from '../../errors'
 import { orderedPerformances, performanceText, proposedEndDate } from '../../shows/display'
 import { useOnline } from '../../useOnline'
+import { putViewing } from '../../viewings/api'
+import { hasViewings, platformLabel, STREAMING_PLATFORMS } from '../../viewings/platforms'
 
 /** The entry form (FIC-1 to 7), to create or edit an entry. */
 export function EntryForm({
@@ -44,6 +52,8 @@ export function EntryForm({
   const [errors, setErrors] = useState<FormErrors>({})
   const [serverError, setServerError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  const client = useApiClient()
+  const [viewingId] = useState(() => crypto.randomUUID())
   const suggestions = useMemo(() => tagsOf(entries ?? [], i18n.language), [entries, i18n.language])
   const seasonCount = seriesDetails(work)?.season_count ?? null
   const media = mediaOf(work.type)
@@ -54,6 +64,8 @@ export function EntryForm({
       [name]: value,
       // A work still to read or watch has no end date.
       ...(name === 'status' && value === 'planned' ? { finished_on: '' } : {}),
+      // Issue #139: another medium clears the platform.
+      ...(name === 'medium' && value !== 'streaming' ? { platform: '' } : {}),
     }))
     setErrors((current) => ({ ...current, [name]: undefined }))
   }
@@ -66,6 +78,9 @@ export function EntryForm({
     if (Object.keys(found).length) return
     setBusy(true)
     try {
+      // Issue #139: the viewing first; its id is kept, so trying again does not add a second one.
+      const platform = viewingOf(values, work)
+      if (platform) await putViewing(client, viewingId, work.id, platform)
       await onSubmit(values)
     } catch (caught) {
       setServerError(caught)
@@ -138,6 +153,20 @@ export function EntryForm({
             ]}
             error={message('medium')}
           />
+          {values.medium === 'streaming' && hasViewings(work.type) && (
+            <Select
+              label={t('viewings.platform')}
+              hint={t('viewings.platformHint')}
+              value={values.platform}
+              onChange={(value) => set('platform', value as EntryFormValues['platform'])}
+              options={[
+                ['', t('entry.form.notSet')],
+                ...STREAMING_PLATFORMS.map(
+                  (p) => [p, platformLabel(p, t('viewings.other'))] as [string, string],
+                ),
+              ]}
+            />
+          )}
           <Select
             label={t('entry.fields.language_version')}
             value={values.language_version}

@@ -39,6 +39,31 @@ class Medium(models.TextChoices):
     PHYSICAL = 'physical', _('DVD or Blu-ray')
 
 
+class StreamingPlatform(models.TextChoices):
+    """Issue #139: where a film or a series was watched. Brand names are not translated.
+
+    Adding a platform is one line here, in `StreamingPlatform` of the Android `:core` module
+    and in the web app (`web/src/viewings/platforms.ts`), plus a migration of
+    `entries_viewing_platform_valid`.
+    """
+
+    NETFLIX = 'netflix', 'Netflix'
+    PRIME_VIDEO = 'prime_video', 'Prime Video'
+    DISNEY_PLUS = 'disney_plus', 'Disney+'
+    APPLE_TV = 'apple_tv', 'Apple TV+'
+    CANAL_PLUS = 'canal_plus', 'Canal+'
+    MAX = 'max', 'Max'
+    PARAMOUNT_PLUS = 'paramount_plus', 'Paramount+'
+    ARTE = 'arte', 'arte.tv'
+    FRANCE_TV = 'france_tv', 'france.tv'
+    MUBI = 'mubi', 'MUBI'
+    OTHER = 'other', _('other')
+
+
+# Issue #139: the work types a viewing exists for.
+VIEWING_TYPES = [WorkType.FILM, WorkType.SERIES]
+
+
 class LanguageVersion(models.TextChoices):
     VO = 'vo', _('original version')
     VF = 'vf', _('dubbed')
@@ -217,3 +242,38 @@ class Loan(models.Model):
 
     def __str__(self):
         return f'{self.entry_id} → {self.borrower_id} ({self.lent_on})'
+
+
+class Viewing(models.Model):
+    """Issue #139: I watched a film or a series on a streaming platform (docs/data-model.md § 6.4).
+
+    Apart from the entries: a viewing needs no entry, and the same work may have several; the
+    latest counts. Those who see it follow my default visibility, read at each request (no
+    column). The composite foreign key `(work_id, work_type) → catalog_work (id, type)` is added
+    by `RunSQL` in the migration.
+    """
+
+    id = models.UUIDField(primary_key=True)  # chosen by the app (UUID v7), to add one offline
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='viewings',
+                             db_index=False)
+    work = models.ForeignKey(Work, on_delete=models.RESTRICT, related_name='viewings', db_index=False)
+    work_type = models.TextField(choices=WorkType.choices)
+    platform = models.TextField(_('platform'), choices=StreamingPlatform.choices)
+    created_at = models.DateTimeField(db_default=Now())
+
+    class Meta:
+        verbose_name = _('viewing')
+        verbose_name_plural = _('viewings')
+        constraints = [
+            models.CheckConstraint(condition=Q(work_type__in=VIEWING_TYPES), name='entries_viewing_type'),
+            models.CheckConstraint(condition=Q(platform__in=StreamingPlatform.values),
+                                   name='entries_viewing_platform_valid'),
+        ]
+        indexes = [
+            # The latest viewing of each user for a work (the work page).
+            models.Index(fields=['work', 'user', '-created_at'], name='entries_viewing_work_idx'),
+            models.Index(fields=['user', 'created_at'], name='entries_viewing_user_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.work_id} by {self.user_id} on {self.platform}'

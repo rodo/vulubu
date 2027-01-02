@@ -239,3 +239,26 @@ interface BorrowedLoanDao {
     )
     fun observeBorrowedBooks(): Flow<List<BorrowedBook>>
 }
+
+/** Issue #139: my viewings waiting for the server. */
+@Dao
+interface ViewingDao {
+    @Upsert
+    suspend fun upsert(viewing: ViewingEntity)
+
+    @Query("SELECT * FROM viewing WHERE sync_state = :state ORDER BY created_at, id")
+    suspend fun withState(state: String): List<ViewingEntity>
+
+    @Query("SELECT * FROM viewing WHERE id = :id")
+    suspend fun get(id: String): ViewingEntity?
+
+    @Query("SELECT * FROM viewing WHERE work_id = :workId ORDER BY created_at DESC, id DESC")
+    fun observeOfWork(workId: String): Flow<List<ViewingEntity>>
+
+    @Query("DELETE FROM viewing WHERE id = :id")
+    suspend fun delete(id: String)
+
+    /** A manual work the server replaced with its own (pushWorks). */
+    @Query("UPDATE viewing SET work_id = :newId WHERE work_id = :oldId")
+    suspend fun moveToWork(oldId: String, newId: String)
+}

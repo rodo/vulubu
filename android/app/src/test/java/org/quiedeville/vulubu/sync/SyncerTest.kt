@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.local.PerformanceEntity
@@ -349,5 +350,41 @@ class SyncerTest {
         db.performances().deleteSyncedExcept(showId, emptyList())
         assertNull(db.performances().get("p0"))
         assertEquals("pending", db.performances().get("mine")!!.syncState)
+    }
+
+    /** Issue #139: a viewing added offline is sent, then leaves Room; a deletion follows it. */
+    @Test
+    fun pushesViewingsThenForgetsThem() = runTest {
+        db.works().upsert(api.addWork(workId, type = "film", title = "Alien").toEntity())
+        repo.addViewing(workId, StreamingPlatform.MUBI)
+        val id = db.viewings().withState("pending").single().id
+        syncer.sync()
+        assertEquals("mubi", api.viewings.getValue(id).platform)
+        assertNull(db.viewings().get(id))
+        repo.deleteViewing(id, workId)
+        assertEquals("deleting", db.viewings().get(id)!!.syncState)
+        syncer.sync()
+        assertTrue(api.viewings.isEmpty())
+        assertNull(db.viewings().get(id))
+    }
+
+    /** Issue #139: one deleted before it was sent never reaches the server. */
+    @Test
+    fun aViewingDeletedBeforeTheSyncIsNeverSent() = runTest {
+        repo.addViewing(workId, StreamingPlatform.NETFLIX)
+        val id = db.viewings().withState("pending").single().id
+        repo.deleteViewing(id, workId)
+        syncer.sync()
+        assertTrue(api.calls.none { it.startsWith("putViewing") || it.startsWith("deleteViewing") })
+    }
+
+    /** Issue #139: refused for good (a book), it is dropped rather than sent again and again. */
+    @Test
+    fun aRefusedViewingIsDropped() = runTest {
+        localWork()
+        repo.addViewing(workId, StreamingPlatform.NETFLIX)
+        syncer.sync()
+        assertTrue(api.viewings.isEmpty())
+        assertTrue(db.viewings().withState("pending").isEmpty())
     }
 }

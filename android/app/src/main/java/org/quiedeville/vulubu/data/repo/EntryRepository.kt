@@ -1,12 +1,14 @@
 package org.quiedeville.vulubu.data.repo
 
 import androidx.room.withTransaction
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.quiedeville.vulubu.core.api.WorkDto
 import org.quiedeville.vulubu.core.model.EntryStatus
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Uuid7
 import org.quiedeville.vulubu.data.local.BorrowedBook
@@ -17,6 +19,7 @@ import org.quiedeville.vulubu.data.local.LentBook
 import org.quiedeville.vulubu.data.local.LoanEntity
 import org.quiedeville.vulubu.data.local.MyEntry
 import org.quiedeville.vulubu.data.local.PerformanceWithVenue
+import org.quiedeville.vulubu.data.local.ViewingEntity
 import org.quiedeville.vulubu.data.local.VulubuDatabase
 import org.quiedeville.vulubu.data.local.WorkEntity
 
@@ -46,13 +49,50 @@ class EntryRepository(private val db: VulubuDatabase, private val requestSync: (
 
     fun newId(): String = Uuid7.next().toString()
 
-    suspend fun save(entry: EntryEntity, tags: List<String>) {
+    /** [viewing]: issue #139, the platform chosen in the form adds a viewing of the work. */
+    suspend fun save(entry: EntryEntity, tags: List<String>, viewing: StreamingPlatform? = null) {
         db.withTransaction {
             db.entries().upsert(entry.copy(syncState = SyncState.PENDING.value, syncError = null))
             db.tags().setTags(entry.id, tags)
+            if (viewing != null) db.viewings().upsert(newViewing(entry.workId, viewing))
         }
         requestSync()
     }
+
+    /** Issue #139: I watched this film or series on [platform]; sent by the next sync. */
+    suspend fun addViewing(workId: String, platform: StreamingPlatform) {
+        db.viewings().upsert(newViewing(workId, platform))
+        requestSync()
+    }
+
+    /** Issue #139: one not sent yet just goes; one on the server waits for the sync to delete it. */
+    suspend fun deleteViewing(id: String, workId: String) {
+        db.withTransaction {
+            val local = db.viewings().get(id)
+            if (local?.syncState == SyncState.PENDING.value) {
+                db.viewings().delete(id)
+            } else {
+                val createdAt = local?.createdAt ?: Instant.now().toString()
+                db.viewings().upsert(
+                    ViewingEntity(
+                        id,
+                        workId,
+                        local?.platform.orEmpty(),
+                        createdAt,
+                        SyncState.DELETING.value
+                    )
+                )
+            }
+        }
+        requestSync()
+    }
+
+    /** Issue #139: my viewings of a work waiting for the server, the latest first. */
+    fun observeViewings(workId: String): Flow<List<ViewingEntity>> =
+        db.viewings().observeOfWork(workId)
+
+    private fun newViewing(workId: String, platform: StreamingPlatform) =
+        ViewingEntity(newId(), workId, platform.apiValue, Instant.now().toString())
 
     /** Copies a work seen on the server into Room, so that an entry form can open on it (SOC-10). */
     suspend fun ensureWork(work: WorkDto) {

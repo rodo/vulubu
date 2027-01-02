@@ -13,7 +13,7 @@ from catalog.models import work_prefetch, work_related
 from social import services as social_services
 from social.models import Friendship
 
-from .models import Entry, EntryTag, Loan, Tag
+from .models import Entry, EntryTag, Loan, Tag, Viewing
 
 # Rows written by concurrent transactions may commit out of `updated_at`
 # order: the first page of a sync looks this far back (docs/data-model.md § 6.1).
@@ -140,6 +140,30 @@ def delete_entry(user, entry_id) -> bool:
         entry.updated_at = Now()
         entry.save(update_fields=['deleted_at', 'updated_at'])
     return True
+
+
+def put_viewing(user, viewing_id, data) -> tuple[Viewing, bool]:
+    """Issue #139: create or replace one of my viewings, idempotent on its id (sent again after a
+    lost answer). Someone else's id is `NotYours`."""
+    with transaction.atomic():
+        viewing = Viewing.objects.select_for_update().filter(pk=viewing_id).first()
+        if viewing is not None and viewing.user_id != user.pk:
+            raise NotYours()
+        created = viewing is None
+        if created:
+            viewing = Viewing(id=viewing_id, user=user)
+        viewing.work = data['work']
+        viewing.work_type = data['work'].type
+        viewing.platform = data['platform']
+        viewing.save(force_insert=created)
+        viewing.refresh_from_db(fields=['created_at'])
+    return viewing, created
+
+
+def delete_viewing(user, viewing_id) -> bool:
+    """Issue #139: a viewing is deleted for good (nothing syncs it back). False if unknown."""
+    deleted, _rows = Viewing.objects.filter(pk=viewing_id, user=user).delete()
+    return deleted > 0
 
 
 def sync_page(user, since=None, after=None, limit=SYNC_PAGE_SIZE, types=None):

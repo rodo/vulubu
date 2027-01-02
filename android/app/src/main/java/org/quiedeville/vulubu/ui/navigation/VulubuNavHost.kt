@@ -417,8 +417,9 @@ private fun AppNavHost(
             )
         ) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
-            val vm = viewModel { WorkViewModel(container.social, id) }
+            val vm = viewModel { WorkViewModel(container.social, id, container.entries) }
             val work by vm.work.collectAsState()
+            val viewings by vm.viewings.collectAsState()
             val error by vm.error.collectAsState()
             val reviews by vm.pager.state.collectAsState()
             // Issue #39: the publisher or collection completed on the next screen.
@@ -449,7 +450,10 @@ private fun AppNavHost(
                 onCompleteBook = { navController.navigate(Routes.bookDetails(id)) },
                 onReportInfo = { navController.navigate(Routes.reportWork(id)) },
                 onCompleteShow = { navController.navigate(Routes.showDetails(id)) },
-                onAddPerformance = { navController.navigate(Routes.addPerformance(id)) }
+                onAddPerformance = { navController.navigate(Routes.addPerformance(id)) },
+                viewings = viewings,
+                onAddViewing = vm::addViewing,
+                onDeleteViewing = vm::deleteViewing
             )
         }
         composable(

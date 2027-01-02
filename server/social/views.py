@@ -22,7 +22,7 @@ from . import rankings, services, sharing
 from .models import Block, Follow
 from .serializers import (
     FriendRequestSerializer, FriendSerializer, PublicProfileSerializer, RankingRowSerializer, RecommendationSerializer, RecommendSerializer,
-    ReportSerializer, SharedEntrySerializer, UserSummarySerializer,
+    ReportSerializer, SharedEntrySerializer, UserSummarySerializer, ViewingSerializer,
 )
 
 TYPE_PARAM = OpenApiParameter('type', str, enum=WorkType.values, description='only this type of work')
@@ -103,6 +103,19 @@ class WorkEntriesView(APIView):
         if not knows(request, work.type):
             raise NotFound()
         return entry_page(request, services.work_entries(request.user, work))
+
+
+class WorkViewingsView(APIView):
+    """Issue #139: GET works/{id}/viewings/ — the latest viewing of each person I may see, mine
+    first, then my friends', then the others' (50 at most)."""
+
+    @extend_schema(responses=ViewingSerializer(many=True))
+    def get(self, request, pk):
+        work = get_object_or_404(Work, pk=pk)
+        if not knows(request, work.type):
+            raise NotFound()
+        viewings = services.work_viewings(request.user, work)
+        return Response(ViewingSerializer(viewings, many=True, context={'viewer': request.user}).data)
 
 
 class SharedEntryView(APIView):
