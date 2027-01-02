@@ -13,7 +13,7 @@ from catalog.models import work_prefetch, work_related
 from vulubu.client import knows, known_types
 
 from . import services
-from .models import Entry
+from .models import Entry, Viewing, latest_viewing
 from .serializers import (
     BorrowedLoanSerializer, EntrySerializer, EntryWriteSerializer, MyViewingSerializer, ViewingWriteSerializer,
 )
@@ -73,7 +73,8 @@ class EntryDetailView(APIView):
     def _mine(self, request, pk):
         entry = (Entry.objects.filter(pk=pk, user=request.user)
                  .select_related(*work_related('work__'))
-                 .prefetch_related('tags', services.loan_prefetch(), work_prefetch('work__')).first())
+                 .prefetch_related('tags', services.loan_prefetch(), work_prefetch('work__'))
+                 .annotate(latest_viewing=latest_viewing(Viewing.objects)).first())
         if entry is None or not knows(request, entry.work_type):
             raise NotFound()
         return entry

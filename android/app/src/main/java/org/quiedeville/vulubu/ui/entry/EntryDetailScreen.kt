@@ -51,6 +51,7 @@ import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.LanguageVersion
 import org.quiedeville.vulubu.core.model.Medium
 import org.quiedeville.vulubu.core.model.Seasons
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkDetails
 import org.quiedeville.vulubu.core.model.WorkType
@@ -90,7 +91,9 @@ fun EntryDetailScreen(
     loadFriends: (suspend () -> List<FriendDto>)? = null,
     onLend: ((FriendDto) -> Unit)? = null,
     onGetBack: (() -> Unit)? = null,
-    borrowed: BorrowedLoanEntity? = null
+    borrowed: BorrowedLoanEntity? = null,
+    /** Issue #139: the platform of my latest viewing of the work not sent yet. */
+    pendingViewing: String? = null
 ) {
     var confirm by remember { mutableStateOf(false) }
     var lending by remember { mutableStateOf(false) }
@@ -265,6 +268,10 @@ fun EntryDetailScreen(
             val facts = buildList {
                 fromApi<BookFormat>(entry.bookFormat)?.let { add(stringResource(it.label())) }
                 fromApi<Medium>(entry.medium)?.let { add(stringResource(it.label())) }
+                // Issue #139: where I watched it, my pending viewing first.
+                fromApi<StreamingPlatform>(pendingViewing ?: entry.latestViewing)?.let {
+                    add(it.label())
+                }
                 fromApi<LanguageVersion>(entry.languageVersion)?.let {
                     add(stringResource(it.label()))
                 }

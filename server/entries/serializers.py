@@ -87,13 +87,16 @@ class EntrySerializer(serializers.ModelSerializer):
     loans = serializers.SerializerMethodField()
     deleted = serializers.SerializerMethodField()
     performance_id = serializers.UUIDField(read_only=True, allow_null=True)
+    # Issue #139: the platform of my latest viewing of the work (annotated), null without one.
+    latest_viewing = serializers.ChoiceField(choices=StreamingPlatform.choices, read_only=True, allow_null=True,
+                                             default=None)
 
     class Meta:
         model = Entry
         fields = [
             'id', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
             'review', 'shared_note', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
-            'performance_id', 'top_rank', 'tags', 'loans', 'created_at', 'updated_at', 'deleted', 'deleted_at',
+            'performance_id', 'latest_viewing', 'top_rank', 'tags', 'loans', 'created_at', 'updated_at', 'deleted', 'deleted_at',
         ]
 
     def get_tags(self, entry) -> list[str]:

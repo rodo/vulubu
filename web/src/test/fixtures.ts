@@ -51,6 +51,7 @@ export function makeEntry(patch: Partial<Entry> = {}, work: Work = makeWork()): 
     language_version: null,
     seasons_watched: null,
     performance_id: null,
+    latest_viewing: null,
     top_rank: null,
     tags: [],
     loans: [],

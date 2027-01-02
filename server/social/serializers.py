@@ -25,13 +25,16 @@ class SharedEntrySerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
     work = WorkSerializer(read_only=True)
     performance_id = serializers.UUIDField(read_only=True, allow_null=True)
+    # Issue #139: the author's latest viewing of the work, if I may see their viewings (annotated).
+    latest_viewing = serializers.ChoiceField(choices=StreamingPlatform.choices, read_only=True, allow_null=True,
+                                             default=None)
 
     class Meta:
         model = Entry
         fields = [
             'id', 'author', 'work', 'work_type', 'finished_on', 'status', 'rating_objective', 'rating_personal',
             'shared_note', 'quote', 'visibility', 'book_format', 'medium', 'language_version', 'seasons_watched',
-            'performance_id', 'created_at',
+            'performance_id', 'latest_viewing', 'created_at',
         ]
 
     @extend_schema_field(AuthorSerializer)

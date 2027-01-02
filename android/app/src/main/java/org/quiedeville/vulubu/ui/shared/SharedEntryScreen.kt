@@ -44,6 +44,7 @@ import org.quiedeville.vulubu.core.model.EntryStatus
 import org.quiedeville.vulubu.core.model.LanguageVersion
 import org.quiedeville.vulubu.core.model.Medium
 import org.quiedeville.vulubu.core.model.Seasons
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
@@ -235,6 +236,8 @@ private fun SharedEntryBody(
     val facts = buildList {
         fromApi<BookFormat>(entry.bookFormat)?.let { add(stringResource(it.label())) }
         fromApi<Medium>(entry.medium)?.let { add(stringResource(it.label())) }
+        // Issue #139: where the author watched it.
+        fromApi<StreamingPlatform>(entry.latestViewing)?.let { add(it.label()) }
         fromApi<LanguageVersion>(entry.languageVersion)?.let { add(stringResource(it.label())) }
         entry.seasonsWatched?.takeIf { it.isNotEmpty() }?.let {
             add(stringResource(R.string.detail_seasons, Seasons.format(it)))

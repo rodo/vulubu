@@ -133,6 +133,8 @@ data class EntryEntity(
     @ColumnInfo(name = "top_rank") val topRank: Int? = null,
     /** Issue #78: the performance of the show I saw; null for the other types. */
     @ColumnInfo(name = "performance_id") val performanceId: String? = null,
+    /** Issue #139: the platform of my latest viewing of the work, from the server; never sent. */
+    @ColumnInfo(name = "latest_viewing") val latestViewing: String? = null,
     /** Server `updated_at` of the last version known; null until first pushed. */
     @ColumnInfo(name = "updated_at") val updatedAt: String? = null,
     @ColumnInfo(name = "sync_state") val syncState: String = "pending",

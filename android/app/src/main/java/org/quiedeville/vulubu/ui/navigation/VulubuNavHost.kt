@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.AppContainer
 import org.quiedeville.vulubu.BuildConfig
 import org.quiedeville.vulubu.R
+import org.quiedeville.vulubu.core.model.SyncState
 import org.quiedeville.vulubu.core.model.Visibility
 import org.quiedeville.vulubu.core.model.WorkType
 import org.quiedeville.vulubu.core.model.fromApi
@@ -888,6 +889,14 @@ private fun AppNavHost(
                 shownWork?.let(container.entries::observeBorrowed)
                     ?: kotlinx.coroutines.flow.flowOf(null)
             }.collectAsState(initial = null)
+            // Issue #139: a viewing added on this phone shows before the sync.
+            val pendingViewing by remember(shownWork) {
+                shownWork?.let(container.entries::observeViewings)
+                    ?.map { rows ->
+                        rows.firstOrNull { it.syncState == SyncState.PENDING.value }?.platform
+                    }
+                    ?: kotlinx.coroutines.flow.flowOf(null)
+            }.collectAsState(initial = null)
             // The work as the server has it now (completed since it was saved); Room updates the
             // screen. Offline, the local copy stays.
             val workId = item?.work?.id
@@ -942,7 +951,8 @@ private fun AppNavHost(
                     scope.launch { container.entries.lend(id, friend.pseudo, friend.avatarUrl) }
                 },
                 onGetBack = { scope.launch { container.entries.getBack(id) } },
-                borrowed = borrowed
+                borrowed = borrowed,
+                pendingViewing = pendingViewing
             )
         }
         // Issue #170: the books my friends lent me, current then returned.

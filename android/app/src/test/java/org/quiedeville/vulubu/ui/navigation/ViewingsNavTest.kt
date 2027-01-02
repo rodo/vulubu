@@ -21,6 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.quiedeville.vulubu.core.api.AuthorDto
 import org.quiedeville.vulubu.core.api.ViewingDto
+import org.quiedeville.vulubu.core.model.StreamingPlatform
+import org.quiedeville.vulubu.data.local.EntryEntity
 import org.quiedeville.vulubu.data.repo.toEntity
 import org.quiedeville.vulubu.testing.TestEnv
 import org.quiedeville.vulubu.ui.add.BarcodeScanner
@@ -111,5 +113,40 @@ class ViewingsNavTest {
         composeRule.waitUntil(5_000) { viewings("pending").size == 1 }
         val viewing = viewings("pending").single()
         assertEquals(alien to "arte", viewing.workId to viewing.platform)
+    }
+
+    /** Issue #139: my entry shows the medium and my latest viewing, the pending one first. */
+    @Test
+    fun myEntryShowsMyLatestViewing() {
+        start()
+        runBlocking {
+            env.db.works().upsert(env.api.works.getValue(alien).toEntity())
+            env.db.entries().upsert(
+                EntryEntity(
+                    id = "e1",
+                    workId = alien,
+                    workType = "film",
+                    status = "finished",
+                    medium = "streaming",
+                    latestViewing = "netflix",
+                    syncState = "synced"
+                )
+            )
+        }
+        composeRule.runOnIdle { navController.navigate(Routes.entry("e1")) }
+        waitForText("Streaming · Netflix")
+        runBlocking { env.container.entries.addViewing(alien, StreamingPlatform.ARTE) }
+        waitForText("Streaming · arte.tv")
+    }
+
+    /** Issue #139: someone's entry shows where they watched it. */
+    @Test
+    fun aSharedEntryShowsTheAuthorsLatestViewing() {
+        start()
+        val entry = env.api.sharedEntry("s1", "alice", alien)
+        env.api.shared[env.api.shared.indexOf(entry)] =
+            entry.copy(medium = "streaming", latestViewing = "canal_plus")
+        composeRule.runOnIdle { navController.navigate(Routes.sharedEntry("s1")) }
+        waitForText("Streaming · Canal+")
     }
 }

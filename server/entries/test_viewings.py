@@ -10,7 +10,7 @@ from accounts.services import delete_account
 from social.models import Block, Friendship
 from vulubu.testing import VulubuTestCase, make_user
 
-from .models import Viewing
+from .models import Entry, Viewing
 from .tests import make_work
 
 
@@ -156,3 +156,54 @@ class WorkViewingsTests(VulubuTestCase):
 
     def test_unknown_work_is_not_found(self):
         self.assertEqual(self.client.get(reverse('v1:work-viewings', args=[uuid.uuid4()])).status_code, 404)
+
+
+class LatestViewingOnEntriesTests(VulubuTestCase):
+    """Issue #139: an entry carries its author's latest viewing of the work (`latest_viewing`)."""
+
+    def setUp(self):
+        super().setUp()
+        self.me = make_user('me@example.org', pseudo='Moi')
+        self.client.force_authenticate(self.me)
+        self.film = make_work('film', 'Alien')
+        self.entry = Entry.objects.create(id=uuid.uuid4(), user=self.me, work=self.film, work_type='film',
+                                          status='finished', medium='streaming', visibility='public')
+
+    def test_my_entry_carries_my_latest_viewing(self):
+        detail = reverse('v1:entry-detail', args=[self.entry.pk])
+        self.assertIsNone(self.client.get(detail).json()['latest_viewing'])
+        make_viewing(self.me, self.film, 'netflix', days_ago=5)
+        make_viewing(self.me, self.film, 'arte', days_ago=1)
+        make_viewing(make_user('ana@example.org'), self.film, 'max')
+        self.assertEqual(self.client.get(detail).json()['latest_viewing'], 'arte')
+        rows = self.client.get(reverse('v1:entry-list')).json()['results']
+        self.assertEqual([r['latest_viewing'] for r in rows], ['arte'])
+
+    def test_a_viewing_brings_my_entries_back_in_the_sync(self):
+        Entry.objects.filter(pk=self.entry.pk).update(updated_at=timezone.now() - timedelta(hours=1))
+        cursor = (timezone.now() - timedelta(minutes=30)).isoformat()
+        since = lambda: self.client.get(reverse('v1:entry-list'), {'since': cursor}).json()['results']  # noqa: E731
+        self.assertEqual(since(), [])
+        viewing_id = uuid.uuid4()
+        self.client.put(viewing_url(viewing_id), {'work_id': str(self.film.pk), 'platform': 'mubi'}, format='json')
+        self.assertEqual([r['latest_viewing'] for r in since()], ['mubi'])
+        Entry.objects.filter(pk=self.entry.pk).update(updated_at=timezone.now() - timedelta(hours=1))
+        self.client.delete(viewing_url(viewing_id))
+        self.assertEqual([r['latest_viewing'] for r in since()], [None])
+
+    def test_a_shared_entry_shows_it_when_the_authors_viewings_are_visible(self):
+        ana = make_user('ana@example.org', pseudo='Ana')
+        theirs = Entry.objects.create(id=uuid.uuid4(), user=ana, work=self.film, work_type='film',
+                                      status='finished', medium='streaming', visibility='public')
+        make_viewing(ana, self.film, 'canal_plus')
+        make_viewing(self.me, self.film, 'netflix')  # mine is not theirs
+        shared = lambda: self.client.get(reverse('v1:shared-entry', args=[theirs.pk])).json()  # noqa: E731
+        set_visibility(ana, 'public')
+        self.assertEqual(shared()['latest_viewing'], 'canal_plus')
+        rows = self.client.get(reverse('v1:work-entries', args=[self.film.pk])).json()['results']
+        self.assertEqual({r['author']['pseudo']: r['latest_viewing'] for r in rows}, {'Ana': 'canal_plus', 'Moi': 'netflix'})
+        # The entry is public, but her viewings follow her default visibility.
+        set_visibility(ana, 'friends')
+        self.assertIsNone(shared()['latest_viewing'])
+        Friendship.objects.create(**Friendship.pair(self.me, ana))
+        self.assertEqual(shared()['latest_viewing'], 'canal_plus')

@@ -28,6 +28,7 @@ function shared(patch: Partial<SharedEntry> = {}, work: Work = makeWork()): Shar
     language_version: null,
     seasons_watched: null,
     performance_id: null,
+    latest_viewing: null,
     created_at: '2026-12-20T10:00:00Z',
     ...patch,
   }
