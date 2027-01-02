@@ -178,8 +178,7 @@ fun ProfileScreen(
     onFriends: () -> Unit = {},
     onFriendRequests: () -> Unit = {},
     onWorkTypes: (List<WorkType>) -> Unit = {},
-    onLentBooks: () -> Unit = {},
-    onBorrowedBooks: () -> Unit = {},
+    onLoans: () -> Unit = {},
     typesOrder: List<WorkType> = WorkType.entries.toList(),
     onWorkTypesOrder: (List<WorkType>) -> Unit = {}
 ) {
@@ -265,20 +264,13 @@ fun ProfileScreen(
                 ) {
                     Text(stringResource(R.string.stats_title))
                 }
-                // FIC-8, screen 18: only books are lent.
+                // FIC-8, issue #170, screen 18: only books are lent; borrowed and lent in one.
                 if (WorkType.BOOK in LocalMyTypes.current) {
                     OutlinedButton(
-                        onClick = onLentBooks,
-                        modifier = Modifier.padding(horizontal = 16.dp).testTag("my-lent-books")
+                        onClick = onLoans,
+                        modifier = Modifier.padding(horizontal = 16.dp).testTag("my-loans")
                     ) {
-                        Text(stringResource(R.string.loans_title))
-                    }
-                    // Issue #170: the books my friends lent me.
-                    OutlinedButton(
-                        onClick = onBorrowedBooks,
-                        modifier = Modifier.padding(horizontal = 16.dp).testTag("my-borrowed-books")
-                    ) {
-                        Text(stringResource(R.string.borrowed_title))
+                        Text(stringResource(R.string.loans_screen_title))
                     }
                 }
                 TextButton(

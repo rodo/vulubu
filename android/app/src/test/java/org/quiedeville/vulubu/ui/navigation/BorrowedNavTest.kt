@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -85,7 +86,7 @@ class BorrowedNavTest {
 
     @Test
     fun theListOpensMyEntryAndAddsABookIHaveNot() {
-        open(Routes.BORROWED_BOOKS)
+        open(Routes.LOANS)
         composeRule.waitUntilAtLeastOneExists(hasTestTag("borrowed-l1"), 5_000)
         composeRule.onNodeWithText("Borrowed now").assertIsDisplayed()
         composeRule.onNodeWithText("From a deleted account", substring = true).assertIsDisplayed()
@@ -101,13 +102,26 @@ class BorrowedNavTest {
 
     @Test
     fun aBookWithoutEntryOpensItsWork() {
-        open(Routes.BORROWED_BOOKS, withEntry = false)
+        open(Routes.LOANS, withEntry = false)
         composeRule.waitUntilAtLeastOneExists(hasTestTag("borrowed-l1"), 5_000)
         composeRule.onNodeWithTag("borrowed-l1").performClick()
         composeRule.waitUntil(5_000) {
             navController.currentBackStackEntry?.destination?.route == Routes.WORK
         }
         assertEquals(dune, navController.currentBackStackEntry?.arguments?.getString("id"))
+    }
+
+    /** One profile button opens my loans on the "Borrowed" tab; the "Lent" tab is next to it. */
+    @Test
+    fun theProfileOpensTheLoansOnTheBorrowedTab() {
+        open(Routes.PROFILE)
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("my-loans"), 5_000)
+        composeRule.onNodeWithTag("my-loans").performScrollTo().performClick()
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("borrowed-l1"), 5_000)
+        composeRule.onNodeWithText("Lent and borrowed books").assertIsDisplayed()
+        composeRule.onNodeWithTag("loans-tab-lent").performClick()
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("loans-empty"), 5_000)
+        composeRule.onNodeWithTag("borrowed-l1").assertDoesNotExist()
     }
 
     private suspend fun countOf(workId: String) =

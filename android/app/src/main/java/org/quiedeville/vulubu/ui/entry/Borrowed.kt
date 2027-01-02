@@ -12,16 +12,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,52 +53,35 @@ fun BorrowedNote(loan: BorrowedLoanEntity) {
 }
 
 /**
- * From my profile: the books lent to me now, then those returned, as the last sync found them.
- * A tap opens my entry of the book, or its work page; without an entry, "To read" adds it.
+ * The "Borrowed" tab of my loans: the books lent to me now, then those returned, as the last sync
+ * found them. A tap opens my entry of the book, or its work page; without an entry, "To read"
+ * adds it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BorrowedBooksScreen(
+fun BorrowedBooksList(
     items: List<BorrowedBook>,
     onOpenEntry: (entryId: String) -> Unit,
     onOpenWork: (workId: String) -> Unit,
-    onAdd: (workId: String) -> Unit,
-    onBack: () -> Unit
+    onAdd: (workId: String) -> Unit
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.borrowed_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            stringResource(R.string.action_back)
-                        )
-                    }
-                }
-            )
+    if (items.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(24.dp)) {
+            Text(stringResource(R.string.borrowed_empty), Modifier.testTag("borrowed-empty"))
         }
-    ) { padding ->
-        if (items.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(24.dp)) {
-                Text(stringResource(R.string.borrowed_empty), Modifier.testTag("borrowed-empty"))
+        return
+    }
+    val (current, returned) = items.partition { it.loan.returnedOn == null }
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (current.isNotEmpty()) {
+            item { Heading(R.string.borrowed_current) }
+            items(current, key = { it.loan.id }) {
+                BorrowedRow(it, onOpenEntry, onOpenWork, onAdd)
             }
-            return@Scaffold
         }
-        val (current, returned) = items.partition { it.loan.returnedOn == null }
-        LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-            if (current.isNotEmpty()) {
-                item { Heading(R.string.borrowed_current) }
-                items(current, key = { it.loan.id }) {
-                    BorrowedRow(it, onOpenEntry, onOpenWork, onAdd)
-                }
-            }
-            if (returned.isNotEmpty()) {
-                item { Heading(R.string.loans_returned) }
-                items(returned, key = { it.loan.id }) {
-                    BorrowedRow(it, onOpenEntry, onOpenWork, onAdd)
-                }
+        if (returned.isNotEmpty()) {
+            item { Heading(R.string.loans_returned) }
+            items(returned, key = { it.loan.id }) {
+                BorrowedRow(it, onOpenEntry, onOpenWork, onAdd)
             }
         }
     }

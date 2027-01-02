@@ -80,7 +80,7 @@ Les écrans reprennent ceux de l'app Android (specifications.md § 6.2), adapté
 | Lot | Contenu | Réf. | Prio |
 |---|---|---|---|
 | W1 | Connexion e-mail, inscription, mot de passe oublié, connexion Google, déconnexion | CPT-1 à 3, CPT-5 | M |
-| W2 | « Mes fiches » : liste ou grille, filtres par type et statut, tris et filtres ; détail d'une fiche ; création, modification, suppression ; champs spécifiques par type ; visibilité ; prêt d'un livre à un ami (« Prêter », « Je l'ai récupéré », prêts passés, « Livres prêtés » et « Livres empruntés » depuis le profil) | CLA-1, CLA-2, FIC-1 à 8 | M |
+| W2 | « Mes fiches » : liste ou grille, filtres par type et statut, tris et filtres ; détail d'une fiche ; création, modification, suppression ; champs spécifiques par type ; visibilité ; prêt d'un livre à un ami (« Prêter », « Je l'ai récupéré », prêts passés, « Livres prêtés et empruntés » depuis le profil, en deux onglets) | CLA-1, CLA-2, FIC-1 à 8 | M |
 | W3 | Ajouter une œuvre : livre (titre, ISBN, **scan**), film, série, vidéo (par lien), saisie manuelle ; éditeur, collection et forme d'un livre | OEU-1 à 6, OEU-9 à 13 | M |
 | W4 | Spectacles : recherche titre + ville, écran de saisie, représentations et lieux, saisie prédictive des noms | OEU-14 à 18 | S |
 | W5 | Social : fil, page d'une œuvre, page d'un utilisateur, fiche partagée, suivre, ajout rapide, recommandations (envoi et boîte de réception), bloquer, signaler, amis (demandes reçues avec badge sur « Profil », liste de mes amis) | SOC-1 à 4, SOC-8 à 11 | M (fil, œuvre, profil, suivre) / S (le reste) |
@@ -168,6 +168,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 14 | Livres empruntés : « Prêté par &lt;pseudo&gt; depuis le &lt;date&gt; » sur le détail de ma fiche d'un livre qu'un ami m'a prêté, page « Livres empruntés » (`/profile/borrowed-books`, en cours puis rendus, `me/borrowed/`) ; un livre sans fiche ouvre l'œuvre et propose « + à lire » (FIC-8) | #170 |
 | 15 | Ordre des types d'œuvres : réglage du profil (poignée à glisser, « Monter » / « Descendre »), boutons de « Mes fiches », onglets du fil et de la page d'un utilisateur et choix du type à l'ajout dans mon ordre, le premier choisi par défaut à l'ajout ; les spectacles gardent leur place dans l'ordre enregistré (CPT-7, décision 39) | #166 |
 | 16 | Visionnages : « J'ai regardé sur… » et derniers visionnages (le mien, à supprimer, puis ceux de mes amis, puis les autres) sur la page d'un film ou d'une série ; champ plateforme sous le support *streaming* du formulaire de fiche, qui ajoute un visionnage à l'enregistrement ; en ligne seulement (SOC-13) | #139 |
+| 17 | Prêts et emprunts réunis : un seul lien « Livres prêtés et empruntés » du profil vers `/profile/loans`, onglets « Emprunts » (par défaut) puis « Prêts » (`?tab=lent`) ; les anciennes adresses `/profile/lent-books` et `/profile/borrowed-books` mènent à leur onglet (FIC-8, écran 18) | — |
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 

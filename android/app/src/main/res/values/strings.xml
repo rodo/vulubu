@@ -475,14 +475,15 @@
     <string name="loan_pick_friend">Lend to</string>
     <string name="loan_no_friends">You can only lend a book to your friends. Add one from their page.</string>
     <string name="loan_friends_offline">Your friends cannot be loaded without a connection.</string>
-    <string name="loans_title">Lent books</string>
+    <string name="loans_screen_title">Lent and borrowed books</string>
+    <string name="loans_tab_borrowed">Borrowed</string>
+    <string name="loans_tab_lent">Lent</string>
     <string name="loans_current">Lent now</string>
     <string name="loans_returned">Returned</string>
     <string name="loans_empty">You have not lent any book yet. Lend one from its entry.</string>
     <string name="loans_since">To %1$s since %2$s</string>
     <string name="loans_from_to">To %1$s, from %2$s to %3$s</string>
     <!-- Issue #170: books my friends lent me -->
-    <string name="borrowed_title">Borrowed books</string>
     <string name="borrowed_current">Borrowed now</string>
     <string name="borrowed_empty">No friend has lent you a book yet.</string>
     <string name="borrowed_lent_by">Lent by %1$s since %2$s</string>

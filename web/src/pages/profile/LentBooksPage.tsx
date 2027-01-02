@@ -6,19 +6,15 @@ import { useMyEntries } from '../../entries/context'
 import { useBorrowerName } from '../../entries/LoanSection'
 import { lentBooks, type LentBook } from '../../entries/loans'
 
-/** Screen 18 (FIC-8), from my profile: my books lent now, then returned; each opens its entry. */
-export function LentBooksPage() {
+/** Screen 18 (FIC-8), the "Lent" tab of my loans: my books lent now, then returned; each opens
+ * its entry. */
+export function LentBooks() {
   const { t } = useTranslation()
   const { entries } = useMyEntries()
-  const title = t('loans.title')
   if (entries === null) return <p role="status">{t('common.loading')}</p>
   const { current, returned } = lentBooks(entries)
   return (
-    <section className="lent-books">
-      <Link to="/profile" className="back">
-        {t('profile.back')}
-      </Link>
-      <h1>{title}</h1>
+    <>
       {current.length === 0 && returned.length === 0 ? (
         <p className="empty">{t('loans.empty')}</p>
       ) : (
@@ -27,7 +23,7 @@ export function LentBooksPage() {
           {returned.length > 0 && <LentList heading={t('loans.returned')} items={returned} />}
         </>
       )}
-    </section>
+    </>
   )
 }
 

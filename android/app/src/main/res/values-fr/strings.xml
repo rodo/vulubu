@@ -487,14 +487,15 @@
     <string name="loan_pick_friend">Prêter à</string>
     <string name="loan_no_friends">Vous ne pouvez prêter un livre qu\'à vos amis. Ajoutez-en un depuis sa page.</string>
     <string name="loan_friends_offline">Vos amis ne se chargent pas sans connexion.</string>
-    <string name="loans_title">Livres prêtés</string>
+    <string name="loans_screen_title">Livres prêtés et empruntés</string>
+    <string name="loans_tab_borrowed">Emprunts</string>
+    <string name="loans_tab_lent">Prêts</string>
     <string name="loans_current">Prêtés en ce moment</string>
     <string name="loans_returned">Rendus</string>
     <string name="loans_empty">Vous n\'avez encore prêté aucun livre. Prêtez-en un depuis sa fiche.</string>
     <string name="loans_since">À %1$s depuis le %2$s</string>
     <string name="loans_from_to">À %1$s, du %2$s au %3$s</string>
     <!-- Issue #170 : livres que mes amis m'ont prêtés -->
-    <string name="borrowed_title">Livres empruntés</string>
     <string name="borrowed_current">Empruntés en ce moment</string>
     <string name="borrowed_empty">Aucun ami ne vous a encore prêté de livre.</string>
     <string name="borrowed_lent_by">Prêté par %1$s depuis le %2$s</string>

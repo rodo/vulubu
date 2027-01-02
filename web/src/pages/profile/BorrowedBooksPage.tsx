@@ -15,10 +15,11 @@ import { myEntryFor } from '../../social/quickAdd'
 import { QuickAdd } from '../../social/QuickAdd'
 
 /**
- * Issue #170, from my profile: the books my friends lent me now, then those returned. Each opens
- * my entry of the book; without one, the work, and "+ to read" adds it to my vulubu.
+ * Issue #170, the "Borrowed" tab of my loans: the books my friends lent me now, then those
+ * returned. Each opens my entry of the book; without one, the work, and "+ to read" adds it to my
+ * vulubu.
  */
-export function BorrowedBooksPage() {
+export function BorrowedBooks() {
   const { t } = useTranslation()
   const client = useApiClient()
   const borrowed = useQuery({
@@ -27,11 +28,7 @@ export function BorrowedBooksPage() {
     staleTime: 0,
   })
   return (
-    <section className="lent-books">
-      <Link to="/profile" className="back">
-        {t('profile.back')}
-      </Link>
-      <h1>{t('borrowed.title')}</h1>
+    <>
       {borrowed.isPending && <p role="status">{t('common.loading')}</p>}
       {borrowed.isError && (
         <p className="form-error" role="alert">
@@ -44,7 +41,7 @@ export function BorrowedBooksPage() {
         ) : (
           <BorrowedLists loans={borrowed.data} />
         ))}
-    </section>
+    </>
   )
 }
 

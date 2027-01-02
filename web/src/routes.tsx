@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { RequireAnonymous, RequireAuth } from './auth/guards'
 import { Layout } from './Layout'
 import { AboutPage } from './pages/AboutPage'
@@ -19,8 +19,7 @@ import { BookFillPage } from './pages/entries/BookFillPage'
 import { FeedPage } from './pages/social/FeedPage'
 import { PeopleListPage } from './pages/profile/PeopleListPage'
 import { FriendRequestsPage } from './pages/profile/FriendRequestsPage'
-import { BorrowedBooksPage } from './pages/profile/BorrowedBooksPage'
-import { LentBooksPage } from './pages/profile/LentBooksPage'
+import { LoansPage } from './pages/profile/LoansPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { InboxPage } from './pages/social/InboxPage'
 import { RecommendPage } from './pages/social/RecommendPage'
@@ -62,8 +61,13 @@ export const routes: RouteObject[] = [
           { path: 'profile/following', element: <PeopleListPage list="following" /> },
           { path: 'profile/followers', element: <PeopleListPage list="followers" /> },
           { path: 'profile/blocked', element: <PeopleListPage list="blocked" /> },
-          { path: 'profile/lent-books', Component: LentBooksPage },
-          { path: 'profile/borrowed-books', Component: BorrowedBooksPage },
+          { path: 'profile/loans', Component: LoansPage },
+          // The former addresses of the two lists, before they became tabs.
+          {
+            path: 'profile/lent-books',
+            element: <Navigate to="/profile/loans?tab=lent" replace />,
+          },
+          { path: 'profile/borrowed-books', element: <Navigate to="/profile/loans" replace /> },
           { path: 'shared/:id', Component: SharedEntryPage },
         ],
       },
