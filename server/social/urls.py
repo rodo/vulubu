@@ -6,6 +6,7 @@ api_urlpatterns = [
     path('feed/', views.FeedView.as_view(), name='feed'),
     path('rankings/', views.RankingsView.as_view(), name='rankings'),
     path('works/<uuid:pk>/entries/', views.WorkEntriesView.as_view(), name='work-entries'),
+    path('works/<uuid:pk>/viewings/', views.WorkViewingsView.as_view(), name='work-viewings'),
     path('entries/<uuid:pk>/share/', views.ShareView.as_view(), name='entry-share'),
     path('shared-entries/<uuid:pk>/', views.SharedEntryView.as_view(), name='shared-entry'),
     path('users/', views.UserSearchView.as_view(), name='user-search'),

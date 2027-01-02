@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from accounts.models import Profile
 from catalog.serializers import WorkSerializer
-from entries.models import Entry
+from entries.models import Entry, StreamingPlatform
 from vulubu.images import media_url
 
 from .models import FriendRequest, Recommendation, Report
@@ -37,6 +37,20 @@ class SharedEntrySerializer(serializers.ModelSerializer):
     @extend_schema_field(AuthorSerializer)
     def get_author(self, entry):
         return AuthorSerializer().to_representation(entry.user)
+
+
+class ViewingSerializer(serializers.Serializer):
+    """Issue #139: someone's latest viewing of a work, as the work page shows it."""
+
+    id = serializers.UUIDField()
+    author = AuthorSerializer(source='user')
+    platform = serializers.ChoiceField(choices=StreamingPlatform.choices)
+    created_at = serializers.DateTimeField()
+    is_mine = serializers.SerializerMethodField()
+    is_friend = serializers.BooleanField()
+
+    def get_is_mine(self, viewing) -> bool:
+        return viewing.user_id == self.context['viewer'].pk
 
 
 class RankingRowSerializer(serializers.Serializer):

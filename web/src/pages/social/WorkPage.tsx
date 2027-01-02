@@ -23,6 +23,8 @@ import { ReportButton } from '../../social/ReportForm'
 import { ShareButton } from '../../social/ShareButton'
 import { SharedEntryCard } from '../../social/SharedEntryCard'
 import { usePagedEntries } from '../../social/usePaged'
+import { hasViewings } from '../../viewings/platforms'
+import { ViewingsSection } from '../../viewings/ViewingsSection'
 
 const PLATFORMS: Record<string, string> = {
   youtube: 'YouTube',
@@ -207,6 +209,9 @@ function WorkView({ work }: { work: WorkDetail }) {
           </ul>
         </section>
       )}
+
+      {/* Issue #139: where people watched this film or series (SOC-13). */}
+      {hasViewings(work.type) && <ViewingsSection workId={work.id} />}
 
       <section className="entry-text-block">
         <h2>{t('social.work.sharedEntries')}</h2>

@@ -43,6 +43,31 @@ enum class Medium(override val apiValue: String, val types: Set<WorkType>) : Api
     }
 }
 
+/**
+ * Issue #139: where a film or a series was watched, carried by a viewing. The same list as
+ * `StreamingPlatform` on the server and in the web app: adding one is a line in each, plus the
+ * migration of the server's constraint. Brand names are not translated, except [OTHER].
+ */
+enum class StreamingPlatform(override val apiValue: String, val brand: String?) : ApiValue {
+    NETFLIX("netflix", "Netflix"),
+    PRIME_VIDEO("prime_video", "Prime Video"),
+    DISNEY_PLUS("disney_plus", "Disney+"),
+    APPLE_TV("apple_tv", "Apple TV+"),
+    CANAL_PLUS("canal_plus", "Canal+"),
+    MAX("max", "Max"),
+    PARAMOUNT_PLUS("paramount_plus", "Paramount+"),
+    ARTE("arte", "arte.tv"),
+    FRANCE_TV("france_tv", "france.tv"),
+    MUBI("mubi", "MUBI"),
+    OTHER("other", null)
+    ;
+
+    companion object {
+        /** The work types a viewing exists for. */
+        val TYPES = setOf(WorkType.FILM, WorkType.SERIES)
+    }
+}
+
 enum class LanguageVersion(override val apiValue: String) : ApiValue {
     VO("vo"),
     VF("vf"),

@@ -65,6 +65,9 @@
     <string name="form_finished_on">Fini le %1$s</string>
     <string name="form_format">Format</string>
     <string name="form_medium">Vu sur</string>
+    <string name="form_platform">Plateforme</string>
+    <string name="form_platform_help">Enregistrer ajoute un visionnage de l\'œuvre, visible sur sa page.</string>
+    <string name="platform_other">Autre</string>
     <string name="form_quote">Citation</string>
     <string name="form_review">Avis</string>
     <string name="form_seasons">Saisons vues</string>
@@ -172,6 +175,12 @@
     <string name="profile_friends">Amis</string>
     <string name="user_no_entries">Aucune fiche à afficher.</string>
     <string name="work_no_reviews">Aucune fiche partagée pour l\'instant.</string>
+    <string name="viewings_title">Derniers visionnages</string>
+    <string name="viewing_add">J\'ai regardé sur…</string>
+    <string name="viewings_empty">Personne n\'a encore dit où il l\'a regardé.</string>
+    <string name="viewing_me">Vous</string>
+    <string name="viewing_pending">Pas encore envoyé</string>
+    <string name="viewing_delete">Supprimer ce visionnage</string>
     <string name="work_avg_objective">Note objective : %1$s / 5</string>
     <string name="work_avg_personal">Note personnelle : %1$s / 5</string>
     <string name="settings_default_visibility">Visibilité des nouvelles fiches</string>

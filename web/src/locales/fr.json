@@ -718,5 +718,16 @@
     "lentBy": "Prêté par {{pseudo}} depuis le {{date}}",
     "since": "De {{pseudo}} depuis le {{date}}",
     "fromTo": "De {{pseudo}}, du {{from}} au {{to}}"
+  },
+  "viewings": {
+    "title": "Derniers visionnages",
+    "watchedOn": "J'ai regardé sur…",
+    "add": "Ajouter",
+    "empty": "Personne n'a encore dit où il l'a regardé.",
+    "me": "Vous",
+    "delete": "Supprimer",
+    "other": "Autre",
+    "platform": "Plateforme",
+    "platformHint": "Enregistrer ajoute un visionnage de l'œuvre, visible sur sa page."
   }
 }

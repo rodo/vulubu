@@ -854,6 +854,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/viewings/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description PUT (create or replace, idempotent) and DELETE of one of my viewings (issue #139). */
+        put: operations["viewings_update"];
+        post?: never;
+        /** @description PUT (create or replace, idempotent) and DELETE of one of my viewings (issue #139). */
+        delete: operations["viewings_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/works/": {
         parameters: {
             query?: never;
@@ -942,6 +960,26 @@ export interface paths {
         head?: never;
         /** @description Change or delete one of my performances; staff: any of them. */
         patch: operations["works_performances_partial_update"];
+        trace?: never;
+    };
+    "/works/{id}/viewings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Issue #139: GET works/{id}/viewings/ — the latest viewing of each person I may see, mine
+         *     first, then my friends', then the others' (50 at most).
+         */
+        get: operations["works_viewings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/works/lookup/": {
@@ -1383,6 +1421,16 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @description One of my viewings, as PUT viewings/{id}/ answers it. */
+        MyViewing: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            work_id: string;
+            platform: components["schemas"]["StreamingPlatformEnum"];
+            /** Format: date-time */
+            created_at: string;
+        };
         /** @description OEU-16: a suggested name, without anything about who typed it. */
         NameSuggestion: {
             name: string;
@@ -1641,6 +1689,21 @@ export interface components {
          * @enum {string}
          */
         SourceEnum: "openlibrary" | "googlebooks" | "tmdb" | "omdb" | "tvmaze" | "youtube" | "vimeo" | "dailymotion" | "datatourisme" | "bnf" | "manual";
+        /**
+         * @description * `netflix` - Netflix
+         *     * `prime_video` - Prime Video
+         *     * `disney_plus` - Disney+
+         *     * `apple_tv` - Apple TV+
+         *     * `canal_plus` - Canal+
+         *     * `max` - Max
+         *     * `paramount_plus` - Paramount+
+         *     * `arte` - arte.tv
+         *     * `france_tv` - france.tv
+         *     * `mubi` - MUBI
+         *     * `other` - other
+         * @enum {string}
+         */
+        StreamingPlatformEnum: "netflix" | "prime_video" | "disney_plus" | "apple_tv" | "canal_plus" | "max" | "paramount_plus" | "arte" | "france_tv" | "mubi" | "other";
         /** @description Answer of a password login: the token pair (documentation of the schema only). */
         TokenPair: {
             access: string;
@@ -1690,6 +1753,23 @@ export interface components {
             /** Format: double */
             longitude?: number | null;
             website?: string | null;
+        };
+        /** @description Issue #139: someone's latest viewing of a work, as the work page shows it. */
+        Viewing: {
+            /** Format: uuid */
+            id: string;
+            author: components["schemas"]["Author"];
+            platform: components["schemas"]["StreamingPlatformEnum"];
+            /** Format: date-time */
+            created_at: string;
+            readonly is_mine: boolean;
+            is_friend: boolean;
+        };
+        /** @description Body of PUT viewings/{id}/ (issue #139): a film or a series I watched, and where. */
+        ViewingWrite: {
+            /** Format: uuid */
+            work_id: string;
+            platform: components["schemas"]["StreamingPlatformEnum"];
         };
         /**
          * @description * `private` - private
@@ -3181,6 +3261,61 @@ export interface operations {
             };
         };
     };
+    viewings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewingWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ViewingWrite"];
+                "multipart/form-data": components["schemas"]["ViewingWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyViewing"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyViewing"];
+                };
+            };
+        };
+    };
+    viewings_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     works_create: {
         parameters: {
             query?: never;
@@ -3366,6 +3501,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Performance"];
+                };
+            };
+        };
+    };
+    works_viewings_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Viewing"][];
                 };
             };
         };

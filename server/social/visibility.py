@@ -7,7 +7,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db.models import Exists, F, Func, OuterRef, Q, TextField
 
 from accounts.models import Visibility
-from entries.models import Entry
+from entries.models import Entry, Viewing
 
 from .models import Block, Follow, Friendship
 
@@ -53,3 +53,17 @@ def shared_entries():
     """Entries counted in community figures, whoever reads them (never the private ones)."""
     return Entry.objects.filter(deleted_at__isnull=True, visibility__in=[Visibility.FRIENDS, Visibility.PUBLIC],
                                 user__is_active=True)
+
+
+def visible_viewings(viewer):
+    """Issue #139: viewings `viewer` may read. The author's default visibility decides, read now
+    (a viewing has none of its own): theirs, public ones, 'friends' ones of their friends; never
+    those of someone blocked, in either direction, nor a kind of work its author turned off."""
+    friend_of_author = Exists(friendships_of(viewer, OuterRef('user_id')))
+    blocked = Exists(blocks_between(viewer, OuterRef('user_id')))
+    visibility = 'user__profile__default_visibility'
+    return Viewing.objects.filter(user__is_active=True).filter(shown_by_author()).filter(
+        Q(user=viewer)
+        | (~blocked & (Q(**{visibility: Visibility.PUBLIC})
+                       | (Q(**{visibility: Visibility.FRIENDS}) & friend_of_author)))
+    )

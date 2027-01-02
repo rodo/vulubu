@@ -30,12 +30,20 @@ import androidx.lifecycle.viewModelScope
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.quiedeville.vulubu.R
 import org.quiedeville.vulubu.core.api.SharedEntryDto
+import org.quiedeville.vulubu.core.api.ViewingDto
 import org.quiedeville.vulubu.core.api.WorkDto
+import org.quiedeville.vulubu.core.model.StreamingPlatform
 import org.quiedeville.vulubu.core.model.WorkType
+import org.quiedeville.vulubu.data.repo.EntryRepository
 import org.quiedeville.vulubu.data.repo.SocialRepository
 import org.quiedeville.vulubu.ui.auth.ErrorText
 import org.quiedeville.vulubu.ui.common.BookPublishing
@@ -59,9 +67,12 @@ import org.quiedeville.vulubu.ui.show.ShowBlock
 import org.quiedeville.vulubu.ui.show.SourceAttribution
 import org.quiedeville.vulubu.ui.show.showDetails
 
-/** SOC-3: a work, its averages and the reviews I may read. */
-class WorkViewModel(private val social: SocialRepository, private val workId: String) :
-    ViewModel() {
+/** SOC-3: a work, its averages and the reviews I may read; SOC-13: its latest viewings. */
+class WorkViewModel(
+    private val social: SocialRepository,
+    private val workId: String,
+    private val entries: EntryRepository? = null
+) : ViewModel() {
     private val _work = MutableStateFlow<WorkDto?>(null)
     val work: StateFlow<WorkDto?> = _work
     private val _error = MutableStateFlow<UiError?>(null)
@@ -74,8 +85,40 @@ class WorkViewModel(private val social: SocialRepository, private val workId: St
             }
         }
 
+    private val remoteViewings = MutableStateFlow<List<ViewingDto>>(emptyList())
+    private val localViewings = entries?.observeViewings(workId) ?: flowOf(emptyList())
+
+    /** Issue #139: the latest viewing of each person I may see, mine first (with my pending one). */
+    val viewings: StateFlow<List<ViewingLine>> =
+        combine(remoteViewings, localViewings, ViewingLine::merge)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     init {
         refresh()
+        // A viewing sent or deleted by the sync leaves Room: read the server's list again.
+        viewModelScope.launch { localViewings.drop(1).collect { refreshViewings() } }
+    }
+
+    fun addViewing(platform: StreamingPlatform) {
+        val entries = entries ?: return
+        viewModelScope.launch { entries.addViewing(workId, platform) }
+    }
+
+    fun deleteViewing(line: ViewingLine) {
+        val entries = entries ?: return
+        viewModelScope.launch { entries.deleteViewing(line.id, workId) }
+    }
+
+    private suspend fun refreshViewings() {
+        val type = _work.value?.let { WorkType.fromApiValue(it.type) }
+        if (type !in StreamingPlatform.TYPES) return
+        try {
+            remoteViewings.value = social.workViewings(workId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Offline: my pending viewings still show; the others come back with the network.
+        }
     }
 
     fun refresh() {
@@ -83,6 +126,7 @@ class WorkViewModel(private val social: SocialRepository, private val workId: St
             try {
                 _work.value = social.work(workId)
                 _error.value = null
+                refreshViewings()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -114,7 +158,10 @@ fun WorkScreen(
     onCompleteBook: (() -> Unit)? = null,
     onReportInfo: (() -> Unit)? = null,
     onCompleteShow: (() -> Unit)? = null,
-    onAddPerformance: (() -> Unit)? = null
+    onAddPerformance: (() -> Unit)? = null,
+    viewings: List<ViewingLine> = emptyList(),
+    onAddViewing: ((StreamingPlatform) -> Unit)? = null,
+    onDeleteViewing: (ViewingLine) -> Unit = {}
 ) {
     Scaffold(
         snackbarHost = { quickAdd?.let { SnackbarHost(it.snackbar) } },
@@ -168,6 +215,17 @@ fun WorkScreen(
                             onCompleteShow,
                             onAddPerformance
                         )
+                        // Issue #139: where people watched this film or series.
+                        if (onAddViewing != null &&
+                            WorkType.fromApiValue(work.type) in StreamingPlatform.TYPES
+                        ) {
+                            ViewingsSection(
+                                viewings,
+                                onAddViewing,
+                                onDeleteViewing,
+                                Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
                     }
                     HorizontalDivider()
                 }

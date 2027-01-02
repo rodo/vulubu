@@ -3,16 +3,18 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Case, Count, Exists, OuterRef, Q, When
 from django.db.models.functions import Now
 from django.utils import timezone
 
 from accounts.models import Profile
 from catalog.models import Work, WorkType, work_prefetch, work_related
+from entries.models import Viewing
 
 from .models import Block, Follow, FriendRequest, Friendship, Recommendation, Report, ShareLink
-from .visibility import are_friends, blocks_between, friendships_of, visible_entries
+from .visibility import are_friends, blocks_between, friendships_of, visible_entries, visible_viewings
 
+WORK_VIEWINGS_LIMIT = 50
 ENTRY_RELATED = (*work_related('work__'), 'user__profile')
 
 
@@ -149,6 +151,19 @@ def user_entries(viewer, author, work_type=None):
 def work_entries(viewer, work):
     """SOC-3: the entries of a work that I may read (others show their shared note)."""
     return visible_entries(viewer).filter(work=work).select_related(*ENTRY_RELATED).prefetch_related(work_prefetch('work__'))
+
+
+def work_viewings(viewer, work, limit=WORK_VIEWINGS_LIMIT):
+    """Issue #139: the latest viewing of each person whose viewings I may read: mine first, then
+    my friends', then the others', newest first."""
+    latest = (visible_viewings(viewer).filter(work=work)
+              .order_by('user_id', '-created_at', '-id').distinct('user_id').values('pk'))
+    friend = Exists(friendships_of(viewer, OuterRef('user_id')))
+    return list(Viewing.objects.filter(pk__in=latest)
+                .annotate(is_friend=friend)
+                .select_related('user__profile')
+                .order_by(Case(When(user=viewer, then=0), When(is_friend=True, then=1), default=2),
+                          '-created_at', '-id')[:limit])
 
 
 def shared_entry(viewer, entry_id):

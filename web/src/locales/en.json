@@ -718,5 +718,16 @@
     "lentBy": "Lent by {{pseudo}} since {{date}}",
     "since": "From {{pseudo}} since {{date}}",
     "fromTo": "From {{pseudo}}, from {{from}} to {{to}}"
+  },
+  "viewings": {
+    "title": "Latest viewings",
+    "watchedOn": "Watched on…",
+    "add": "Add",
+    "empty": "Nobody has said where they watched it yet.",
+    "me": "You",
+    "delete": "Delete",
+    "other": "Other",
+    "platform": "Platform",
+    "platformHint": "Saving adds a viewing of this work, shown on its page."
   }
 }

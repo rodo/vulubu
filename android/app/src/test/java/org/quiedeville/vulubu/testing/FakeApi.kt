@@ -35,6 +35,7 @@ import org.quiedeville.vulubu.core.api.ManualWorkRequest
 import org.quiedeville.vulubu.core.api.Me
 import org.quiedeville.vulubu.core.api.MePatch
 import org.quiedeville.vulubu.core.api.MissingArtwork
+import org.quiedeville.vulubu.core.api.MyViewingDto
 import org.quiedeville.vulubu.core.api.NameSuggestionDto
 import org.quiedeville.vulubu.core.api.PerformanceDto
 import org.quiedeville.vulubu.core.api.PerformanceWrite
@@ -56,6 +57,8 @@ import org.quiedeville.vulubu.core.api.TokenPair
 import org.quiedeville.vulubu.core.api.UserSummary
 import org.quiedeville.vulubu.core.api.VenueDto
 import org.quiedeville.vulubu.core.api.VenueWrite
+import org.quiedeville.vulubu.core.api.ViewingDto
+import org.quiedeville.vulubu.core.api.ViewingWrite
 import org.quiedeville.vulubu.core.api.VulubuApi
 import org.quiedeville.vulubu.core.api.WorkDto
 import retrofit2.HttpException
@@ -593,6 +596,37 @@ class FakeApi : VulubuApi {
 
     override suspend fun workEntries(id: String, cursor: String?) =
         pageOf(shared.filter { it.work.id == id && visible(it) }, cursor)
+
+    // ── Viewings (issue #139) ────────────────────────────────────────
+
+    /** The server's viewings, by id; `author.pseudo == me.pseudo` for mine. */
+    val viewings = linkedMapOf<String, ViewingDto>()
+    val viewingWorks = mutableMapOf<String, String>()
+
+    override suspend fun workViewings(id: String): List<ViewingDto> {
+        calls += "viewings:$id"
+        return viewings.values.filter { viewingWorks[it.id] == id }
+            .groupBy { it.author.pseudo }.map { (_, rows) -> rows.maxBy { it.createdAt } }
+            .sortedWith(compareBy<ViewingDto> { !it.isMine }.thenByDescending { it.createdAt })
+    }
+
+    override suspend fun putViewing(id: String, body: ViewingWrite): MyViewingDto {
+        calls += "putViewing:$id"
+        if (works[body.workId]?.type !in setOf("film", "series")) {
+            throw HttpException(Response.error<Unit>(400, "{}".toResponseBody()))
+        }
+        val createdAt = viewings[id]?.createdAt ?: tick()
+        viewings[id] = ViewingDto(id, AuthorDto(me.pseudo), body.platform, createdAt, isMine = true)
+        viewingWorks[id] = body.workId
+        return MyViewingDto(id, body.workId, body.platform, createdAt)
+    }
+
+    override suspend fun deleteViewing(id: String): Response<Unit> {
+        calls += "deleteViewing:$id"
+        viewings.remove(id) ?: return Response.error(404, "{}".toResponseBody())
+        viewingWorks.remove(id)
+        return Response.success(204, Unit)
+    }
 
     override suspend fun searchUsers(query: String) = people.keys.filter {
         it.startsWith(query, ignoreCase = true) && it != me.pseudo

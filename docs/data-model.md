@@ -801,6 +801,31 @@ CREATE INDEX entries_loan_work_idx ON entries_loan (work_id);            -- la r
 - Règles vérifiées par l'API (elles touchent d'autres tables) : seule une fiche de **livre** se prête ; l'emprunteur d'un nouveau prêt en cours est un **ami** du prêteur (`social_friendship`), désigné par son pseudo (un prêt qui arrive déjà rendu, prêté et récupéré hors ligne, demande seulement un compte existant) ; l'emprunteur et `lent_on` ne changent plus ensuite ; `returned_on`, une fois posé, n'est plus effacé ; `lent_on` et `returned_on` ne sont pas dans le futur (un jour de marge, comme la date de fin).
 - Un prêt reste quand le prêteur et l'emprunteur ne sont plus amis ou que l'un bloque l'autre : le livre est toujours chez l'emprunteur. Si l'emprunteur supprime son compte, `borrower_id` passe à `NULL` (« un compte supprimé ») jusqu'au retour. Si le prêteur supprime le sien, ses prêts quittent ses fiches (`entry_id` à `NULL`) et restent chez l'emprunteur, de « un compte supprimé » ; un tel prêt ne se termine plus. Un prêt que plus personne ne voit (les deux comptes supprimés) est supprimé.
 
+### 6.4 `entries_viewing` (issue #139)
+
+```sql
+CREATE TABLE entries_viewing (
+    id          uuid PRIMARY KEY,   -- choisi par l'app (UUID v7), pour ajouter un visionnage hors ligne
+    user_id     bigint NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
+    work_id     uuid NOT NULL,
+    work_type   text NOT NULL,      -- copie du type de l'œuvre, comme dans entries_entry
+    platform    text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY (work_id, work_type) REFERENCES catalog_work (id, type) ON DELETE RESTRICT,
+    CONSTRAINT entries_viewing_type CHECK (work_type IN ('film', 'series')),
+    CONSTRAINT entries_viewing_platform_valid CHECK (platform IN ('netflix', 'prime_video', 'disney_plus', 'apple_tv',
+        'canal_plus', 'max', 'paramount_plus', 'arte', 'france_tv', 'mubi', 'other'))
+);
+CREATE INDEX entries_viewing_work_idx ON entries_viewing (work_id, user_id, created_at DESC);   -- le dernier visionnage de chacun
+CREATE INDEX entries_viewing_user_idx ON entries_viewing (user_id, created_at);                -- l'export, et la cascade
+```
+
+- Un visionnage dit **où j'ai regardé** un film ou une série : la plateforme, rien d'autre pour l'instant. Il ne dépend pas d'une fiche : on en ajoute depuis la page de l'œuvre, ou depuis le formulaire de la fiche quand le support est *streaming*. Plusieurs par œuvre (un par fois) ; le plus récent compte.
+- Pas de colonne de visibilité : ceux qui voient un visionnage sont ceux que permet la **visibilité par défaut** de son auteur (`accounts_profile.default_visibility`), lue à chaque requête ; la changer change tous ses visionnages. Mêmes règles que les fiches : blocage, compte suspendu et types d'œuvres coupés (issue #146) les cachent.
+- La page de l'œuvre (`works/{id}/viewings/`) donne le dernier visionnage de chacun : le mien, puis ceux de mes amis, puis les autres, du plus récent au plus ancien, 50 au plus.
+- Supprimé pour de bon (`DELETE viewings/{id}/`), sans suppression douce : aucun autre appareil ne le synchronise. Il part avec le compte (cascade) et figure dans l'export.
+- La liste des plateformes est la même sur le serveur (`StreamingPlatform`), dans `:core` et dans la webapp ; ajouter une plateforme, c'est une ligne dans chacune et la migration de la contrainte.
+
 ## 7. Cycle de vie et purges
 
 | Événement | Effet |
@@ -849,6 +874,7 @@ Le téléphone garde un sous-ensemble du modèle serveur :
 | `venue` | les lieux des représentations de mes spectacles, et ceux créés hors ligne (`sync_state` `pending`) |
 | `performance` | les représentations des spectacles de mes fiches, mêmes colonnes que `catalog_show_performance`, plus `sync_state` (`pending` pour une représentation ajoutée hors ligne) |
 | `tag`, `entry_tag` | mes tags ; la clé de `tag` est le libellé en minuscules (unicité sans tenir compte de la casse, comme sur le serveur) |
+| `viewing` | mes visionnages en attente d'envoi (issue #139) : `id`, `work_id`, `platform`, `created_at`, `sync_state` (`pending` à envoyer, `deleting` à supprimer) ; une fois envoyé, il quitte la table : les visionnages se lisent en ligne sur la page de l'œuvre |
 | `sync_meta` | le curseur de synchronisation (`cursor`), les types connus quand il a été posé (`types`, ex. `book,film,series,video` : un curseur posé avec moins de types est ignoré, issue #17), la date de la dernière synchronisation (`last_sync`) et le compte propriétaire des données locales (`account`) |
 
 - Les fiches des autres utilisateurs (fil, page d'une œuvre) ne sont pas stockées dans Room : elles passent par le cache HTTP.

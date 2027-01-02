@@ -183,6 +183,17 @@ interface VulubuApi {
         @Query("cursor") cursor: String? = null
     ): SharedEntryPage
 
+    /** Issue #139: the latest viewing of each person I may see. */
+    @GET("works/{id}/viewings/")
+    suspend fun workViewings(@Path("id") id: String): List<ViewingDto>
+
+    /** Issue #139: create or replace one of my viewings, idempotent on its id. */
+    @PUT("viewings/{id}/")
+    suspend fun putViewing(@Path("id") id: String, @Body body: ViewingWrite): MyViewingDto
+
+    @DELETE("viewings/{id}/")
+    suspend fun deleteViewing(@Path("id") id: String): Response<Unit>
+
     @GET("users/")
     suspend fun searchUsers(@Query("q") query: String): List<UserSummary>
 

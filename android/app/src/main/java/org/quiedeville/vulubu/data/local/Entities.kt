@@ -272,3 +272,18 @@ data class BorrowedBook(
     @ColumnInfo(name = "local_artwork") val localArtwork: String?,
     @ColumnInfo(name = "my_entry_id") val myEntryId: String?
 )
+
+/**
+ * Issue #139: one of my viewings waiting for the server: `pending` to send, `deleting` to delete.
+ * Once sent it leaves the table; the viewings are read online, on the work page. No foreign key:
+ * the work of a viewing added from its page is not always stored.
+ */
+@Entity(tableName = "viewing", indices = [Index("work_id")])
+data class ViewingEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "work_id") val workId: String,
+    val platform: String,
+    /** ISO instant, when it was added on this phone. */
+    @ColumnInfo(name = "created_at") val createdAt: String,
+    @ColumnInfo(name = "sync_state") val syncState: String = "pending"
+)

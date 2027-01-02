@@ -292,6 +292,12 @@ def export_data(user: User) -> dict:
         'friend_requests_received': sorted(FriendRequest.objects.filter(recipient=user, status='pending')
                                            .values_list('sender__profile__pseudo', flat=True)),
         # Issue #126: the share links not purged yet.
+        # Issue #139: the films and series I watched, and where.
+        'viewings': [
+            {'id': str(v.pk), 'work': {'id': str(v.work_id), 'type': v.work.type, 'title': v.work.title},
+             'platform': v.platform, 'created_at': v.created_at.isoformat()}
+            for v in user.viewings.select_related('work').order_by('created_at', 'id')
+        ],
         'share_links': [
             {'url': site_url(f'/s/{s.token}/'), 'work_id': str(s.work_id), 'title': s.work.title,
              'shared_note': s.shared_note, 'rating_personal': s.rating_personal,

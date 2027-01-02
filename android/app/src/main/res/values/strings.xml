@@ -66,6 +66,9 @@
     <string name="form_finished_on">Finished on %1$s</string>
     <string name="form_format">Format</string>
     <string name="form_medium">Seen on</string>
+    <string name="form_platform">Platform</string>
+    <string name="form_platform_help">Saving adds a viewing of this work, shown on its page.</string>
+    <string name="platform_other">Other</string>
     <string name="form_quote">Quote</string>
     <string name="form_review">Review</string>
     <string name="form_seasons">Seasons watched</string>
@@ -171,6 +174,12 @@
     <string name="profile_friends">Friends</string>
     <string name="user_no_entries">No entry to show.</string>
     <string name="work_no_reviews">No shared entry yet.</string>
+    <string name="viewings_title">Latest viewings</string>
+    <string name="viewing_add">Watched on…</string>
+    <string name="viewings_empty">Nobody has said where they watched it yet.</string>
+    <string name="viewing_me">You</string>
+    <string name="viewing_pending">Not sent yet</string>
+    <string name="viewing_delete">Delete this viewing</string>
     <string name="work_avg_objective">Objective rating: %1$s / 5</string>
     <string name="work_avg_personal">Personal rating: %1$s / 5</string>
     <string name="settings_default_visibility">Visibility of new entries</string>

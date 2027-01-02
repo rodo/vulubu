@@ -14,7 +14,9 @@ from vulubu.client import knows, known_types
 
 from . import services
 from .models import Entry
-from .serializers import BorrowedLoanSerializer, EntrySerializer, EntryWriteSerializer
+from .serializers import (
+    BorrowedLoanSerializer, EntrySerializer, EntryWriteSerializer, MyViewingSerializer, ViewingWriteSerializer,
+)
 
 
 def encode_after(entry) -> str:
@@ -104,3 +106,26 @@ class BorrowedBooksView(APIView):
     @extend_schema(responses=BorrowedLoanSerializer(many=True))
     def get(self, request):
         return Response(BorrowedLoanSerializer(services.borrowed_loans(request.user), many=True).data)
+
+
+class ViewingDetailView(APIView):
+    """PUT (create or replace, idempotent) and DELETE of one of my viewings (issue #139)."""
+
+    @extend_schema(request=ViewingWriteSerializer, responses={200: MyViewingSerializer, 201: MyViewingSerializer})
+    def put(self, request, pk):
+        serializer = ViewingWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not knows(request, serializer.validated_data['work'].type):
+            raise ValidationError({'work_id': [_('Unknown work.')]}, code='unknown_work')
+        try:
+            viewing, created = services.put_viewing(request.user, pk, serializer.validated_data)
+        except services.NotYours:
+            raise NotFound() from None  # never tell whether someone else's id exists
+        return Response(MyViewingSerializer(viewing).data,
+                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk):
+        if not services.delete_viewing(request.user, pk):
+            raise NotFound()
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -167,6 +167,7 @@ Les tâches détaillées sont dans l'issue #100. En résumé :
 | 13 | Prêt d'un livre à un ami : « Prêter » (liste de mes amis) et « Je l'ai récupéré » sur le détail d'une fiche de livre, prêts passés, page « Livres prêtés » (`/profile/lent-books`, en cours puis rendus) tirée de mes fiches en cache ; en ligne seulement, comme toute écriture de la webapp (FIC-8) | #160 |
 | 14 | Livres empruntés : « Prêté par &lt;pseudo&gt; depuis le &lt;date&gt; » sur le détail de ma fiche d'un livre qu'un ami m'a prêté, page « Livres empruntés » (`/profile/borrowed-books`, en cours puis rendus, `me/borrowed/`) ; un livre sans fiche ouvre l'œuvre et propose « + à lire » (FIC-8) | #170 |
 | 15 | Ordre des types d'œuvres : réglage du profil (poignée à glisser, « Monter » / « Descendre »), boutons de « Mes fiches », onglets du fil et de la page d'un utilisateur et choix du type à l'ajout dans mon ordre, le premier choisi par défaut à l'ajout ; les spectacles gardent leur place dans l'ordre enregistré (CPT-7, décision 39) | #166 |
+| 16 | Visionnages : « J'ai regardé sur… » et derniers visionnages (le mien, à supprimer, puis ceux de mes amis, puis les autres) sur la page d'un film ou d'une série ; champ plateforme sous le support *streaming* du formulaire de fiche, qui ajoute un visionnage à l'enregistrement ; en ligne seulement (SOC-13) | #139 |
 
 Première version publique : étapes 1 à 8. Les étapes 9 et 10 suivent.
 

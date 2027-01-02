@@ -261,4 +261,23 @@ class DatabaseSchemaTest {
             db.query("SELECT id FROM work").use { c -> assertTrue(c.moveToFirst()) }
         }
     }
+
+    /** 9 → 10: my viewings waiting for the server (issue #139); none yet. */
+    @Test
+    fun version9MigratesTo10WithoutViewings() {
+        helper.createDatabase("migration-10", 9).use { db ->
+            db.execSQL(
+                "INSERT INTO work (id, type, title, people, details_json, artwork_status, " +
+                    "sync_state, synopsis) VALUES ('w', 'film', 'Alien', '[]', '{}', 'none', " +
+                    "'synced', '')"
+            )
+        }
+        helper.runMigrationsAndValidate("migration-10", 10, true).use { db ->
+            db.query("SELECT COUNT(*) FROM viewing").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT id FROM work").use { c -> assertTrue(c.moveToFirst()) }
+        }
+    }
 }

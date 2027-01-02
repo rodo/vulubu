@@ -1421,3 +1421,15 @@ msgstr "Ce prêt appartient à une autre fiche."
 #: entries/services.py
 msgid "A book is only lent to a friend."
 msgstr "Un livre ne se prête qu'à un ami."
+
+#: entries/models.py
+msgid "viewing"
+msgstr "visionnage"
+
+#: entries/models.py
+msgid "viewings"
+msgstr "visionnages"
+
+#: entries/serializers.py
+msgid "Only a film or a series has viewings."
+msgstr "Seuls les films et les séries ont des visionnages."
